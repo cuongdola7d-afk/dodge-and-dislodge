@@ -21,6 +21,8 @@ namespace DodgeDislodge.M0a
         private readonly NetworkVariable<FixedString128Bytes> _displayName = new NetworkVariable<FixedString128Bytes>(default,
             NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
 
+        public string AuthenticationId => _authenticationId.Value.ToString();
+
         public override void OnNetworkSpawn()
         {
             _side.OnValueChanged += OnSideChanged;

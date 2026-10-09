@@ -30,6 +30,7 @@ namespace DodgeDislodge.M0a
         {
             public IM0aRoomSession Handle;
             public bool Creator;
+            public bool LeaveOnly;
             public ExitReason Reason;
             public TaskCompletionSource<bool> Exit;
             public Action Deleted;
@@ -44,12 +45,14 @@ namespace DodgeDislodge.M0a
         private readonly Action<string> _status;
         private readonly Action _resetUi;
         private readonly Action<Exception> _warning;
+        private readonly Func<bool> _recoverRemoved;
 
-        public M0aRoomLifetime(Action<string> status, Action resetUi, Action<Exception> warning)
+        public M0aRoomLifetime(Action<string> status, Action resetUi, Action<Exception> warning, Func<bool> recoverRemoved = null)
         {
             _status = status;
             _resetUi = resetUi;
             _warning = warning;
+            _recoverRemoved = recoverRemoved;
         }
 
         public bool HasRoom => _room != null;
@@ -64,24 +67,24 @@ namespace DodgeDislodge.M0a
             var room = new Room { Handle = handle, Creator = creator };
             _room = room;
             room.Deleted = () => { if (IsCurrent(room)) _ = ExitAsync(room, ExitReason.RoomDeleted); };
-            room.Removed = () => { if (IsCurrent(room)) _ = ExitAsync(room, ExitReason.Removed); };
+            room.Removed = () => { if (IsCurrent(room) && _recoverRemoved?.Invoke() != true) _ = ExitAsync(room, ExitReason.Removed); };
             room.StateChanged = state =>
             {
                 if (!IsCurrent(room) || room.Exit != null) return;
                 if (state == SessionState.Deleted) _ = ExitAsync(room, ExitReason.RoomDeleted);
                 else if (state == SessionState.Disconnected)
-                    _status?.Invoke("Session disconnected. Leave the room to try again; M0a has no reconnect.");
+                    _status?.Invoke("Session connection interrupted.");
             };
             room.NetworkDisconnected = () =>
             {
                 if (IsCurrent(room) && room.Exit == null)
-                    _status?.Invoke("Network disconnected. Leave the room to try again; M0a has no reconnect.");
+                    _status?.Invoke("Network connection interrupted.");
             };
             room.HostChanged = _ =>
             {
                 // Election is not a close instruction, and does not change who originally created this room.
                 if (IsCurrent(room) && room.Exit == null)
-                    _status?.Invoke("Session owner changed. Room remains open; M0a has no reconnect.");
+                    _status?.Invoke("Session owner changed. Room remains open.");
             };
             handle.Deleted += room.Deleted;
             handle.Removed += room.Removed;
@@ -90,6 +93,19 @@ namespace DodgeDislodge.M0a
             handle.NetworkDisconnected += room.NetworkDisconnected;
         }
 
+        public IM0aRoomSession SuspendForRecovery()
+        {
+            if (_room == null || IsCleaning) return null;
+            var handle = _room.Handle;
+            Detach(_room);
+            _room = null;
+            return handle; // Does not Leave/Delete/stop; caller retires networking before rebinding.
+        }
+        public Task ExitMatchAsync()
+        {
+            if (_room != null) _room.LeaveOnly = true;
+            return ExitAsync();
+        }
         public Task ExitAsync(ExitReason reason = ExitReason.LocalLeave) =>
             _room == null ? Task.CompletedTask : ExitAsync(_room, reason);
 
@@ -130,7 +146,7 @@ namespace DodgeDislodge.M0a
                 // Do not issue RemovePlayer/Delete requests against a room already known to be gone.
                 if (room.Reason == ExitReason.LocalLeave && room.Handle.State != SessionState.Deleted && room.Handle.IsMember)
                 {
-                    if (room.Creator && room.Handle.IsHost) await room.Handle.DeleteAsync();
+                    if (room.Creator && room.Handle.IsHost && !room.LeaveOnly) await room.Handle.DeleteAsync();
                     else await room.Handle.LeaveAsync();
                 }
             }

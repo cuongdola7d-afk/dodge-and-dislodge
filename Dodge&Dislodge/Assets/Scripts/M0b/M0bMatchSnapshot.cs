@@ -36,6 +36,8 @@ namespace DodgeDislodge.M0b
         public double RoundSeconds;
         public double MatchSeconds;
         public ulong Revision;
+        public bool GameplayPaused;
+        public double FrozenPhaseSeconds;
         public bool Initialized => Revision != 0 && RoomId.Length != 0;
         public int FindSlot(string authenticationId) => string.IsNullOrEmpty(authenticationId) ? -1
             : Left.AuthenticationId.ToString() == authenticationId ? 0
@@ -43,11 +45,11 @@ namespace DodgeDislodge.M0b
         public M0bPlayerSlot Slot(int index) => index == 0 ? Left : Right;
         public double RoundElapsed(double now) => RoundSeconds + RunningSeconds(now);
         public double MatchElapsed(double now) => MatchSeconds + RunningSeconds(now);
-        private double RunningSeconds(double now) => Phase == M0bPhase.Playing ? Math.Max(0, now - PhaseStartedAt) : 0;
+        private double RunningSeconds(double now) => Phase == M0bPhase.Playing && !GameplayPaused ? Math.Max(0, now - PhaseStartedAt) : 0;
         public double PhaseDuration => Phase == M0bPhase.Preparing || Phase == M0bPhase.RoundEnd ? 3
             : Phase == M0bPhase.Playing ? 140 : 0;
         public double PhaseRemaining(double now) => PhaseDuration == 0 ? 0
-            : Math.Max(0, PhaseDuration - (Phase == M0bPhase.Playing ? RoundElapsed(now) : Math.Max(0, now - PhaseStartedAt)));
+            : Math.Max(0, PhaseDuration - (Phase == M0bPhase.Playing ? RoundElapsed(now) : (GameplayPaused ? FrozenPhaseSeconds : Math.Max(0, now - PhaseStartedAt))));
         public void NetworkSerialize<T>(BufferSerializer<T> serializer) where T : IReaderWriter
         {
             serializer.SerializeValue(ref RoomId);
@@ -60,12 +62,15 @@ namespace DodgeDislodge.M0b
             serializer.SerializeValue(ref RoundSeconds);
             serializer.SerializeValue(ref MatchSeconds);
             serializer.SerializeValue(ref Revision);
+            serializer.SerializeValue(ref GameplayPaused);
+            serializer.SerializeValue(ref FrozenPhaseSeconds);
         }
         public bool Equals(M0bMatchSnapshot other) => RoomId.Equals(other.RoomId)
             && WriterAuthenticationId.Equals(other.WriterAuthenticationId) && Left.Equals(other.Left)
             && Right.Equals(other.Right) && Round == other.Round && Phase == other.Phase
             && PhaseStartedAt.Equals(other.PhaseStartedAt) && RoundSeconds.Equals(other.RoundSeconds)
-            && MatchSeconds.Equals(other.MatchSeconds) && Revision == other.Revision;
+            && MatchSeconds.Equals(other.MatchSeconds) && Revision == other.Revision
+            && GameplayPaused == other.GameplayPaused && FrozenPhaseSeconds.Equals(other.FrozenPhaseSeconds);
     }
 
     // Revision comparison is also useful to consumers beyond the current NetworkVariable transport.

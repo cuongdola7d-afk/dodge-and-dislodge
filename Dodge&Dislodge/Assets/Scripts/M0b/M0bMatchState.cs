@@ -22,7 +22,9 @@ namespace DodgeDislodge.M0b
             get
             {
                 // DA service's network timeline, not the elected player's process clock.
-                _lastClock = Math.Max(_lastClock, NetworkManager.ServerTime.Time);
+                var recovery = M0aSessionController.Instance?.Recovery;
+                double sample = recovery != null && recovery.RoomId == Context.RoomId ? recovery.Now : NetworkManager.ServerTime.Time;
+                _lastClock = Math.Max(_lastClock, sample);
                 return _lastClock;
             }
         }
@@ -65,6 +67,7 @@ namespace DodgeDislodge.M0b
             {
                 // Scene objects survive NGO shutdown locally. A different backend room ID is a fresh match.
                 // Ownership gain in the SAME room never takes this path.
+                if (M0aSessionController.Instance?.Recovery?.IsRecovering == true) return; // Never seed a lost DA match from scratch.
                 next = M0bMatchRules.Create(Context.RoomId, Context.AuthenticationId, ClockNow);
                 Commit(next);
             }
@@ -76,7 +79,8 @@ namespace DodgeDislodge.M0b
             if (Time.realtimeSinceStartupAsDouble >= _nextRosterCheck)
             {
                 _nextRosterCheck = Time.realtimeSinceStartupAsDouble + 0.2;
-                if (M0bMatchRules.Reconcile(ref next, Context.MemberIds, Context.AuthenticationId, true)) Commit(next);
+                if (GetComponent<DodgeDislodge.M0c.M0cRecoveryState>()?.Finished != true && (next.Left.AuthenticationId.Length == 0 || next.Right.AuthenticationId.Length == 0 || next.Round == 0 || next.Phase == M0bPhase.Waiting || next.Phase == M0bPhase.MatchEnd)
+                    && M0bMatchRules.Reconcile(ref next, Context.MemberIds, Context.AuthenticationId, true)) Commit(next);
             }
         }
         private void Commit(M0bMatchSnapshot next)
@@ -87,9 +91,30 @@ namespace DodgeDislodge.M0b
         }
         public bool TryDebug(M0bDebugOperation operation, int target, int value)
         {
-            if (!CanWrite || !Ready) return false;
+            if (!CanWrite || !Ready || Snapshot.GameplayPaused || GetComponent<DodgeDislodge.M0c.M0cRecoveryState>()?.Finished == true) return false;
             var next = Ready ? Snapshot : _state.Value;
             if (!M0bMatchRules.Debug(ref next, operation, target, value, Context.AuthenticationId, CanWrite, ClockNow)) return false;
+            Commit(next);
+            return true;
+        }
+        public bool SetGameplayPaused(bool paused, bool finished = false, double freezeAt = double.NaN)
+        {
+            if (!CanWrite || !Ready) return false;
+            var next = Snapshot;
+            if (next.GameplayPaused == paused && !finished) return false;
+            double now = ClockNow;
+            if (paused && !double.IsNaN(freezeAt)) now = Math.Min(now, freezeAt);
+            if (paused && !next.GameplayPaused)
+            {
+                next.RoundSeconds = next.RoundElapsed(now);
+                next.MatchSeconds = next.MatchElapsed(now);
+                next.FrozenPhaseSeconds = Math.Max(0, now - next.PhaseStartedAt);
+            }
+            else if (!paused)
+                next.PhaseStartedAt = next.Phase == M0bPhase.Playing ? now : now - next.FrozenPhaseSeconds;
+            next.GameplayPaused = paused;
+            if (finished) next.Phase = M0bPhase.MatchEnd;
+            next.Revision++;
             Commit(next);
             return true;
         }
@@ -107,7 +132,7 @@ namespace DodgeDislodge.M0b
             else
             {
                 var state = Snapshot;
-                double now = ClockNow;
+                double now = Math.Min(ClockNow, GetComponent<DodgeDislodge.M0c.M0cRecoveryState>()?.PredictedPauseAt ?? double.PositiveInfinity);
                 GUILayout.Label($"Object: {NetworkObjectId} / revision: {state.Revision}");
                 GUILayout.Label($"NGO session owner: {NetworkManager.CurrentSessionOwner} / object owner: {OwnerClientId}");
                 GUILayout.Label($"Writer Authentication ID: {state.WriterAuthenticationId}");
@@ -116,8 +141,15 @@ namespace DodgeDislodge.M0b
                 {
                     var slot = state.Slot(i);
                     GUILayout.Label($"Slot {i} ({(i == 0 ? "LEFT" : "RIGHT")}): {slot.AuthenticationId}");
-                    GUILayout.Label($"Present: {slot.Present} / HP: {slot.Hp}/3 / Wins: {slot.Wins}");
-                    GUI.enabled = CanWrite && slot.AuthenticationId.Length != 0;
+                    GUILayout.Label($"Roster flag (M0b): {slot.Present} / HP: {slot.Hp}/3 / Wins: {slot.Wins}");
+                    var recovery = GetComponent<DodgeDislodge.M0c.M0cRecoveryState>();
+                    if (recovery?.Ready == true)
+                    {
+                        var peer = recovery.Snapshot.Peer(i);
+                        bool present = (DodgeDislodge.M0c.M0cRecoveryRules.Missing(recovery.Snapshot, ClockNow) & (1 << i)) == 0;
+                        GUILayout.Label($"NGO lease present: {present} / client: {peer.ClientId} / ACK: {peer.AckEpoch}/{recovery.Snapshot.Epoch}");
+                    }
+                    GUI.enabled = CanWrite && !state.GameplayPaused && slot.AuthenticationId.Length != 0;
                     GUILayout.BeginHorizontal();
                     if (GUILayout.Button("HP -1")) TryDebug(M0bDebugOperation.Hp, i, slot.Hp - 1);
                     if (GUILayout.Button("HP +1")) TryDebug(M0bDebugOperation.Hp, i, slot.Hp + 1);
@@ -130,20 +162,14 @@ namespace DodgeDislodge.M0b
                 GUILayout.Label($"Active match: {state.MatchElapsed(now):F1}s / Active round: {state.RoundElapsed(now):F1}s");
                 GUILayout.Label($"Phase remaining: {state.PhaseRemaining(now):F1}s / NGO time: {now:F2}");
                 GUILayout.Label("3s prepare/end, 140s round reference. No auto transitions/shrink.");
-                GUI.enabled = CanWrite;
+                GUI.enabled = CanWrite && !state.GameplayPaused;
                 GUILayout.BeginHorizontal();
                 foreach (M0bPhase phase in Enum.GetValues(typeof(M0bPhase)))
                     if (GUILayout.Button(phase.ToString())) TryDebug(M0bDebugOperation.Phase, 0, (int)phase);
                 GUILayout.EndHorizontal();
                 if (GUILayout.Button("TEST: next round (reset HP only)")) TryDebug(M0bDebugOperation.NextRound, 0, 0);
-                GUI.enabled = CanWrite && Context.MemberIds.Count > 1 && NetworkManager.ConnectedClientsIds.Count > 1;
-                if (GUILayout.Button("TEST: disconnect my NGO link (keep room)"))
-                {
-                    Debug.Log("[M0b] Experimental link shutdown requested; not a room Delete or reconnect.");
-                    NetworkManager.Shutdown();
-                }
                 GUI.enabled = true;
-                GUILayout.Label("Connection-drop test requires a second peer. Timers continue; reconnect/pause is not implemented.");
+                GUILayout.Label(state.GameplayPaused ? "GAMEPLAY PAUSED (M0c)" : "M0c recovery controls are on the left panel.");
             }
             GUILayout.EndVertical();
             GUILayout.EndArea();

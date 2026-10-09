@@ -1,0 +1,7 @@
+<linker>
+  <assembly fullname="Unity.Services.Multiplayer">
+    <type fullname="Unity.Services.Multiplayer.NetworkModule" preserve="all" />
+    <type fullname="Unity.Services.Multiplayer.SessionHandler" preserve="all" />
+    <type fullname="Unity.Services.Multiplayer.NetworkMetadata" preserve="all" />
+  </assembly>
+</linker>
