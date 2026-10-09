@@ -51,7 +51,7 @@ namespace DodgeDislodge.Editor
             }
             if (!SessionState.GetBool("dd.m0a.offline-check", false)) return;
             SessionState.SetBool("dd.m0a.offline-check", false);
-            _deadline = EditorApplication.timeSinceStartup + 45;
+            _deadline = EditorApplication.timeSinceStartup + 120;
             Application.logMessageReceived += ObserveLog;
             EditorApplication.update += Tick;
         }
@@ -98,6 +98,8 @@ namespace DodgeDislodge.Editor
                 Require(M0aLocalSettings.ValidProfile("m0a_editor") && M0aLocalSettings.ValidProfile("m0a_windows"), "Default profiles invalid.");
                 Require(!M0aLocalSettings.ValidProfile("name with spaces") && !M0aLocalSettings.ValidProfile(new string('a', 31)), "Invalid profiles accepted.");
                 await M0aRoomRegressionChecks.RunAsync(session.Netcode);
+                if (System.IO.File.Exists(M0bProjectTools.PrefabPath))
+                    await M0bRegressionChecks.RunAsync(session.Netcode);
                 Require(_errors == 0, $"Observed {_errors} runtime errors.");
                 Finish(0, "Offline Play check passed: scene startup, two previews, no automatic UGS/network start, camera, bounds, profiles and 9 room lifecycle regression groups. Online behavior NOT tested.");
             }

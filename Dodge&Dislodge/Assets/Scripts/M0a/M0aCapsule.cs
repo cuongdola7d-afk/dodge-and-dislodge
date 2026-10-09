@@ -53,6 +53,12 @@ namespace DodgeDislodge.M0a
             if (!IsSpawned || !NetworkObject.IsPlayerObject || !IsOwner || local == null || !local.CanControl
                 || OwnerClientId != local.Netcode.LocalClientId || _authenticationId.Value.ToString() != local.PlayerId
                 || local.InputBlocked || !Application.isFocused) return;
+            if (_side.Value != local.LocalSide && local.LocalSide >= 0)
+            {
+                // Stable Authentication slot can differ from create/join role after an owner disconnects.
+                _side.Value = local.LocalSide;
+                GetComponent<NetworkTransform>().Teleport(new Vector3(_side.Value == 0 ? -5 : 5, 1, 0), Quaternion.identity, Vector3.one);
+            }
             var keyboard = Keyboard.current;
             if (keyboard == null) return;
             var direction = new Vector3((keyboard.dKey.isPressed ? 1 : 0) - (keyboard.aKey.isPressed ? 1 : 0), 0,

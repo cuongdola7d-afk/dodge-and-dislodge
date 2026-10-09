@@ -22,7 +22,17 @@ namespace DodgeDislodge.M0a
         public ISession Session => _rooms?.Current?.Session;
         public string PlayerId { get; private set; } = "";
         public string DisplayName { get; private set; } = "";
-        public int LocalSide { get; private set; }
+        private int _initialSide;
+        public int LocalSide
+        {
+            get
+            {
+                var match = DodgeDislodge.M0b.M0bMatchState.FindFor(Netcode);
+                var stable = match != null ? match.FindSlot(PlayerId) : -1;
+                return stable >= 0 ? stable : _initialSide;
+            }
+            private set => _initialSide = value;
+        }
         private bool Busy => _busy || _rooms?.IsCleaning == true;
         public bool CanControl => !Busy && Session != null && Session.State == SessionState.Connected
                                   && Netcode != null && Netcode.IsConnectedClient;
