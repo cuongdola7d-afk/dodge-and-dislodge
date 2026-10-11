@@ -25,19 +25,19 @@ namespace DodgeDislodge.M1
         }
         // Edges are supplied once; held keys never queue a jump/dash. Pure gameplay clock,
         // no Time.time/timeScale/global gravity; pause returns without even a revision change.
-        public static void Step(ref M1MovementSnapshot s,M1MovementSettings c,M1MovementInput input,float dt,int slot,bool paused)
+        public static void Step(ref M1MovementSnapshot s,M1MovementSettings c,M1MovementInput input,float dt,int slot,bool paused,DodgeDislodge.M4b.M4bSnapshot utilities=default,double game=0)
         {
             if (paused || !s.Enabled || dt<=0) return;
             var move=input.Direction;move.y=0;move=Vector3.ClampMagnitude(move,1);
             var aim=input.Aim;aim.y=0;if (aim.sqrMagnitude>0.001f) s.Aim=aim.normalized;
             if (!input.Sprint) s.SprintExhausted=false;
-            if (input.DashPressed && s.Grounded && !s.Dashing && s.DashCooldown<=0)
+            if (input.DashPressed && s.Grounded && !s.Dashing && s.DashCooldown<=0 && !DodgeDislodge.M4b.M4bRules.InGlue(utilities,s.Feet,game))
             {
                 s.Dashing=true;s.Crouched=false;s.Jumping=false;s.Sprinting=false;s.DashElapsed=0;
                 s.DashDirection=move.sqrMagnitude>0.001f?move.normalized:s.Aim;
                 s.DashDistance=c.DashDistance;s.DashSeconds=c.DashSeconds;s.DashCooldown=c.DashCooldown;
             }
-            else if (input.JumpPressed && s.Grounded && !s.Dashing)
+            else if (input.JumpPressed && s.Grounded && !s.Dashing && !DodgeDislodge.M4b.M4bRules.JumpLocked(utilities,s,game))
             {
                 s.Jumping=true;s.Grounded=false;s.Crouched=false;s.Sprinting=false;s.JumpElapsed=0;
                 s.JumpHeight=c.JumpHeight;s.JumpSeconds=c.JumpSeconds;
@@ -54,10 +54,13 @@ namespace DodgeDislodge.M1
                 if (s.Dashing)
                 {
                     float dashTime=Mathf.Min(step,Mathf.Max(0,s.DashSeconds-s.DashElapsed));
-                    s.Feet+=s.DashDirection*(s.DashDistance/s.DashSeconds*dashTime);
-                    s.DashElapsed+=dashTime;
+                    var target=s.Feet+s.DashDirection*(s.DashDistance/s.DashSeconds*dashTime);
+                    float entry=DodgeDislodge.M4b.M4bRules.GlueEntry(utilities,s.Feet,target,game+time);
+                    s.Feet=Vector3.Lerp(s.Feet,target,entry);
+                    s.DashElapsed+=dashTime*entry;
+                    if(entry<1){s.Dashing=false;s.Crouched=false;}
                     if (s.DashElapsed>=s.DashSeconds-1e-6f)
-                    {s.Dashing=false;s.DashElapsed=s.DashSeconds;s.Feet+=move*c.WalkSpeed*(step-dashTime);}
+                    {s.Dashing=false;s.DashElapsed=s.DashSeconds;s.Feet=DodgeDislodge.M4b.M4bRules.Walk(utilities,s.Feet,move*c.WalkSpeed*(step-dashTime),game+time,s.Grounded);}
                     s.Crouched=false;
                 }
                 else
@@ -65,7 +68,7 @@ namespace DodgeDislodge.M1
                     s.Crouched=s.Grounded && input.Crouch;
                     bool sprint=s.Grounded && !s.Crouched && input.Sprint && !s.SprintExhausted && move.sqrMagnitude>0.001f && s.Stamina>0;
                     sprintTime=sprint?Mathf.Min(step,s.Stamina):0;
-                    s.Feet+=move*(sprintTime*c.SprintSpeed+(step-sprintTime)*(s.Crouched?c.CrouchSpeed:c.WalkSpeed));
+                    s.Feet=DodgeDislodge.M4b.M4bRules.Walk(utilities,s.Feet,move*(sprintTime*c.SprintSpeed+(step-sprintTime)*(s.Crouched?c.CrouchSpeed:c.WalkSpeed)),game+time,s.Grounded);
                     s.Stamina=Mathf.Max(0,s.Stamina-sprintTime);
                     s.Sprinting=sprintTime>0 && s.Stamina>1e-6f;
                     if (sprint && s.Stamina<=1e-6f) {s.Stamina=0;s.SprintExhausted=true;}

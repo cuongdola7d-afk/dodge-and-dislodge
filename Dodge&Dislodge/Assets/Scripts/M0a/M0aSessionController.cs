@@ -44,7 +44,7 @@ namespace DodgeDislodge.M0a
             => menuOpen || (textFieldsVisible && keyboardControl != 0);
 
         private string _prototypeSceneName = "";
-        public string PrototypeLabel => _prototypeSceneName.StartsWith("M4a") ? "M4a / Match loop" : _prototypeSceneName.StartsWith("M3") ? "M3 / Ragdoll / visual r2"
+        public string PrototypeLabel => _prototypeSceneName.StartsWith("M4b") ? "M4b / Utilities" : _prototypeSceneName.StartsWith("M4a") ? "M4a / Match loop" : _prototypeSceneName.StartsWith("M3") ? "M3 / Ragdoll / visual r2"
             : _prototypeSceneName.StartsWith("M2") ? "M2 / Ball loop"
             : _prototypeSceneName.StartsWith("M1") ? "M1 / Movement"
             : _prototypeSceneName.StartsWith("M0d") ? "M0d / Ball spike" : "M0a-M0c / Distributed Authority";
@@ -156,7 +156,7 @@ namespace DodgeDislodge.M0a
                 if (state != _readinessLog) { _readinessLog = state; Debug.Log("[M0a readiness] " + state); }
             }
             var keyboard = UnityEngine.InputSystem.Keyboard.current;
-            if (keyboard != null && keyboard.escapeKey.wasPressedThisFrame)
+            if (keyboard != null && keyboard.escapeKey.wasPressedThisFrame && !(DodgeDislodge.M4b.M4bPrototype.Instance?.ConsumeEscape()??false))
             {
                 _menuOpen = !_menuOpen;
                 if(!_menuOpen)_confirmLeave=false;

@@ -130,9 +130,9 @@ namespace DodgeDislodge.M0b
             else if (!paused)
                 next.PhaseStartedAt = next.Phase == M0bPhase.Playing ? now : now - next.FrozenPhaseSeconds;
             next.GameplayPaused = paused;
-            if (paused) { next.Ball.SimulatedSeconds = next.MatchSeconds; DodgeDislodge.M3.M3Rules.FreezeClock(ref next.Bodies,next.PresentationElapsed(now)); }
+            if (paused) { DodgeDislodge.M4b.M4bRules.Pause(ref next.Utilities); next.Ball.SimulatedSeconds = next.MatchSeconds; DodgeDislodge.M3.M3Rules.FreezeClock(ref next.Bodies,next.PresentationElapsed(now)); }
             if (finished) { next.Ball.CanDamage = false; if (next.Ball.Mode == DodgeDislodge.M0d.M0dBallMode.Attack) next.Ball.Mode = DodgeDislodge.M0d.M0dBallMode.Free; }
-            if (finished) { next.Phase = M0bPhase.MatchEnd; DodgeDislodge.M2.M2BallRules.Stop(ref next.Ball); DodgeDislodge.M3.M3Rules.Stop(ref next.Bodies); }
+            if (finished) { DodgeDislodge.M4b.M4bRules.End(ref next.Utilities); next.Phase = M0bPhase.MatchEnd; DodgeDislodge.M2.M2BallRules.Stop(ref next.Ball); DodgeDislodge.M3.M3Rules.Stop(ref next.Bodies); }
             if (finished && next.Loop.Enabled) { var end=GetComponent<DodgeDislodge.M0c.M0cRecoveryState>().Snapshot; if(terminalReason!=DodgeDislodge.M0c.M0cEndReason.None){end.EndReason=terminalReason;end.WinnerSlot=terminalWinner;} DodgeDislodge.M4a.M4aRules.Seal(ref next,end.EndReason==DodgeDislodge.M0c.M0cEndReason.VoluntaryLeave?DodgeDislodge.M4a.M4aEndReason.VoluntaryLeave:end.EndReason==DodgeDislodge.M0c.M0cEndReason.ReconnectTimeout?DodgeDislodge.M4a.M4aEndReason.ReconnectTimeout:DodgeDislodge.M4a.M4aEndReason.BothDisconnectedCancelled,end.WinnerSlot); }
             next.Revision++;
             Commit(next);

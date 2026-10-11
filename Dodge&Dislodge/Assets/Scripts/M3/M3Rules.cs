@@ -67,7 +67,7 @@ namespace DodgeDislodge.M3 {
    if(!s.Enabled)return;
    for(int i=0;i<2;i++){var b=s.Body(i);if(b.Phase!=M3Phase.Stopped){b.Phase=M3Phase.Stopped;b.Generation++;b.InputGeneration++;b.Motion.BodyGeneration=b.Generation;b.Deadline=0;s.Set(i,b);}}
   }
-  public static M0bMatchSnapshot TerminalView(M0bMatchSnapshot m){if(!m.Initialized||m.Phase==M0bPhase.MatchEnd)return m;m.GameplayPaused=true;m.Phase=M0bPhase.MatchEnd;Stop(ref m.Bodies);DodgeDislodge.M2.M2BallRules.Stop(ref m.Ball);return m;}
+  public static M0bMatchSnapshot TerminalView(M0bMatchSnapshot m){if(!m.Initialized||m.Phase==M0bPhase.MatchEnd)return m;m.GameplayPaused=true;m.Phase=M0bPhase.MatchEnd;Stop(ref m.Bodies);DodgeDislodge.M2.M2BallRules.Stop(ref m.Ball);DodgeDislodge.M4b.M4bRules.End(ref m.Utilities);return m;}
   public static bool InputCurrent(M0bMatchSnapshot m,int slot,ulong bodyGeneration,ulong inputGeneration)=>!m.Bodies.Enabled || (Allows(m,slot)&&m.Bodies.Body(slot).Generation==bodyGeneration&&m.Bodies.Body(slot).InputGeneration==inputGeneration);
   public static bool LiveMotion(M3Body b,M1MovementSnapshot motion,string room,string auth,ulong epoch)
    =>b.Phase==M3Phase.Playing&&motion.BodyGeneration==b.Generation&&M1MovementRules.Valid(motion,room,auth,epoch);

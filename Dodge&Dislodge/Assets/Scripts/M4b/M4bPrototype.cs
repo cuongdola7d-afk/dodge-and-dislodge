@@ -1,0 +1,126 @@
+using System;using System.Collections.Generic;using UnityEngine;using UnityEngine.InputSystem;using DodgeDislodge.M0a;using DodgeDislodge.M0b;using DodgeDislodge.M0c;using DodgeDislodge.M1;using DodgeDislodge.M2;using DodgeDislodge.M0d;
+namespace DodgeDislodge.M4b {
+ // Local UI/presentation only. All mutations go to the persistent authority.
+ [DefaultExecutionOrder(80)]
+ public sealed class M4bPrototype:MonoBehaviour {
+ public static M4bPrototype Instance{get;private set;}public M4bSettings Settings;
+ readonly M4bInputGate hotkeys=new M4bInputGate();bool expanded,preview;int cell,fenceFrame=-1;ulong previewItem;string scope="";Vector3 center;bool legal;string localReason="";M4bSnapshot rendered;string renderedRoom="";
+ readonly Dictionary<ulong,GameObject> drops=new Dictionary<ulong,GameObject>(),zones=new Dictionary<ulong,GameObject>();readonly List<Material> materials=new List<Material>();readonly Dictionary<Color,Material> colorMaterials=new Dictionary<Color,Material>();LineRenderer previewRing;
+ public bool BallInputBlocked=>preview||Time.frameCount<=fenceFrame;
+ public bool PickupInputBlocked=>preview;
+ public Rect Panel=>new Rect(12,Screen.height-(expanded?402:206)-12,DodgeDislodge.M4a.M4aMatchLoop.ColumnWidth(330),expanded?402:206);
+ bool Read(out M0bMatchSnapshot s,out M0bMatchState m,out int slot,out M4bState state){
+ var c=M0aSessionController.Instance;m=M0bMatchState.FindFor(c?.Netcode);state=m?.GetComponent<M4bState>();
+ s=c?.Recovery?.LocalStopped==true?c.Recovery.CachedMatch:m?.Ready==true?m.Snapshot:c?.Recovery?.CachedMatch??default;
+ slot=c==null?-1:s.FindSlot(c.PlayerId);return c!=null&&(c.Session!=null||c.Recovery.IsRecovering||c.Recovery.LocalStopped)&&s.Utilities.Enabled&&s.RoomId.ToString()==c.Recovery.RoomId&&slot>=0;
+ }
+ void Awake(){Instance=this;}
+ void OnDestroy(){Clear();foreach(var m in materials)if(m!=null)Destroy(m);if(Instance==this)Instance=null;}
+ void OnApplicationFocus(bool focused){hotkeys.Fence();if(!focused)CancelPreview("Focus lost");FenceMouse();}
+ void OnDisable(){CancelPreview("Disabled");Clear();}
+ void FenceMouse(){fenceFrame=Time.frameCount;var mouse=Mouse.current;M2Prototype.Instance?.Charge.FenceHeldButtons(mouse?.leftButton.isPressed==true,mouse?.rightButton.isPressed==true);}
+ void CancelBall(string reason){M2Prototype.Instance?.Charge.Cancel(reason);FenceMouse();if(Read(out _,out _,out _,out var u)&&u?.Playable==true)u.Request(0,M4bAction.ChargeStop);}
+ public void CancelPreview(string reason){if(preview){preview=false;localReason=reason;Debug.Log("[M4b input] preview cancelled: "+reason);}if(previewRing!=null)previewRing.gameObject.SetActive(false);FenceMouse();}
+ public bool ConsumeEscape(){if(!preview)return false;CancelPreview("Escape");return true;}
+ public bool VisualsMatch(M0bMatchSnapshot s)=>s.Utilities.Enabled&&renderedRoom==s.RoomId.ToString()&&rendered.Equals(s.Utilities);
+ public void Use(int which){
+ if(!Read(out var s,out _,out int slot,out var state)||state?.Playable!=true||!DodgeDislodge.M3.M3Rules.Allows(s,slot)||M0aSessionController.Instance.InputBlocked)return;
+ var item=s.Utilities.Peer(slot).Item(which);
+ if(preview){bool same=cell==which;CancelPreview(same?"Toggle same slot":"Switch slot");if(same)return;}
+ if(!item.Exists){localReason="Empty slot";return;}
+ if(item.Kind==M4bKind.Glove&&M2Prototype.Instance?.Charge.Active==true){localReason="Glove rejected while charging (item kept)";Debug.Log("[M4b input] "+localReason);return;}
+ if(item.Kind==M4bKind.Glue){
+ CancelBall("Glue selection");state.Request(which,M4bAction.CancelHeal);preview=true;cell=which;previewItem=item.Id;localReason="Preview: L place, R/Esc cancel";Debug.Log("[M4b input] glue preview started");
+ }
+ else {if(item.Kind==M4bKind.Heal){if(s.Slot(slot).Hp>=3){localReason="HP full: item/charge kept";return;}
+ if(!M4bRules.HealEligible(LocalMotion(M0bMatchState.FindFor(M0aSessionController.Instance.Netcode)))){localReason="Heal: grounded, no jump/dash";return;}
+ if(s.Utilities.Peer(slot).Healing){localReason="Heal already active";return;}
+ CancelBall("Heal start");LocalPlayer()?.BeginHealInput();}state.Request(which,M4bAction.Use);localReason="Requested "+item.Kind;}
+ }
+ M1Movement LocalPlayer(){
+ var n=M0aSessionController.Instance?.Netcode;if(n?.SpawnManager==null)return null;
+ foreach(var o in n.SpawnManager.SpawnedObjects.Values)if(o.IsPlayerObject&&o.OwnerClientId==n.LocalClientId&&o.TryGetComponent<M1Movement>(out var player))return player;return null;
+ }
+ public void Drop(int which){
+ if(!Read(out var s,out _,out int slot,out var state)||state?.Playable!=true||!M0aSessionController.Instance.CanControl||M0aSessionController.Instance.InputBlocked||!Application.isFocused||!DodgeDislodge.M3.M3Rules.Allows(s,slot))return;
+ if(!s.Utilities.Peer(slot).Item(which).Exists){localReason="Empty slot: no drop (queued glove is a buff)";return;}
+ state.Request(which,M4bAction.Drop);localReason="Drop requested; rejected drop keeps item/action";
+ }
+ void Select(int which){if(Keyboard.current?.gKey.isPressed==true)Drop(which);else Use(which);}
+ bool PointerAllowed(Vector2 p)=>Application.isFocused&&M2Prototype.PointerInView(p,Screen.width,Screen.height)&&M0aSessionController.Instance?.InputBlocked==false&&M0dArena.Instance?.MouseOverUi(p)!=true;
+ bool AimPoint(out Vector3 point){
+ point=default;var mouse=Mouse.current;if(mouse==null||Camera.main==null||!PointerAllowed(mouse.position.ReadValue()))return false;
+ var ray=Camera.main.ScreenPointToRay(mouse.position.ReadValue());if(!new Plane(Vector3.up,Vector3.zero).Raycast(ray,out float d))return false;point=ray.GetPoint(d);point.y=0;return true;
+ }
+ void Update(){
+ bool ready=Read(out var s,out var m,out int slot,out var state);string key=ready?$"{s.RoomId}/{s.Loop.MatchGeneration}/{s.Round}":"";
+ if(key!=scope){CancelPreview("Room/match/round changed");scope=key;hotkeys.Fence();expanded=false;localReason="";Clear();}
+ if(!ready){Clear();return;}
+ Render(s);
+ bool controllable=state?.Playable==true&&M0aSessionController.Instance.CanControl&&DodgeDislodge.M3.M3Rules.Allows(s,slot);
+ if(preview&&(!controllable||M0aSessionController.Instance.InputBlocked||!Application.isFocused||s.Utilities.Peer(slot).Item(cell).Id!=previewItem))CancelPreview("Menu/recovery/body/item unavailable");
+ var mouse=Mouse.current;var keys=Keyboard.current;
+ int selected=hotkeys.Sample(controllable&&!M0aSessionController.Instance.InputBlocked&&Application.isFocused,keys?.qKey.isPressed==true,keys?.eKey.isPressed==true,keys?.qKey.wasPressedThisFrame==true,keys?.eKey.wasPressedThisFrame==true);
+ if(selected>=0)Select(selected);
+ if(!preview)return;
+ bool point=AimPoint(out center);legal=point&&M4bRules.Floor(s.Utilities,center,1-slot)&&M4bState.FloorExists(center);Circle(ref previewRing,"PRIVATE glue preview",center,s.Utilities.Parameters.GlueRadius,legal?Color.green:Color.red);previewRing.gameObject.SetActive(point);
+ if(mouse?.rightButton.wasPressedThisFrame==true){CancelPreview("Right click");return;}
+ if(mouse?.leftButton.wasPressedThisFrame==true&&PointerAllowed(mouse.position.ReadValue())){
+ if(!legal){localReason="Invalid opponent floor: item kept";FenceMouse();}
+ else {state.Request(cell,M4bAction.PlaceGlue,center);CancelPreview("Placement requested");}
+ }
+ }
+ Material ColorMaterial(Color color){if(colorMaterials.TryGetValue(color,out var cached))return cached;var material=new Material(Shader.Find("Universal Render Pipeline/Unlit")??Shader.Find("Unlit/Color"));material.color=color;materials.Add(material);colorMaterials[color]=material;return material;}
+ static Color Tint(M4bKind k)=>k==M4bKind.Glove?new Color(1,.72f,.05f):k==M4bKind.Glue?new Color(.15f,1,.2f):new Color(1,.25f,.4f);
+ GameObject Primitive(string name,PrimitiveType type,Transform parent,Vector3 scale,Material material){
+ var o=GameObject.CreatePrimitive(type);o.name=name;var c=o.GetComponent<Collider>();c.enabled=false;Destroy(c);o.transform.SetParent(parent,false);o.transform.localScale=scale;o.GetComponent<Renderer>().sharedMaterial=material;return o;
+ }
+ void Circle(ref LineRenderer line,string name,Vector3 at,float radius,Color color){
+ if(line==null){var o=new GameObject(name);o.transform.SetParent(transform,false);line=o.AddComponent<LineRenderer>();line.sharedMaterial=ColorMaterial(color);line.useWorldSpace=true;line.widthMultiplier=.075f;line.positionCount=65;}
+ line.startColor=line.endColor=color;line.sharedMaterial.color=color;
+ for(int i=0;i<=64;i++){float a=i*Mathf.PI*2/64;line.SetPosition(i,at+new Vector3(Mathf.Cos(a)*radius,.045f,Mathf.Sin(a)*radius));}
+ }
+ void Render(M0bMatchSnapshot s){
+ var active=new HashSet<ulong>();var u=s.Utilities;
+ for(int i=0;i<M4bSnapshot.DropCapacity;i++){var d=u.Drop(i);if(!d.Item.Exists)continue;active.Add(d.Item.Id);if(!drops.TryGetValue(d.Item.Id,out var o)){
+ o=new GameObject("M4b "+d.Item.Kind+" "+d.Item.Id);o.transform.SetParent(transform,false);var mat=ColorMaterial(Tint(d.Item.Kind));
+ if(d.Item.Kind==M4bKind.Heal){Primitive("Heal horizontal",PrimitiveType.Cube,o.transform,new Vector3(.55f,.15f,.2f),mat);Primitive("Heal vertical",PrimitiveType.Cube,o.transform,new Vector3(.2f,.15f,.55f),mat);}
+ else Primitive(d.Item.Kind.ToString(),d.Item.Kind==M4bKind.Glove?PrimitiveType.Cube:PrimitiveType.Cylinder,o.transform,d.Item.Kind==M4bKind.Glove?Vector3.one*.45f:new Vector3(.5f,.14f,.5f),mat);
+ drops[d.Item.Id]=o;}o.transform.position=d.Position+Vector3.up*.28f;
+ }
+ RemoveMissing(drops,active);active.Clear();
+ for(int i=0;i<16;i++){var z=u.Zone(i);if(z.Id==0)continue;active.Add(z.Id);LineRenderer line=null;
+ if(zones.TryGetValue(z.Id,out var o))line=o.GetComponent<LineRenderer>();
+ Circle(ref line,"PUBLIC glue "+z.Id,z.Center,u.Parameters.GlueRadius,new Color(.2f,.85f,.25f));zones[z.Id]=line.gameObject;}
+ RemoveMissing(zones,active);rendered=u;renderedRoom=s.RoomId.ToString();M4bPickupTrace.Visuals(s,M0bMatchState.FindFor(M0aSessionController.Instance?.Netcode)?.GetComponent<M0cRecoveryState>()?.Snapshot.Epoch??0);
+ }
+ void RemoveMissing(Dictionary<ulong,GameObject> map,HashSet<ulong> active){var stale=new List<ulong>();foreach(var pair in map)if(!active.Contains(pair.Key))stale.Add(pair.Key);foreach(ulong id in stale){map[id].SetActive(false);Destroy(map[id]);map.Remove(id);}}
+ void Clear(){foreach(var o in drops.Values)if(o!=null){o.SetActive(false);Destroy(o);}foreach(var o in zones.Values)if(o!=null){o.SetActive(false);Destroy(o);}drops.Clear();zones.Clear();rendered=default;renderedRoom="";if(previewRing!=null)previewRing.gameObject.SetActive(false);}
+ M1MovementSnapshot LocalMotion(M0bMatchState m)=>m?.Ready==true?m.GetComponent<M0dBallState>().MotionFor(m.NetworkManager.LocalClientId):default;
+ void OnGUI(){
+ if(!Read(out var s,out var m,out int slot,out var state))return;
+ var p=s.Utilities.Peer(slot);double game=m?.Ready==true?s.MatchElapsed(Math.Min(m.ClockNow,m.GetComponent<M0cRecoveryState>()?.PredictedPauseAt??double.PositiveInfinity)):s.MatchSeconds;
+ GUILayout.BeginArea(Panel,GUI.skin.box);
+ if(GUILayout.Button(expanded?"M4b UTILITIES / PRIVATE / TEST [-]":"M4b Q/E utilities [+]"))expanded=!expanded;
+ GUI.enabled=state?.Playable==true&&DodgeDislodge.M3.M3Rules.Allows(s,slot);GUILayout.BeginHorizontal();
+ if(GUILayout.Button("Q: "+p.Q.Kind+(p.Q.Kind==M4bKind.Heal?$" {s.Utilities.Parameters.HealSeconds:F1}s":"")))Select(0);if(GUILayout.Button("E: "+p.E.Kind+(p.E.Kind==M4bKind.Heal?$" {s.Utilities.Parameters.HealSeconds:F1}s":"")))Select(1);GUILayout.EndHorizontal();GUI.enabled=true;
+ GUILayout.Label("Q/E use | Hold G + Q/E drop one item (own floor)");
+ GUILayout.Label(p.Glove?$"GLOVE pending | full {s.Utilities.Parameters.GloveCharge:F2}s | {s.Ball.Loop.MinimumSpeed*s.Utilities.Parameters.GloveMultiplier:F1}-{s.Ball.Loop.MaximumSpeed*s.Utilities.Parameters.GloveMultiplier:F1}m/s":"F: ball first, then closest utility (1.2m)");
+ GUILayout.Label(preview?"GLUE: L place / R, Esc cancel":p.Healing?$"HEAL: {Math.Max(0,p.HealDeadline-game):F2}s / {s.Utilities.Parameters.HealSeconds:F1}s":DodgeDislodge.M4b.M4bRules.JumpLocked(s.Utilities,LocalMotion(m),game)?"GLUE: jump/dash LOCKED | speed 50%":"F pickup result below");
+ GUILayout.Label(M4bPickupTrace.Hud);
+ if(expanded){
+ GUILayout.Label("Last utility action (not F result): "+p.LastReason.ToString());
+ GUILayout.Label($"Floor {s.Utilities.Count(0)}/{s.Utilities.Count(1)} (cap3/side) | wave {s.Utilities.Wave}\nNext spawn {Math.Max(0,s.Utilities.NextSpawnAt-game):F1}s | spawn {s.Utilities.Parameters.SpawnSeconds:F0}s / native life30 / dropped life15\n{localReason}");
+ GUI.enabled=state?.Playable==true&&m.CanWrite;GUILayout.BeginHorizontal();
+ if(GUILayout.Button("TEST glove"))state.TestGrant(slot,M4bKind.Glove);
+ if(GUILayout.Button("TEST glue"))state.TestGrant(slot,M4bKind.Glue);
+ if(GUILayout.Button("TEST heal"))state.TestGrant(slot,M4bKind.Heal);GUILayout.EndHorizontal();
+ if(GUILayout.Button("TEST floor glove near YOU")){var feet=m.GetComponent<M0dBallState>().MotionFor(m.NetworkManager.LocalClientId).Feet;state.TestSpawn(slot,M4bKind.Glove,new Vector3(feet.x,0,feet.z+1));}
+ if(GUILayout.Button("TEST own HP2 (heal fixture)"))state.TestHp(slot);
+ GUI.enabled=true;GUILayout.Label("TEST fixtures; not manual-input/network-loss evidence. Own inventory only.");
+ }
+ GUILayout.EndArea();
+ if(Camera.main!=null)for(int i=0;i<M4bSnapshot.DropCapacity;i++){var d=s.Utilities.Drop(i);if(!d.Item.Exists)continue;var pos=Camera.main.WorldToScreenPoint(d.Position+Vector3.up*.75f);if(pos.z>0)GUI.Label(new Rect(pos.x-35,Screen.height-pos.y,80,24),d.Item.Kind.ToString().ToUpperInvariant()+$" {Math.Max(0,d.ExpiresAt-game):F0}s");}
+ }
+ }
+}

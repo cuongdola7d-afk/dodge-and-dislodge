@@ -43,7 +43,7 @@ namespace DodgeDislodge.M0d
                 foreach(var obj in NetworkManager.SpawnManager.SpawnedObjects.Values)
                 {
                     if(!obj.IsPlayerObject || obj.OwnerClientId!=peer.ClientId || !obj.TryGetComponent<DodgeDislodge.M1.M1Movement>(out var body))continue;
-                    var motion=body.Snapshot;
+                    var motion=DodgeDislodge.M4b.M4bRules.AuthorityMotion(_match.Snapshot,slot,body.Snapshot);
                     bool bodyRestored=false;
                     if(_match.Snapshot.Bodies.Enabled){var physical=_match.Snapshot.Bodies.Body(slot);if(physical.Phase==DodgeDislodge.M3.M3Phase.Playing&&motion.BodyGeneration!=physical.Generation&&physical.Motion.Enabled){motion=physical.Motion;motion.Epoch=_recovery.Snapshot.Epoch;bodyRestored=true;}}
                     if(!DodgeDislodge.M1.M1MovementRules.Valid(motion,_match.Context.RoomId,id,_recovery.Snapshot.Epoch))return false;
@@ -128,16 +128,26 @@ namespace DodgeDislodge.M0d
             foreach(var o in NetworkManager.SpawnManager.SpawnedObjects.Values)
                 if(o.IsPlayerObject&&o.OwnerClientId==client&&o.TryGetComponent<DodgeDislodge.M1.M1Movement>(out var body)) {
                     int slot=_match?.FindSlot(body.Snapshot.AuthenticationId.ToString())??-1;
-                    if(_match?.Snapshot.Bodies.Enabled==true && (slot<0||!DodgeDislodge.M3.M3Rules.LiveMotion(_match.Snapshot.Bodies.Body(slot),body.Snapshot,_match.Context.RoomId,body.Snapshot.AuthenticationId.ToString(),_recovery.Snapshot.Epoch)))return default;
-                    return body.Snapshot;
+                    var live=body.Snapshot;
+                    if(_match?.Snapshot.Bodies.Enabled==true) {
+                        if(slot<0)return default;
+                        var restored=_match.Snapshot.Bodies.Body(slot);
+                        // Same canonical replacement pose used by Poses/rendering until owner publication catches up.
+                        if(restored.Phase==DodgeDislodge.M3.M3Phase.Playing&&live.BodyGeneration!=restored.Generation&&restored.Motion.Enabled){live=restored.Motion;live.Epoch=_recovery.Snapshot.Epoch;}
+                        if(!DodgeDislodge.M3.M3Rules.LiveMotion(restored,live,_match.Context.RoomId,body.Snapshot.AuthenticationId.ToString(),_recovery.Snapshot.Epoch))return default;
+                    }
+                    return _match?.Ready==true?DodgeDislodge.M4b.M4bRules.AuthorityMotion(_match.Snapshot,slot,live):live;
                 }
             return default;
         }
-        public void RequestPickup() {
-            if(!Playable||DodgeDislodge.M2.M2Prototype.Instance==null)return;
+        public void RequestPickup(ulong ticket=0) {
+            if(!Playable||DodgeDislodge.M2.M2Prototype.Instance==null){DodgeDislodge.M4b.M4bPickupTrace.LocalFailure(ticket,"NotPlayable");return;}
             var s=_match.Snapshot;string id=_recovery.Context.AuthenticationId;
+            int slot=s.FindSlot(id);if(slot<0){DodgeDislodge.M4b.M4bPickupTrace.LocalFailure(ticket,"IdentityNotInSlots");return;}
+            if(ticket==0)ticket=DodgeDislodge.M4b.M4bPickupTrace.Press(s,slot,_recovery.Snapshot.Epoch,null,"script/API");
             ulong seq=NextSequence();M0dArena.Instance.RecordRequest(seq);
-            PickupRpc(s.RoomId,new FixedString64Bytes(id),s.FindSlot(id),_recovery.Snapshot.Epoch,s.Ball.ShotId,s.Ball.ResetGeneration,seq,s.Bodies.Enabled?s.Bodies.Body(s.FindSlot(id)).Generation:0,s.Bodies.Enabled?s.Bodies.Body(s.FindSlot(id)).InputGeneration:0);
+            DodgeDislodge.M4b.M4bPickupTrace.Log(ticket,"SEND",s,slot,_recovery.Snapshot.Epoch,$"seq={seq} authBound={s.Slot(slot).AuthenticationId.ToString()==id} "+DodgeDislodge.M4b.M4bPickupTrace.World(s,LocalMotion().Feet,s.MatchElapsed(_match.ClockNow)));
+            PickupRpc(s.RoomId,new FixedString64Bytes(id),slot,_recovery.Snapshot.Epoch,s.Ball.ShotId,s.Ball.ResetGeneration,seq,s.Bodies.Enabled?s.Bodies.Body(slot).Generation:0,s.Bodies.Enabled?s.Bodies.Body(slot).InputGeneration:0,ticket,s.Loop.MatchGeneration,s.Round);
         }
         public void RequestThrow(Vector3 direction,M0dShotKind kind,float charge) {
             if(!Playable||DodgeDislodge.M2.M2Prototype.Instance==null) {
@@ -149,16 +159,34 @@ namespace DodgeDislodge.M0d
             ThrowRpc(s.RoomId,new FixedString64Bytes(id),s.FindSlot(id),_recovery.Snapshot.Epoch,s.Ball.ShotId,s.Ball.ResetGeneration,seq,direction,kind,charge,LocalMotion(),s.Bodies.Enabled?s.Bodies.Body(s.FindSlot(id)).InputGeneration:0);
         }
         [Rpc(SendTo.Owner,InvokePermission=RpcInvokePermission.Everyone)]
-        public void PickupRpc(FixedString64Bytes room,FixedString64Bytes id,int slot,ulong epoch,ulong shot,ulong gen,ulong seq,ulong bodyGeneration=0,ulong inputGeneration=0,RpcParams rpc=default) {
-            if(DodgeDislodge.M2.M2Prototype.Instance==null||!Validate(room,id,slot,epoch,rpc.Receive.SenderClientId,out _)||!DodgeDislodge.M3.M3Rules.InputCurrent(_match.Snapshot,slot,bodyGeneration,inputGeneration))return;
-            var motion=MotionFor(rpc.Receive.SenderClientId);
-            if(!DodgeDislodge.M1.M1MovementRules.Valid(motion,room.ToString(),id.ToString(),epoch))return;
-            var next=_match.Snapshot;var before=next.Ball;
-            DodgeDislodge.M2.M2BallRules.Tick(ref next,M0dArena.Instance.Settings,next.MatchElapsed(_match.ClockNow));
-            bool accepted=DodgeDislodge.M2.M2BallRules.Pickup(ref next,slot,motion.Feet,rpc.Receive.SenderClientId,seq,shot,gen,next.MatchElapsed(_match.ClockNow));
-            if(accepted)next.Ball.Position=DodgeDislodge.M2.M2BallRules.HeldPosition(motion,slot,next.Ball.Loop,M0dArena.Instance.Settings.Radius);
-            if(!next.Ball.Equals(before)&&_match.TryCommitBall(next,_match.Snapshot.Revision))
-                Debug.Log($"[M2] PICKUP accepted={accepted} room={room} slot={slot} auth={id} turn={next.Ball.Loop.Turn} deadline={next.Ball.Loop.ControlDeadline:F3} gen={next.Ball.ResetGeneration}");
+        public void PickupRpc(FixedString64Bytes room,FixedString64Bytes id,int slot,ulong epoch,ulong shot,ulong gen,ulong seq,ulong bodyGeneration=0,ulong inputGeneration=0,ulong ticket=0,ulong matchGeneration=ulong.MaxValue,int round=-1,RpcParams rpc=default) {
+            var sender=rpc.Receive.SenderClientId;var current=_match.Snapshot;
+            DodgeDislodge.M4b.M4bPickupTrace.Log(ticket,"RECEIVE",current,slot,_recovery.Snapshot.Epoch,$"sender={sender} seq={seq} expectedMatch={matchGeneration} expectedRound={round} expectedBody={bodyGeneration}/{inputGeneration} expectedBall={shot}/{gen}");
+            string reason=null;ulong item=0;
+            if(DodgeDislodge.M2.M2Prototype.Instance==null)reason="NoPickupModule";
+            else if(!Playable||!_match.CanWrite)reason="AuthorityNotPlayable";
+            else if(!current.RoomId.Equals(room)||epoch!=_recovery.Snapshot.Epoch)reason="OldRoomOrEpoch";
+            else if(current.Utilities.Enabled&&(current.Loop.MatchGeneration!=matchGeneration||current.Round!=round))reason="OldMatchOrRound";
+            else if(slot<0||slot>1||current.FindSlot(id.ToString())!=slot||!_recovery.Context.TryResolvePeer(sender,out var bound,out _,out _)||bound!=id.ToString()||_recovery.Snapshot.Peer(slot).ClientId!=sender)reason="IdentityOrLeaseMismatch";
+            else if(!DodgeDislodge.M3.M3Rules.InputCurrent(current,slot,bodyGeneration,inputGeneration))reason="BodyProtectedOrGenerationChanged";
+            else if(!Poses(out _,out _))reason="PeerPoseNotReady";
+            var motion=reason==null?MotionFor(sender):default;
+            if(reason==null&&!DodgeDislodge.M1.M1MovementRules.Valid(motion,room.ToString(),id.ToString(),epoch))reason="MotionNotReady";
+            var next=current;
+            bool accepted=false,committed=false;
+            if(reason==null) {
+                DodgeDislodge.M4b.M4bPickupTrace.Log(ticket,"AUTHORITY-WORLD",current,slot,epoch,$"seq={seq} authBound=True motionBody={motion.BodyGeneration} "+DodgeDislodge.M4b.M4bPickupTrace.World(current,motion.Feet,current.MatchElapsed(_match.ClockNow)));
+                accepted=DodgeDislodge.M4b.M4bPickupRules.Resolve(ref next,M0dArena.Instance.Settings,slot,motion,sender,seq,shot,gen,next.MatchElapsed(_match.ClockNow),out reason,out item);
+                if(!next.Ball.Equals(current.Ball)||!next.Utilities.Equals(current.Utilities))committed=_match.TryCommitBall(next,current.Revision);
+                if(accepted&&!committed){reason="CommitScopeChanged";accepted=false;item=0;}
+            }
+            DodgeDislodge.M4b.M4bPickupTrace.Log(ticket,"DECISION",committed?_match.Snapshot:current,slot,epoch,$"seq={seq} accepted={accepted} committed={committed} reason={reason} item={item}");
+            if(ticket!=0&&IsSpawned&&_match.CanWrite)PickupResultRpc(sender,room,matchGeneration,round,epoch,ticket,reason,item,_match.Snapshot.Revision);
+        }
+        [Rpc(SendTo.Everyone,InvokePermission=RpcInvokePermission.Owner)]
+        public void PickupResultRpc(ulong recipient,FixedString64Bytes room,ulong matchGeneration,int round,ulong epoch,ulong ticket,FixedString64Bytes reason,ulong item,ulong revision,RpcParams rpc=default) {
+            if(recipient!=NetworkManager.LocalClientId||rpc.Receive.SenderClientId!=OwnerClientId||_match?.Ready!=true||!_match.Snapshot.RoomId.Equals(room)||_match.Snapshot.Loop.MatchGeneration!=matchGeneration||_match.Snapshot.Round!=round||_recovery.Snapshot.Epoch!=epoch)return;
+            DodgeDislodge.M4b.M4bPickupTrace.Reply(ticket,_match.Snapshot,_match.FindSlot(_recovery.Context.AuthenticationId),epoch,reason.ToString(),item,revision);
         }
         [Rpc(SendTo.Owner,InvokePermission=RpcInvokePermission.Everyone)]
         public void ThrowRpc(FixedString64Bytes room,FixedString64Bytes id,int slot,ulong epoch,ulong shot,ulong gen,ulong seq,

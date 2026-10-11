@@ -50,6 +50,7 @@ namespace DodgeDislodge.M0d
             b.Position = origin + direction * (settings.CapsuleRadius + settings.Radius + 0.02f);
             b.Position.x = Mathf.Clamp(b.Position.x, -settings.CourtHalfWidth + settings.Radius, settings.CourtHalfWidth - settings.Radius);
             b.Position.z = Mathf.Clamp(b.Position.z, -settings.CourtHalfDepth + settings.Radius, settings.CourtHalfDepth - settings.Radius);
+            b.GloveApplied=false;b.ShotSpeedMultiplier=1;b.AppliedChargeSeconds=0;
             b.LaunchSpeed = fast ? settings.FastSpeed : settings.SlowSpeed;
             b.Velocity = direction * b.LaunchSpeed; b.SimulatedSeconds = activeSeconds;
             m.Ball = b; return true;

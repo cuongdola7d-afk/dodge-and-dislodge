@@ -21,7 +21,7 @@ namespace DodgeDislodge.M4a {
  if(!r.GameplayPaused&&!next.GameplayPaused){
  if(next.Phase==M0bPhase.Waiting&&next.Loop.LeftReady&&next.Loop.RightReady&&M0aSessionController.Instance.GameReadyCount==2)
  M4aRules.StartMatch(ref next,true,Random.Range(0,2),m.ClockNow,M1Prototype.Instance.Settings,M2Prototype.Instance.Settings,M0dArena.Instance.Settings,M3Prototype.Instance.Settings,r.Snapshot.Epoch);
- if(next.Phase==M0bPhase.Playing){ShrinkStage?.Invoke(ref next,m.ClockNow);if(next.Left.Hp>0&&next.Right.Hp>0)HealingStage?.Invoke(ref next,m.ClockNow);}
+ if(next.Phase==M0bPhase.Playing){UtilityStage?.Invoke(ref next,m.ClockNow);ShrinkStage?.Invoke(ref next,m.ClockNow);if(next.Left.Hp>0&&next.Right.Hp>0)HealingStage?.Invoke(ref next,m.ClockNow);}
  M4aRules.ResolveRound(ref next,m.ClockNow);
  M4aRules.Tick(ref next,m.ClockNow,M1Prototype.Instance.Settings,M2Prototype.Instance.Settings,M0dArena.Instance.Settings,M3Prototype.Instance.Settings,r.Snapshot.Epoch);
  }
@@ -34,7 +34,7 @@ namespace DodgeDislodge.M4a {
  public event System.Action<ulong,int> RoundReset;
  public delegate void StepStage(ref M0bMatchSnapshot state,double now);
  // Hit simulation has completed; future subscribers only mutate the current step snapshot.
- public event StepStage ShrinkStage,HealingStage;
+ public event StepStage UtilityStage,ShrinkStage,HealingStage;
  public void RequestReady(bool value)=>Send(false,value);
  public void RequestRematch()=>Send(true,false);
  void Send(bool replay,bool ready){
@@ -60,7 +60,7 @@ namespace DodgeDislodge.M4a {
  Debug.Log($"[M4a TEST fixture] winner={winner} match={next.Loop.MatchGeneration} round={next.Round}");
  return m.TryCommitLoop(next,m.Snapshot.Revision);
  }
- public static float ColumnWidth(float preferred)=>M0aSessionController.Instance?.PrototypeLabel.StartsWith("M4a")==true?Mathf.Min(preferred,Mathf.Max(160,(Screen.width-48)/3f)):preferred;
+ public static float ColumnWidth(float preferred)=>M0aSessionController.Instance?.PrototypeLabel.StartsWith("M4")==true?Mathf.Min(preferred,Mathf.Max(160,(Screen.width-48)/3f)):preferred;
  public Rect Panel=>new Rect((Screen.width-ColumnWidth(380))*.5f,12,ColumnWidth(380),debug?266:160);
  void OnGUI(){
  var c=M0aSessionController.Instance;var match=M0bMatchState.FindFor(c?.Netcode);

@@ -24,7 +24,7 @@ namespace DodgeDislodge.M1
             var p=mouse.position.ReadValue();
             if(p.x<0||p.x>Screen.width||p.y<0||p.y>Screen.height)return false;
             var gui=new Vector2(p.x,Screen.height-p.y);
-            if((DodgeDislodge.M4a.M4aMatchLoop.Find(local?.Netcode)?.Panel.Contains(gui)??false)||Instance.HudRect.Contains(gui)||(local?.UiRect.Contains(gui)??false)
+            if((DodgeDislodge.M4b.M4bPrototype.Instance?.Panel.Contains(gui)??false)||(DodgeDislodge.M4a.M4aMatchLoop.Find(local?.Netcode)?.Panel.Contains(gui)??false)||Instance.HudRect.Contains(gui)||(local?.UiRect.Contains(gui)??false)
                 ||(DodgeDislodge.M3.M3Prototype.Instance?.Panel.Contains(gui)??false)||(M0dArena.Instance?.Panel.Contains(gui)??false))return false;
             var ray=camera.ScreenPointToRay(p);
             if(!new Plane(Vector3.up,Vector3.zero).Raycast(ray,out float distance))return false;
