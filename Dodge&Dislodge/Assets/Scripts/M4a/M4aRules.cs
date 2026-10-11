@@ -32,7 +32,7 @@ namespace DodgeDislodge.M4a {
  }
  // Hooks here will clean utilities/buffs/glue and restore the full court later.
  public static void ResetRound(ref M0bMatchSnapshot m,double now,M1MovementSettings move,M2BallSettings loop,M0dBallSettings physics,M3Settings settings,ulong epoch) {
- m.Round++;m.Left.Hp=m.Right.Hp=3;m.RoundSeconds=0;m.Phase=M0bPhase.Preparing;m.PhaseStartedAt=now;m.FrozenPhaseSeconds=0;m.GameplayPaused=false;
+ m.Round++;if(m.Utilities.Enabled)DodgeDislodge.M4b.M4bRules.Reset(ref m.Utilities,m.Round,m.Loop.MatchGeneration,m.MatchSeconds,m.Utilities.Parameters);m.Left.Hp=m.Right.Hp=3;m.RoundSeconds=0;m.Phase=M0bPhase.Preparing;m.PhaseStartedAt=now;m.FrozenPhaseSeconds=0;m.GameplayPaused=false;
  var oldBall=m.Ball;
  m.Ball=new M0dBallSnapshot{ShotId=oldBall.ShotId,ResetGeneration=oldBall.ResetGeneration,LeftClient=oldBall.LeftClient,RightClient=oldBall.RightClient,LeftSequence=oldBall.LeftSequence,RightSequence=oldBall.RightSequence,ThrowerSlot=-1,LastHitSlot=-1};
  M2BallRules.Initialize(ref m,loop,physics,m.Loop.FirstSide,m.MatchSeconds);
@@ -54,7 +54,7 @@ namespace DodgeDislodge.M4a {
  m.MatchSeconds=m.MatchElapsed(now);m.RoundSeconds=m.RoundElapsed(now);
  var l=m.Loop;l.ResolvedRound=m.Round;l.CompletedRounds++;l.RoundWinner=a&&b?-1:a?1:0;
  if(l.RoundWinner==0)m.Left.Wins++;if(l.RoundWinner==1)m.Right.Wins++;m.Loop=l;
- M2BallRules.Stop(ref m.Ball);m.Ball.Velocity=Vector3.zero;
+ M2BallRules.Stop(ref m.Ball);m.Ball.Velocity=Vector3.zero;DodgeDislodge.M4b.M4bRules.End(ref m.Utilities);
  for(int i=0;i<2;i++){var body=m.Bodies.Body(i);body.InputGeneration++;M3Rules.CancelActions(ref body.Motion);
  if(body.Phase!=M3Phase.Playing&&body.Phase!=M3Phase.Stopped){body.Phase=M3Phase.Eliminated;body.Deadline=0;}
  body.LastGameplayClock=m.MatchSeconds;m.Bodies.Set(i,body);}

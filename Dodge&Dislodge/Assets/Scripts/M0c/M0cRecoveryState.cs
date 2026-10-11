@@ -109,14 +109,14 @@ namespace DodgeDislodge.M0c
                 var m=body.Snapshot;int slot=_match.FindSlot(m.AuthenticationId.ToString());
                 if(slot>=0 && Snapshot.Peer(slot).ClientId==obj.OwnerClientId
                     && DodgeDislodge.M1.M1MovementRules.Valid(m,room,m.AuthenticationId.ToString(),Snapshot.Epoch))
-                    _latestMotion[slot]=m;
+                    _latestMotion[slot]=DodgeDislodge.M4b.M4bRules.AuthorityMotion(_match.Snapshot,slot,m);
             }
         }
         private void FreezeMotion(ref M0cRecoverySnapshot s)
         {
             for(int slot=0;slot<2;slot++)
             {
-                var m=_latestMotion[slot];var peer=s.Peer(slot);
+                var m=DodgeDislodge.M4b.M4bRules.AuthorityMotion(_match.Snapshot,slot,_latestMotion[slot]);var peer=s.Peer(slot);
                 if(_match.Snapshot.Bodies.Enabled){var body=_match.Snapshot.Bodies.Body(slot);if(body.Phase==DodgeDislodge.M3.M3Phase.Playing&&body.Motion.Enabled&&m.BodyGeneration!=body.Generation)m=body.Motion;}
                 if(m.Enabled && m.RoomId.Equals(s.RoomId) && m.AuthenticationId.Equals(_match.Snapshot.Slot(slot).AuthenticationId))
                 {peer.Motion=m;peer.Position=m.Feet;peer.Rotation=Quaternion.LookRotation(m.Aim);peer.HasPose=true;}
@@ -204,6 +204,7 @@ namespace DodgeDislodge.M0c
                     }
                     else obj.GetComponent<NetworkTransform>().Teleport(pose.Position, pose.Rotation, Vector3.one);
                     if(_match.Snapshot.Bodies.Enabled && GetComponent<DodgeDislodge.M3.M3State>()?.RestoreBeforeAck(slot)!=true)return false;
+                    if(_match.Snapshot.Utilities.Enabled && DodgeDislodge.M4b.M4bPrototype.Instance?.VisualsMatch(_match.Snapshot)!=true)return false;
                     _restoredEpoch = s.Epoch;
                     Debug.Log($"[M0c] Pose restored: room={s.RoomId}, auth={Context.AuthenticationId}, slot={slot}, epoch={s.Epoch}, object={obj.NetworkObjectId}");
                     return true;

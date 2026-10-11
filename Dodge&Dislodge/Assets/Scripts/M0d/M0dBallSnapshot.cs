@@ -19,6 +19,7 @@ namespace DodgeDislodge.M0d
         public int ThrowerSlot, LastHitSlot;
         public Vector3 Position, Velocity;
         public float LaunchSpeed;
+        public bool GloveApplied;public float AppliedChargeSeconds,ShotSpeedMultiplier;
         // Capture Inspector parameters per shot so a different owner uses the SAME rules.
         public float DamageCutoffSpeed, PostFloorDrag, Gravity, FloorRestitution, WallRestitution;
         public double SimulatedSeconds;
@@ -34,6 +35,7 @@ namespace DodgeDislodge.M0d
             s.SerializeValue(ref Mode); s.SerializeValue(ref Kind); s.SerializeValue(ref ThrowerId);
             s.SerializeValue(ref ThrowerSlot); s.SerializeValue(ref LastHitSlot);
             s.SerializeValue(ref Position); s.SerializeValue(ref Velocity); s.SerializeValue(ref LaunchSpeed);
+            s.SerializeValue(ref GloveApplied);s.SerializeValue(ref AppliedChargeSeconds);s.SerializeValue(ref ShotSpeedMultiplier);
             s.SerializeValue(ref SimulatedSeconds); s.SerializeValue(ref CanDamage);
             s.SerializeValue(ref DamageCutoffSpeed); s.SerializeValue(ref PostFloorDrag); s.SerializeValue(ref Gravity);
             s.SerializeValue(ref FloorRestitution); s.SerializeValue(ref WallRestitution);
@@ -45,7 +47,7 @@ namespace DodgeDislodge.M0d
             && LeftClient == b.LeftClient && RightClient == b.RightClient
             && Mode == b.Mode && Kind == b.Kind && ThrowerId.Equals(b.ThrowerId)
             && ThrowerSlot == b.ThrowerSlot && LastHitSlot == b.LastHitSlot
-            && Position.Equals(b.Position) && Velocity.Equals(b.Velocity) && LaunchSpeed.Equals(b.LaunchSpeed)
+            && Position.Equals(b.Position) && Velocity.Equals(b.Velocity) && LaunchSpeed.Equals(b.LaunchSpeed) && GloveApplied==b.GloveApplied && AppliedChargeSeconds==b.AppliedChargeSeconds && ShotSpeedMultiplier==b.ShotSpeedMultiplier
             && SimulatedSeconds.Equals(b.SimulatedSeconds) && CanDamage == b.CanDamage
             && DamageCutoffSpeed.Equals(b.DamageCutoffSpeed) && PostFloorDrag.Equals(b.PostFloorDrag)
             && Gravity.Equals(b.Gravity) && FloorRestitution.Equals(b.FloorRestitution) && WallRestitution.Equals(b.WallRestitution)

@@ -48,7 +48,7 @@ namespace DodgeDislodge.M2 {
    bool paused=engine?.Playable!=true || c?.CanControl!=true || !bodyAllowed;
    if(!bodyAllowed){Charge.Cancel("BodyUnavailable");Charge.FenceHeldButtons(low,high);}
    var p=mouse?.position.ReadValue()??default;
-   string inputReason=!Application.isFocused?"FocusLost":mouse==null?"NoMouse":
+   string inputReason=DodgeDislodge.M4b.M4bPrototype.Instance?.BallInputBlocked==true?"UtilityPreviewOrMouseFence":!Application.isFocused?"FocusLost":mouse==null?"NoMouse":
      c==null?"NoSession":c.InputBlocked?"MenuOrTextInput":
      !PointerInView(p,Screen.width,Screen.height)?"OutsideGameView":
      M0dArena.Instance?.MouseOverUi(p)==true?"PointerOverUI":null;
@@ -58,11 +58,18 @@ namespace DodgeDislodge.M2 {
    bool canThrow=motion.CanThrow;
    string action=!motion.Enabled?"MotionNotReady":motion.Dashing?"Dashing":motion.Jumping?"Jumping":
      motion.Sprinting?"Sprinting":!motion.Grounded?"NotGrounded":"InvalidStance";
+   bool wasCharging=Charge.Active;
    bool fire=Charge.Update(low,high,pressLow,pressHigh,key?.rKey.wasPressedThisFrame==true,
-     input,canThrow,paused,held,s.Ball.ResetGeneration,Time.deltaTime,Mathf.Max(.01f,s.Ball.Loop.ChargeSeconds),
+     input,canThrow,paused,held,s.Ball.ResetGeneration,Time.deltaTime,Mathf.Max(.01f,DodgeDislodge.M4b.M4bRules.ChargeSeconds(s,slot)),
      out var kind,out float charge,inputReason??"InputBlocked",action);
+   if(wasCharging!=Charge.Active)DodgeDislodge.M4b.M4bState.Find(c?.Netcode)?.Request(0,Charge.Active?DodgeDislodge.M4b.M4bAction.ChargeStart:DodgeDislodge.M4b.M4bAction.ChargeStop);
    if(fire&&engine!=null)engine.RequestThrow(motion.Aim,kind,charge);
-   if(!paused&&input&&key?.fKey.wasPressedThisFrame==true)engine.RequestPickup();
+   DodgeDislodge.M4b.M4bPickupTrace.Observe(s,r?.Snapshot.Epoch??0);
+   if(key?.fKey.wasPressedThisFrame==true) {
+    string pickupReason=DodgeDislodge.M4b.M4bPickupInput.Reason(ready,Application.isFocused,c?.InputBlocked!=false,engine?.Playable==true,c?.CanControl==true,bodyAllowed,DodgeDislodge.M4b.M4bPrototype.Instance?.PickupInputBlocked==true);
+    ulong ticket=DodgeDislodge.M4b.M4bPickupTrace.Press(s,slot,r?.Snapshot.Epoch??0,pickupReason);
+    if(pickupReason==null)engine.RequestPickup(ticket);
+   }
   }
   public static bool PointerInView(Vector2 p,int width,int height)
     =>p.x>=0&&p.x<width&&p.y>=0&&p.y<height;
@@ -82,8 +89,8 @@ namespace DodgeDislodge.M2 {
      l.PickupWindowStarted?$"{receiver} ({right}) F: {l.PickupRemaining(game):F1}s{(l.PickupTimerRunning?"":" [SUSPENDED]")}":
      $"{receiver} ({right}) | wait for pickup-ready Free");
    if(Charge.Active) {
-    GUILayout.Label($"PRIVATE {Charge.Kind} | {Charge.Seconds/Mathf.Max(.01f,l.ChargeSeconds):P0} | release");
-    var bar=GUILayoutUtility.GetRect(20,8);GUI.Box(bar,GUIContent.none);var fill=bar;fill.width*=Mathf.Clamp01(Charge.Seconds/Mathf.Max(.01f,l.ChargeSeconds));
+    GUILayout.Label($"PRIVATE {Charge.Kind} | {Charge.Seconds/Mathf.Max(.01f,DodgeDislodge.M4b.M4bRules.ChargeSeconds(s,slot)):P0} | release");
+    var bar=GUILayoutUtility.GetRect(20,8);GUI.Box(bar,GUIContent.none);var fill=bar;fill.width*=Mathf.Clamp01(Charge.Seconds/Mathf.Max(.01f,DodgeDislodge.M4b.M4bRules.ChargeSeconds(s,slot)));
     var tint=GUI.color;GUI.color=Color.yellow;GUI.DrawTexture(fill,Texture2D.whiteTexture);GUI.color=tint;
    }
    else GUILayout.Label(ready&&M2BallRules.CanPickup(s,slot,motion.Feet)?"F: pick up":"F pickup | L/R charge | R cancel");
@@ -109,7 +116,7 @@ namespace DodgeDislodge.M2 {
     GUILayout.Label($"Writer {s.WriterAuthenticationId}\nRevision {s.Revision} / game {game:F2} / sim {b.SimulatedSeconds:F2}");
     GUI.enabled=engine?.Playable==true&&held&&motion.CanThrow&&DodgeDislodge.M3.M3Rules.Allows(s,slot);
     if(GUILayout.Button("TEST: throw LOW immediately (12)")){Charge.Cancel("DebugTool");engine.RequestThrow(motion.Aim,M0dShotKind.Low,0);}
-    if(GUILayout.Button("TEST: throw HIGH full (22)")){Charge.Cancel("DebugTool");engine.RequestThrow(motion.Aim,M0dShotKind.High,l.ChargeSeconds);}
+    if(GUILayout.Button("TEST: throw HIGH full (22)")){Charge.Cancel("DebugTool");engine.RequestThrow(motion.Aim,M0dShotKind.High,DodgeDislodge.M4b.M4bRules.ChargeSeconds(s,slot));}
     GUI.enabled=engine?.Playable==true&&m.CanWrite;
     if(GUILayout.Button("TEST: Free to CURRENT receiver (keep HP)")){Charge.Cancel("DebugTool");engine.TestRecall();}
     if(GUILayout.Button("TEST: FREE on centerline")){Charge.Cancel("DebugTool");engine.TestRecall(center:true);}
