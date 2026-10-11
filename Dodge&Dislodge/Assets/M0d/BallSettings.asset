@@ -1,0 +1,33 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a5a4da27172e4264b05f6f42c5e82545, type: 3}
+  m_Name: BallSettings
+  m_EditorClassIdentifier: Assembly-CSharp::DodgeDislodge.M0d.M0dBallSettings
+  Diameter: 0.3
+  LowHeight: 0.45
+  HighHeight: 1.6
+  SlowSpeed: 12
+  FastSpeed: 22
+  CapsuleRadius: 0.5
+  CapsuleHeight: 2
+  CourtHalfWidth: 10
+  CourtHalfDepth: 6
+  MaxStep: 0.008333334
+  PublishSeconds: 0.02
+  Gravity: 9.81
+  Restitution: 0.45
+  WallRestitution: 1
+  DamageCutoffSpeed: 8
+  FloorDrag: 0.8
+  InterpolationSeconds: 0.08
+  BallMaterial: {fileID: 2100000, guid: 647b2083d53fd2b49a162fd7e805fb56, type: 2}
+  ShadowMaterial: {fileID: 2100000, guid: 16dc9ef0d2ab7554486b6f96a89d0ae9, type: 2}

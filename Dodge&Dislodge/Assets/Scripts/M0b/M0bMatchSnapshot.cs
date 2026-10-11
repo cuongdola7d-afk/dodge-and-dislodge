@@ -36,6 +36,8 @@ namespace DodgeDislodge.M0b
         public double RoundSeconds;
         public double MatchSeconds;
         public ulong Revision;
+        public DodgeDislodge.M0d.M0dBallSnapshot Ball;
+        public DodgeDislodge.M3.M3Snapshot Bodies;
         public bool GameplayPaused;
         public double FrozenPhaseSeconds;
         public bool Initialized => Revision != 0 && RoomId.Length != 0;
@@ -64,13 +66,15 @@ namespace DodgeDislodge.M0b
             serializer.SerializeValue(ref Revision);
             serializer.SerializeValue(ref GameplayPaused);
             serializer.SerializeValue(ref FrozenPhaseSeconds);
+            serializer.SerializeValue(ref Ball);
+            serializer.SerializeValue(ref Bodies);
         }
         public bool Equals(M0bMatchSnapshot other) => RoomId.Equals(other.RoomId)
             && WriterAuthenticationId.Equals(other.WriterAuthenticationId) && Left.Equals(other.Left)
             && Right.Equals(other.Right) && Round == other.Round && Phase == other.Phase
             && PhaseStartedAt.Equals(other.PhaseStartedAt) && RoundSeconds.Equals(other.RoundSeconds)
             && MatchSeconds.Equals(other.MatchSeconds) && Revision == other.Revision
-            && GameplayPaused == other.GameplayPaused && FrozenPhaseSeconds.Equals(other.FrozenPhaseSeconds);
+            && GameplayPaused == other.GameplayPaused && FrozenPhaseSeconds.Equals(other.FrozenPhaseSeconds) && Ball.Equals(other.Ball) && Bodies.Equals(other.Bodies);
     }
 
     // Revision comparison is also useful to consumers beyond the current NetworkVariable transport.

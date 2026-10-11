@@ -87,7 +87,7 @@ namespace DodgeDislodge.Editor
             Require(state.FindSlot("auth-B") == 1 && state.FindSlot("auth-C") == 0 && state.Round == 2 && state.MatchSeconds == 10, "Replacement shifted surviving player or reset match.");
             Debug.Log("[M0b] Core checks passed: phase clocks, takeover preservation, next round and new-ID replacement.");
 
-            using (var writer = new FastBufferWriter(1024, Allocator.Temp))
+            using (var writer = new FastBufferWriter(8192, Allocator.Temp))
             {
                 writer.WriteValueSafe(state);
                 using (var reader = new FastBufferReader(writer, Allocator.Temp))

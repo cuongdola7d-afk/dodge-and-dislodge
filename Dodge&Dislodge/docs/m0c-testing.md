@@ -1,5 +1,12 @@
 # M0c — Pause, reconnect 15 giây và resume
 
+## Kết quả giao diện do người dùng xác nhận trước M0d (10/10/2026)
+
+Người dùng đã thử Editor + Windows bằng giao diện trên cùng một máy và báo đạt: reconnect bằng nút TEST; ngắt lại trong countdown; hủy recovery rồi vào phòng mới; Leave/forfeit; timeout ở cả hai chiều. Đây là **kiểm tra thủ công do người dùng báo lại**, tách khỏi các fixture offline và các lượt tự động Cloud/headless ở dưới. Các ghi chú “chưa thử UI” trong lịch sử kiểm tra của Codex mô tả lượt chạy tương ứng, không phủ nhận xác nhận mới này.
+
+**Vẫn chưa kiểm chứng:** mất mạng thật, kill tiến trình, hai máy/hai mạng. Nút TEST ngắt NGO không phải bằng chứng cho các ca đó. M0d thêm snapshot bóng nên các ca tích hợp bóng/pause/takeover/reconnect cần thử riêng theo [m0d-testing.md](m0d-testing.md).
+
+
 Project: `F:\Dodge&Dislodge\dodge-and-dislodge\Dodge&Dislodge` (thư mục Unity con của Git root). Nền M0a/M0b: checkpoint M0b `1b8215b`, tiếp nối M0a `ae4d962`/`f68576e`. Unity 6000.6.5f1, NGO 2.13.3, MPS 2.3.3; manifest/lock và Cloud/billing giữ nguyên. Không commit/push trong lần triển khai này.
 
 ## Sửa TEST auto-retry 6s lần hai — timeline và timeout

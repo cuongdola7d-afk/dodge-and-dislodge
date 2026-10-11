@@ -14,13 +14,14 @@ namespace DodgeDislodge.M0c
         public Vector3 Position;
         public Quaternion Rotation;
         public bool HasPose;
+        public DodgeDislodge.M1.M1MovementSnapshot Motion;
         public void NetworkSerialize<T>(BufferSerializer<T> s) where T : IReaderWriter
         {
             s.SerializeValue(ref SeenAt); s.SerializeValue(ref ClientId); s.SerializeValue(ref AckEpoch);
-            s.SerializeValue(ref Position); s.SerializeValue(ref Rotation); s.SerializeValue(ref HasPose);
+            s.SerializeValue(ref Position); s.SerializeValue(ref Rotation); s.SerializeValue(ref HasPose); s.SerializeValue(ref Motion);
         }
         public bool Equals(M0cPeerLease o) => SeenAt == o.SeenAt && ClientId == o.ClientId
-            && AckEpoch == o.AckEpoch && Position.Equals(o.Position) && Rotation.Equals(o.Rotation) && HasPose == o.HasPose;
+            && AckEpoch == o.AckEpoch && Position.Equals(o.Position) && Rotation.Equals(o.Rotation) && HasPose == o.HasPose && Motion.Equals(o.Motion);
     }
     public struct M0cRecoverySnapshot : INetworkSerializable, IEquatable<M0cRecoverySnapshot>
     {
@@ -49,11 +50,26 @@ namespace DodgeDislodge.M0c
     // Pure transition rules. Deadlines are absolute on the shared network timeline, never owner-local uptimes.
     public static class M0cRecoveryRules
     {
+        public static double AdvanceClock(double anchor,double lastRealtime,double realtime,double networkSample,bool adoptNetwork) {
+            double current=anchor+Math.Max(0,realtime-lastRealtime);
+            return adoptNetwork?Math.Max(current,networkSample):current;
+        }
         public const double ReconnectSeconds = 15, ResumeSeconds = 3, LeaseSeconds = 2;
         public static bool MatchesHeldIdentity(DodgeDislodge.M0b.M0bMatchSnapshot held, DodgeDislodge.M0b.M0bMatchSnapshot candidate) =>
             held.Initialized && candidate.RoomId.Equals(held.RoomId) && candidate.Revision >= held.Revision
             && candidate.Left.AuthenticationId.Equals(held.Left.AuthenticationId)
             && candidate.Right.AuthenticationId.Equals(held.Right.AuthenticationId);
+        // A departing writer can hold a revision never flushed on an NGO network tick.
+        // Only a bound NEW writer and NEW recovery epoch may supersede that provisional minimum.
+        public static bool MatchesTakeoverCheckpoint(DodgeDislodge.M0b.M0bMatchSnapshot held,
+            DodgeDislodge.M0b.M0bMatchSnapshot candidate, ulong heldEpoch, M0cRecoverySnapshot lease, bool boundWriter) =>
+            boundWriter && held.Initialized && candidate.Initialized && lease.Armed
+            && lease.RoomId.Equals(held.RoomId) && candidate.RoomId.Equals(held.RoomId)
+            && candidate.Left.AuthenticationId.Equals(held.Left.AuthenticationId)
+            && candidate.Right.AuthenticationId.Equals(held.Right.AuthenticationId)
+            && !candidate.WriterAuthenticationId.Equals(held.WriterAuthenticationId)
+            && candidate.FindSlot(candidate.WriterAuthenticationId.ToString())>=0
+            && lease.Epoch>heldEpoch && lease.FrozenMatchRevision>0 && candidate.Revision>=lease.FrozenMatchRevision;
         // SDK/Lobby membership is not a recovery handshake. Require the current NGO client,
         // a restored pose and the authority's ACK for the current frozen snapshot/epoch.
         public static bool Restored(M0cRecoverySnapshot s, int slot, ulong client, ulong revision, double now)

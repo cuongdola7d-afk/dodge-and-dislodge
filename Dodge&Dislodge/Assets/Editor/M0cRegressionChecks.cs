@@ -372,6 +372,8 @@ namespace DodgeDislodge.Editor
                 cm.Context = b;
                 var cr = cm.GetComponent<M0cRecoveryState>(); cr.Context = b;
                 await Until(() => recovery.Snapshot.Armed && cr.Ready, "Both real NGO heartbeats missing.");
+                if (match.GetComponent<DodgeDislodge.M0d.M0dBallState>() != null)
+                    await M0dRegressionChecks.RunNetworkAsync(match, cm, recovery, cr);
                 Require(match.TryDebug(M0bDebugOperation.Hp, 1, 1) && match.TryDebug(M0bDebugOperation.Wins, 0, 2)
                     && match.TryDebug(M0bDebugOperation.Phase, 0, (int)M0bPhase.Playing), "Initial debug fields failed.");
                 await Until(() => cm.Snapshot.Equals(match.Snapshot), "Snapshot mismatch.");

@@ -28,7 +28,8 @@ namespace DodgeDislodge.M0b
                 return _lastClock;
             }
         }
-        public bool CanWrite => !string.IsNullOrEmpty(Context.RoomId) && M0bMatchRules.CanWrite(
+        public bool CanWrite => !(M0aSessionController.Instance?.Netcode==NetworkManager && M0aSessionController.Instance?.Recovery?.RoomId==Context.RoomId && M0aSessionController.Instance?.Recovery?.LocalStopped==true)
+            && !string.IsNullOrEmpty(Context.RoomId) && M0bMatchRules.CanWrite(
             IsSpawned, Context.Connected && NetworkManager.IsConnectedClient, IsOwner,
             NetworkManager.LocalClient.IsSessionOwner, NetworkManager.LocalClientId,
             OwnerClientId, NetworkManager.CurrentSessionOwner);
@@ -92,8 +93,22 @@ namespace DodgeDislodge.M0b
         public bool TryDebug(M0bDebugOperation operation, int target, int value)
         {
             if (!CanWrite || !Ready || Snapshot.GameplayPaused || GetComponent<DodgeDislodge.M0c.M0cRecoveryState>()?.Finished == true) return false;
+            var local = M0aSessionController.Instance;
+            // Starting M2/M3 gameplay requires two actually restored NGO players, not two Lobby members.
+            if (DodgeDislodge.M2.M2Prototype.Instance != null && local?.Netcode == NetworkManager
+                && operation == M0bDebugOperation.Phase
+                && (value == (int)M0bPhase.Preparing || value == (int)M0bPhase.Playing)
+                && local.GameReadyCount != 2) return false;
             var next = Ready ? Snapshot : _state.Value;
             if (!M0bMatchRules.Debug(ref next, operation, target, value, Context.AuthenticationId, CanWrite, ClockNow)) return false;
+            var loop=DodgeDislodge.M2.M2Prototype.Instance;
+            if(loop!=null && next.Round>0 && next.Phase!=M0bPhase.MatchEnd)
+                DodgeDislodge.M2.M2BallRules.Initialize(ref next,loop.Settings,DodgeDislodge.M0d.M0dArena.Instance.Settings,next.Ball.Loop.Enabled?next.Ball.Loop.FirstSide:UnityEngine.Random.Range(0,2),next.MatchElapsed(ClockNow));
+            if(DodgeDislodge.M3.M3Prototype.Instance!=null) {
+                if(next.Phase==M0bPhase.RoundEnd||next.Phase==M0bPhase.MatchEnd||next.Phase==M0bPhase.Waiting)DodgeDislodge.M3.M3Rules.Stop(ref next.Bodies);
+                else if(!next.Bodies.Enabled||next.Bodies.Left.Round!=next.Round)DodgeDislodge.M3.M3Rules.Ensure(ref next,DodgeDislodge.M3.M3Prototype.Instance.Settings,next.MatchElapsed(ClockNow));
+            }
+            if(next.Phase==M0bPhase.MatchEnd)DodgeDislodge.M2.M2BallRules.Stop(ref next.Ball);
             Commit(next);
             return true;
         }
@@ -113,15 +128,31 @@ namespace DodgeDislodge.M0b
             else if (!paused)
                 next.PhaseStartedAt = next.Phase == M0bPhase.Playing ? now : now - next.FrozenPhaseSeconds;
             next.GameplayPaused = paused;
-            if (finished) next.Phase = M0bPhase.MatchEnd;
+            if (paused) { next.Ball.SimulatedSeconds = next.MatchSeconds; DodgeDislodge.M3.M3Rules.FreezeClock(ref next.Bodies,next.MatchSeconds); }
+            if (finished) { next.Ball.CanDamage = false; if (next.Ball.Mode == DodgeDislodge.M0d.M0dBallMode.Attack) next.Ball.Mode = DodgeDislodge.M0d.M0dBallMode.Free; }
+            if (finished) { next.Phase = M0bPhase.MatchEnd; DodgeDislodge.M2.M2BallRules.Stop(ref next.Ball); DodgeDislodge.M3.M3Rules.Stop(ref next.Bodies); }
             next.Revision++;
             Commit(next);
             return true;
+        }
+        // Ball and HP are committed together; reject stale authority/room/revision work.
+        public bool TryCommitBall(M0bMatchSnapshot next, ulong expectedRevision)
+        {
+            var recovery = GetComponent<DodgeDislodge.M0c.M0cRecoveryState>();
+            if (!CanWrite || !Ready || Snapshot.Revision != expectedRevision
+                || !next.RoomId.Equals(Snapshot.RoomId) || !next.Left.AuthenticationId.Equals(Snapshot.Left.AuthenticationId)
+                || !next.Right.AuthenticationId.Equals(Snapshot.Right.AuthenticationId)
+                || Snapshot.GameplayPaused || Snapshot.Phase != M0bPhase.Playing
+                || recovery?.GameplayPaused != false || recovery.Finished) return false;
+            next.WriterAuthenticationId = new Unity.Collections.FixedString64Bytes(Context.AuthenticationId);
+            next.Revision = expectedRevision + 1;
+            Commit(next); return true;
         }
         public int FindSlot(string authenticationId) => Ready ? Snapshot.FindSlot(authenticationId) : -1;
 
         private void OnGUI()
         {
+            if (DodgeDislodge.M0d.M0dArena.Instance != null) return;
             var local = M0aSessionController.Instance;
             if (local == null || local.Netcode != NetworkManager || local.Session == null || !IsSpawned) return;
             float width = Mathf.Min(380, Screen.width - 24);

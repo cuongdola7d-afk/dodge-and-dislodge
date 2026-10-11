@@ -37,8 +37,75 @@ namespace DodgeDislodge.M0a
         private bool Busy => _busy || _rooms?.IsCleaning == true;
         public bool CanControl => !Busy && Session != null && Session.State == SessionState.Connected
                                   && Netcode != null && Netcode.IsConnectedClient && Recovery?.AllowsGameplay == true;
-        public bool InputBlocked => _menuOpen || GUIUtility.keyboardControl != 0;
+        // Only the room menu and its visible text entry fields own keyboard input.
+        // A global IMGUI control ID is not a gameplay-input focus flag.
+        public bool InputBlocked => BlocksGameplayInput(_menuOpen, Session == null, GUIUtility.keyboardControl);
+        public static bool BlocksGameplayInput(bool menuOpen, bool textFieldsVisible, int keyboardControl)
+            => menuOpen || (textFieldsVisible && keyboardControl != 0);
 
+        private string _prototypeSceneName = "";
+        public string PrototypeLabel => _prototypeSceneName.StartsWith("M3") ? "M3 / Ragdoll / visual r2"
+            : _prototypeSceneName.StartsWith("M2") ? "M2 / Ball loop"
+            : _prototypeSceneName.StartsWith("M1") ? "M1 / Movement"
+            : _prototypeSceneName.StartsWith("M0d") ? "M0d / Ball spike" : "M0a-M0c / Distributed Authority";
+        public string PrototypeShortLabel => _prototypeSceneName.StartsWith("M3") ? "M3 r2" : _prototypeSceneName.StartsWith("M2") ? "M2" : "Prototype";
+        public int GameConnectedCount => CountMembers(false);
+        public int GameReadyCount => CountMembers(true);
+        private int CountMembers(bool readyOnly)
+        {
+            if (Session == null) return 0;
+            int count = 0;
+            var ids = new HashSet<string>();
+            foreach (var member in Session.Players)
+            {
+                if (!ids.Add(member.Id)) continue;
+                var state = MemberReadiness(member.Id);
+                if (readyOnly ? state == M0aMemberReadiness.Ready : state != M0aMemberReadiness.LobbyOnly) count++;
+            }
+            return count;
+        }
+        public M0aMemberReadiness MemberReadiness(string authenticationId)
+        {
+            if (Session == null || Netcode?.IsConnectedClient != true || Netcode.SpawnManager == null)
+                return M0aMemberReadiness.LobbyOnly;
+            var match = DodgeDislodge.M0b.M0bMatchState.FindFor(Netcode);
+            var recovery = match?.GetComponent<DodgeDislodge.M0c.M0cRecoveryState>();
+            foreach (var obj in Netcode.SpawnManager.SpawnedObjects.Values)
+            {
+                if (!obj.IsSpawned || !obj.IsPlayerObject || !Netcode.ConnectedClients.ContainsKey(obj.OwnerClientId)
+                    || !obj.TryGetComponent<M0aCapsule>(out var capsule) || capsule.AuthenticationId != authenticationId) continue;
+                bool synchronized = match?.Ready == true && match.Snapshot.RoomId.ToString() == Session.Id
+                    && recovery?.Ready == true;
+                if (synchronized)
+                {
+                    int slot = match.FindSlot(authenticationId);
+                    synchronized = slot >= 0;
+                    if (synchronized)
+                    {
+                        var lease = recovery.Snapshot.Peer(slot);
+                        synchronized = lease.HasPose && lease.ClientId == obj.OwnerClientId
+                            && match.ClockNow - lease.SeenAt < DodgeDislodge.M0c.M0cRecoveryRules.LeaseSeconds;
+                        if (obj.GetComponent<DodgeDislodge.M1.M1Movement>() != null)
+                            synchronized &= DodgeDislodge.M1.M1MovementRules.Valid(lease.Motion,
+                                Session.Id, authenticationId,
+                                recovery.Snapshot.Stage == DodgeDislodge.M0c.M0cRecoveryStage.Running
+                                    ? recovery.Snapshot.Epoch : lease.Motion.Epoch); // frozen pose keeps its original epoch; current ACK is checked below
+                        if (recovery.Snapshot.Stage == DodgeDislodge.M0c.M0cRecoveryStage.Reconnecting
+                            || recovery.Snapshot.Stage == DodgeDislodge.M0c.M0cRecoveryStage.ResumeCountdown)
+                            synchronized &= DodgeDislodge.M0c.M0cRecoveryRules.Restored(recovery.Snapshot, slot,
+                                obj.OwnerClientId, match.Snapshot.Revision, match.ClockNow);
+                    }
+                }
+                bool stopped = match?.Ready == true && match.Snapshot.Phase == DodgeDislodge.M0b.M0bPhase.MatchEnd
+                    || authenticationId == PlayerId && Recovery?.LocalStopped == true;
+                return M0aRoomReadiness.Evaluate(true, synchronized, stopped);
+            }
+            return M0aMemberReadiness.LobbyOnly;
+        }
+        private string _readinessLog = "";
+        private bool _compactExpanded;
+        private Vector2 _roomScroll;
+        public Rect UiRect => new Rect(12, 12, Mathf.Min(330, Screen.width - 24), DodgeDislodge.M0d.M0dArena.Instance != null && !_compactExpanded && Session != null && !_menuOpen && CanControl ? 80 : Screen.height - 24);
         private string _profile;
         private string _name;
         private string _code = "";
@@ -56,7 +123,9 @@ namespace DodgeDislodge.M0a
         {
             if (Instance != null && Instance != this) { Destroy(gameObject); return; }
             Instance = this;
+            _prototypeSceneName = gameObject.scene.name;
             Netcode = GetComponent<NetworkManager>();
+            gameObject.AddComponent<DodgeDislodge.M3.M3NetworkScenes>();
             Recovery = GetComponent<DodgeDislodge.M0c.M0cSessionRecovery>() ?? gameObject.AddComponent<DodgeDislodge.M0c.M0cSessionRecovery>();
             var args = Environment.GetCommandLineArgs();
             _profile = M0aLocalSettings.Argument(args, "-dd-profile", Application.isEditor ? "m0a_editor" : "m0a_windows");
@@ -64,22 +133,32 @@ namespace DodgeDislodge.M0a
             environmentName = M0aLocalSettings.Argument(args, "-dd-environment", environmentName);
             region = M0aLocalSettings.Argument(args, "-dd-region", region);
             Application.runInBackground = true;
+            Debug.Log($"[M0a build] scene={gameObject.scene.path}, editor={Application.isEditor}, dataPath={Application.dataPath}, buildGUID={Application.buildGUID}");
             Application.wantsToQuit += WantsToQuit;
             _rooms = new M0aRoomLifetime(message =>
             {
                 if (_destroyed) return;
                 _status = message;
-                if (Session != null && !CanControl) _menuOpen = true;
+                // Recovery UI is already shown by !CanControl. In M2 do not turn an automatic status callback
+                // into an explicit menu-open input cancellation while the player keeps holding charge.
+                if (Session != null && !CanControl && DodgeDislodge.M2.M2Prototype.Instance==null) _menuOpen = true;
             }, ResetRoomUi, exception => Debug.LogWarning($"[M0a] Room cleanup: {exception.Message}"), () => Recovery?.OnRemoved() == true);
         }
 
         private void Update()
         {
             if (previewCapsules != null) previewCapsules.SetActive(!Netcode.IsListening && Session == null && !Recovery.IsRecovering && !Recovery.ActiveMatch);
+            if (Session != null && !_destroyed)
+            {
+                string state = $"room={Session.Id} lobby={Session.PlayerCount}/{Session.MaxPlayers} NGO={GameConnectedCount} ready={GameReadyCount}";
+                foreach (var member in Session.Players) state += $" | {member.Id}={MemberReadiness(member.Id)}";
+                if (state != _readinessLog) { _readinessLog = state; Debug.Log("[M0a readiness] " + state); }
+            }
             var keyboard = UnityEngine.InputSystem.Keyboard.current;
             if (keyboard != null && keyboard.escapeKey.wasPressedThisFrame)
             {
                 _menuOpen = !_menuOpen;
+                if(!_menuOpen)_confirmLeave=false;
                 GUIUtility.keyboardControl = 0;
             }
 
@@ -177,8 +256,9 @@ namespace DodgeDislodge.M0a
         {
             if (_destroyed) return;
             Recovery?.ClearRoom();
-            _confirmLeave = false;
+            _confirmLeave = false; _compactExpanded = false; _roomScroll = Vector2.zero;
             _code = "";
+            _readinessLog = "";
             _menuOpen = false;
             LocalSide = -1;
             DisplayName = "";
@@ -282,10 +362,25 @@ namespace DodgeDislodge.M0a
 
         private void OnGUI()
         {
-            var width = Mathf.Min(330, Screen.width - 24);
-            GUILayout.BeginArea(new Rect(12, 12, width, Screen.height - 24));
+            // Clear hidden room text focus before the compact branch can return.
+            if (Event.current.type == EventType.MouseDown && !UiRect.Contains(Event.current.mousePosition))
+                GUIUtility.keyboardControl = 0;
+            bool compact = DodgeDislodge.M0d.M0dArena.Instance != null;
+            GUILayout.BeginArea(UiRect);
             GUILayout.BeginVertical(GUI.skin.box);
-            GUILayout.Label("DODGE & DISLODGE / M0c / Distributed Authority");
+            if (compact)
+            {
+                if (GUILayout.Button(_compactExpanded ? "Room / recovery [-]" : "Room / recovery [+]")) _compactExpanded = !_compactExpanded;
+                if (!_compactExpanded && Session != null && !_menuOpen && CanControl)
+                {
+                    GUILayout.Label($"{PrototypeShortLabel} | {Session.Code} | ready {GameReadyCount}/2");
+                    GUILayout.Label("Esc: Leave/recovery; expand for TEST disconnect");
+                    GUILayout.EndVertical(); GUILayout.EndArea(); return;
+                }
+            }
+            _roomScroll = GUILayout.BeginScrollView(_roomScroll);
+            GUILayout.Label("DODGE & DISLODGE / " + PrototypeLabel);
+            GUILayout.Label($"Scene: {_prototypeSceneName} / {(Application.isEditor ? "Editor" : "Windows")}");
             GUILayout.Label(Recovery.IsRecovering ? "Recovering network; gameplay paused." : _status);
             if (Session == null)
             {
@@ -306,11 +401,12 @@ namespace DodgeDislodge.M0a
             }
             else
             {
-                GUILayout.Label($"Room code: {Session.Code}    Lobby members: {Session.PlayerCount}/{Session.MaxPlayers}");
+                GUILayout.Label($"Room code: {Session.Code}    Game ready: {GameReadyCount}/{Session.MaxPlayers}");
+                GUILayout.Label($"NGO connected: {GameConnectedCount}/{Session.MaxPlayers} | Lobby membership: {Session.PlayerCount}/{Session.MaxPlayers}");
                 foreach (var player in Session.Players)
                 {
                     var label = player.Properties.TryGetValue(M0aLocalSettings.DisplayNameKey, out var property) ? property.Value : "Player";
-                    GUILayout.Label($"{label}{(player.Id == PlayerId ? " (you)" : "")}");
+                    GUILayout.Label($"{label}{(player.Id == PlayerId ? " (you)" : "")}: {M0aRoomReadiness.Label(MemberReadiness(player.Id))}");
                 }
                 GUILayout.Label($"Local capsule: {(LocalSide == 0 ? "LEFT / blue" : "RIGHT / orange")} | WASD = walk, Esc = room controls");
                 if (_menuOpen || !CanControl)
@@ -326,7 +422,7 @@ namespace DodgeDislodge.M0a
                         GUILayout.Label("Leave this match? You forfeit the whole match. No auto-reconnect.");
                         if (GUILayout.Button("Confirm: forfeit and leave"))
                         { _confirmLeave = false; if (_quitting) _ = QuitAsync(); else _ = RunAsync(LeaveRoomAsync); }
-                        if (GUILayout.Button("Keep playing")) { _confirmLeave = false; _quitting = false; }
+                        if (GUILayout.Button("Keep playing")) { _confirmLeave = false; _quitting = false; _menuOpen=false; GUIUtility.keyboardControl=0; }
                     }
                     GUI.enabled = true;
                 }
@@ -343,10 +439,9 @@ namespace DodgeDislodge.M0a
             if ((Recovery.IsRecovering || Recovery.LocalCancelled) && GUILayout.Button("Leave recovery / clear old room (no auto-retry)")) _ = RunAsync(LeaveRoomAsync);
             GUILayout.Label($"Profile: {_profile}\nAuthentication ID: {(string.IsNullOrEmpty(PlayerId) ? "not signed in" : PlayerId)}");
             if (Session != null) GUILayout.Label($"NGO client: {Netcode.LocalClientId} / Session owner: {Netcode.LocalClient?.IsSessionOwner == true}");
+            GUILayout.EndScrollView();
             GUILayout.EndVertical();
             GUILayout.EndArea();
-            if (Event.current.type == EventType.MouseDown && Event.current.mousePosition.x > width + 24)
-                GUIUtility.keyboardControl = 0;
         }
     }
 }

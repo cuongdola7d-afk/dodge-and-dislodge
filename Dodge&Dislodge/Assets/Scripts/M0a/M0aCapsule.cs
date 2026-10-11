@@ -6,7 +6,7 @@ using UnityEngine.InputSystem;
 
 namespace DodgeDislodge.M0a
 {
-    [RequireComponent(typeof(NetworkObject), typeof(NetworkTransform))]
+    [RequireComponent(typeof(NetworkObject))]
     public sealed class M0aCapsule : NetworkBehaviour
     {
         [SerializeField] private float walkSpeed = 4.5f;
@@ -35,7 +35,8 @@ namespace DodgeDislodge.M0a
                 _authenticationId.Value = new FixedString64Bytes(local.PlayerId);
                 _displayName.Value = new FixedString128Bytes(local.DisplayName);
                 var start = new Vector3(_side.Value == 0 ? -5 : 5, 1, 0);
-                GetComponent<NetworkTransform>().Teleport(start, Quaternion.identity, Vector3.one);
+                if(GetComponent<DodgeDislodge.M1.M1Movement>()!=null) {start.y=0;transform.SetPositionAndRotation(start,Quaternion.identity);}
+                else GetComponent<NetworkTransform>().Teleport(start, Quaternion.identity, Vector3.one);
                 Debug.Log($"[M0a] Capsule spawned object={NetworkObjectId}, owner={OwnerClientId}, playerId={_authenticationId.Value}, side={_side.Value}");
             }
             ApplyMaterial();
@@ -50,6 +51,7 @@ namespace DodgeDislodge.M0a
 
         private void Update()
         {
+            if(GetComponent<DodgeDislodge.M1.M1Movement>()!=null)return;
             var local = M0aSessionController.Instance;
             // Ownership alone must not turn an abandoned remote body into a controllable local player.
             if (!IsSpawned || !NetworkObject.IsPlayerObject || !IsOwner || local == null || !local.CanControl

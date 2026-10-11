@@ -1,5 +1,5 @@
 # Dodge & Dislodge — Bản thiết kế gameplay nháp
-Ngày cập nhật: 09/10/2026 · Phiên bản: 0.27
+Ngày cập nhật: 11/10/2026 · Phiên bản: 0.32
 
 Tài liệu ghi lại quyết định từ cuộc trao đổi hiện tại. Chưa phải đặc tả đủ để triển khai toàn bộ game. Không coi phần “Đề xuất” hoặc “Cần chốt” là yêu cầu đã được người dùng duyệt.
 
@@ -33,12 +33,12 @@ Tài liệu ghi lại quyết định từ cuộc trao đổi hiện tại. Chư
 | Bắt bóng | Không có cơ chế bắt bóng đối phương; phòng thủ bằng né và các cơ chế hỗ trợ |
 | Số bóng ban đầu | Một bóng có giới hạn trên sân, cần nhặt |
 | Bóng đầu hiệp | Ngẫu nhiên bên nhận hiệp 1; luân phiên qua từng hiệp, gồm hiệp hòa |
-| Bóng chạm sân/tường | Mất khả năng gây sát thương, trở thành bóng tự do có thể nhặt |
-| Cách ném | Sệt bay thấp sát sàn, bổng bay ngang thân ở độ cao cố định; cả hai bay thẳng và mất sát thương khi chạm sàn/tường |
+| Bóng chạm sân/tường | Tường phản xạ vận tốc và giữ sát thương; sau tiếp xúc sàn thực tế giảm tốc dần, chỉ mất sát thương khi độ lớn vận tốc ≤ 8 m/s (ngưỡng chỉnh được). Bóng tự do tiếp tục lăn |
+| Cách ném | Sệt xuất phát với tâm cao 0,45 m, bổng 1,6 m; hướng ném ngang theo chuột, có chuyển động rơi từ lúc ném để tiếp xúc sàn. Không giữ độ cao cố định; bật tường không tự đổi chế độ bay/sát thương |
 | Tích lực | Giữ để tích lực rồi thả; cả hai kiểu ném; chỉ tăng tốc độ bóng |
 | Luật né theo loại bóng | Crouch né bổng, jump né sệt; đứng bình thường có thể trúng cả hai loại |
-| Nhặt bóng | Đến gần và bấm nút nhặt |
-| Giữ bóng quá lâu | Giới hạn 30 giây từ lúc nhặt; thả/nhặt lại, tích lực, hồi máu, dùng utility không reset hoặc dừng đồng hồ; hết giờ chuyển bóng sang đối phương |
+| Nhặt bóng | F trong1,2m, đúng bên nhận; tối đa15 giây gameplay khi Free nhặt được, không reset do lăn/menu/F sai |
+| Lượt bóng | Một cú ném hợp lệ mỗi lượt; nhặt thành công kết thúc hạn nhặt15 rồi mở30 giây chuẩn bị. Ném hợp lệ, hết30 chưa ném hoặc hết15 chưa nhặt chuyển quyền một lần |
 | Cảnh báo giữ bóng | 10 giây cuối hiện đồng hồ đếm ngược trên đầu người kiểm soát |
 | Nguồn utilities | Nhặt những món xuất hiện trên sân |
 | Utilities bản đầu | Găng trợ lực, glue bomb và hồi phục; clone/flash để giai đoạn sau |
@@ -74,22 +74,39 @@ Bộ di chuyển, các mốc thử và các luật tương tác trong bảng rà
 
 ## V. Bóng — luật đã chốt cho prototype
 ### 1. Ném và tích lực
-- Hai kiểu bay thẳng: tâm bóng sệt cao 0,45 m, bổng cao 1,6 m; đường kính 0,3 m. Crouch né bổng, jump đúng thời điểm né sệt; kiểm chứng hitbox thực tế khi chơi thử.
+- Hai kiểu ném ngang: tâm bóng sệt cao 0,45 m, bổng cao 1,6 m tại lúc xuất phát; đường kính 0,3 m. Bóng rơi dưới trọng lực từ lúc ném, không giữ độ cao cố định. Crouch/jump và cửa sổ né theo độ cao cần kiểm chứng lại với quỹ đạo này khi triển khai hitbox tương ứng.
 - Giữ chuột trái/phải để tích, thả để ném sệt/bổng. R hủy tích, giữ bóng. Tích đầy không tự ném, hướng ngắm cập nhật theo chuột và lấy lúc thả.
 - Chỉ tích/ném khi đứng yên, đi bộ hoặc crouch. Sprint/jump/dash hủy tích và giữ bóng; thả nút cũ sau đó không tự ném. Chỉ một kiểu tích hoạt động tại một thời điểm.
 - Tích đầy 1 giây, tốc độ 12–22 m/s; găng tích đầy 0,5 giây và tăng tốc 30%. Sát thương luôn 1 HP, không có sát thương vùng. Đường nội suy và cảm giác lực cần thử.
 ### 2. Va chạm và nhặt
-- Bóng đang tấn công chỉ gây sát thương đối phương trong bản 1v1, bỏ qua người ném. Trúng hợp lệ một lần thì mất sát thương, rơi/lăn thành bóng tự do.
-- Chạm sàn/tường thì mất sát thương. Không nhặt bóng còn sát thương; bóng tự do còn lăn vẫn nhặt được.
-- F nhặt trong tầm 1,2 m, chỉ vật thuộc nửa sân mình. Bóng đúng vạch giữa: yêu cầu hợp lệ đến trước được nhận, không có hai người cùng sở hữu.
+- Bóng đang tấn công chỉ gây sát thương đối phương trong bản 1v1, bỏ qua người ném. Quét liên tục theo collider M1 thực tế; hit hợp lệ trừ đúng1HP, phản xạ thành phần vận tốc theo pháp tuyến va chạm rồi tiêu thụ damage, bóng tiếp tục rơi/lăn/nảy. Prototype giữ phản ứng hiện có: hệ số0,45 (cùng snapshot restitution sàn), không thêm lực từ người hoặc tăng năng lượng; tốc độ sau phản xạ không vượt trước hit.
+- Bóng Free không tương tác với capsule: walk/sprint/crouch/jump/dash hoặc di chuyển collider trực tiếp không đẩy, kẹp, mang hay làm lệch vận tốc. Free giữ gravity/drag/sàn/tường; không ngủ ngay khi mất damage. Chỉ F hợp lệ mới lấy bóng. Cú hit Attack vẫn xử lý riêng một lần kể cả sau khi vừa chuyển Free; các contact capsule về sau bị bỏ qua, gồm contact dự đoán lúc Attack nhưng đã hết damage trước thời điểm chạm.
+- Chạm tường phản xạ vận tốc, vẫn còn sát thương cho cả sệt/bổng; không coi tường là sàn và không chuyển sang rơi chỉ vì bật tường.
+- Chỉ tiếp xúc hình học thực tế với sàn mới ghi nhận **đã chạm sàn**. Sau đó giảm tốc dần; chỉ khi độ lớn vận tốc hiện tại ≤ ngưỡng mặc định **8 m/s** mới tiêu thụ sát thương. Đã chạm sàn nhưng còn nhanh hơn ngưỡng vẫn gây sát thương; chưa từng chạm sàn thì tốc độ thấp vẫn có sát thương.
+- Sát thương đã tiêu thụ vì hit hoặc ngưỡng không tự phục hồi khi bật tường, bật lên hoặc tăng tốc. Chỉ lần nhặt và ném mới kích hoạt lại; không có sát thương theo tốc độ. Không nhặt bóng còn sát thương; bóng tự do còn lăn vẫn nhặt được, không ép dừng ngay.
+- M0d thử nghiệm: ngưỡng 8 m/s và hệ số giảm tốc sau sàn 0,8/giây chỉnh trong `Assets/M0d/BallSettings.asset`. Dùng giảm tốc hàm mũ trên toàn vận tốc sau tiếp xúc sàn (kể cả lúc nảy lên), trọng lực 9,81 m/s², hệ số nảy sàn 0,45 và tường 1. Các thông số được chụp theo lần ném để đổi authority giữ cùng luật. Đây là mặc định cần chơi thử, chưa có nhặt bóng trong M0d.
+- F nhặt bóng Free trong1,2m, chỉ bên có quyền nhận được nhặt, kể cả đúng vạch giữa; không nhặt bóng còn sát thương. Vật khác theo luật riêng của module utilities.
 - Ưu tiên bóng khi tay trống, rồi utility gần nhất có thể nhặt. Kho đầy không tự đổi/tiêu hao món.
 - Phản ứng ragdoll và cơ thể được bảo vệ theo mục XVI. Luật đồng đội ở 2v2/3v3 thiết kế sau.
-### 3. Kiểm soát và thu hồi
-- 30 giây từ lúc nhặt; thả/nhặt lại, tích lực, hồi máu và dùng utility không reset hoặc dừng. 10 giây cuối đếm ngược trên đầu.
-- Qua vạch giữa mới kết thúc lượt kiểm soát. Ném sân mình không reset đồng hồ.
-- Hết giới hạn kiểm soát: chuyển bóng tự do sang điểm nhặt phía đối phương.
-- Bóng tự do không ai nhặt 8 giây hoặc ra ngoài sân 1 giây: chuyển sang bên đối diện người kiểm soát gần nhất. Nếu chưa ai nhặt, dùng bên được phân bóng đầu hiệp làm mốc.
-- Điểm thu hồi an toàn trên sàn còn tồn tại; bóng không có sát thương. Điểm cách vạch giữa 4 m đã duyệt là mốc bố trí, cần kiểm tra hợp lệ khi shrink.
+### 3. Lượt bóng và thu hồi — thay thế luật cũ, 10/10/2026
+- Mỗi lượt chỉ một cú ném được authority chấp nhận. Quyền nhận thuộc bên phân bóng đầu hiệp, rồi được lưu riêng theo slot Authentication ID; không suy từ vị trí hoặc người ném gần nhất.
+- Bên có quyền nhận tự đến gần bóng Free và bấm F. Có **15 giây gameplay** để nhặt từ khi Free nằm hợp lệ trong sân bên nhận (kể cả bóng đầu hiệp khi Playing). Không yêu cầu người đã vào tầm để bắt đầu hạn; bóng đang lăn cũng tính. Mặc định `PickupSeconds=15`, chỉnh Inspector tại `Assets/M2/BallLoopSettings.asset`.
+- Attack/damage, Free sai sân, ngoài vùng hoặc đang chờ dừng/chuyển2 chưa mở hạn nhặt mới. Khi một hạn đã mở mà bóng tạm không nhặt được, giữ phần còn lại và tạm dừng; cùng bên lại nhận được bóng thì tiếp tục phần đó, không cấp lại15. Authority tính các đoạn đường quét còn hợp lệ và mốc rời/vào vùng.
+- Hết15 chưa nhặt: mất quyền nhận, chuyển quyền và Turn/Transfers đúng một lần, đặt Free không damage ở safe point người còn lại; khi sẵn sàng, bên mới có15 mới. Tăng generation để request F/throw cũ không tác dụng. Nhặt thành công kết thúc hạn15 và mới bắt đầu30 giây chuẩn bị; 10 giây cuối chuẩn bị hiện cảnh báo trên đầu. Menu, người di chuyển, Free lăn, F sai/lặp không reset cả hai hạn.
+- Tích lực, R hoặc movement/menu/focus hủy tích không tiêu thụ lượt và không reset hạn chuẩn bị.
+- Ném hợp lệ kết thúc lượt ngay, chuyển quyền nhận sang đối phương dù trúng, trượt hoặc ném vào sân mình. Người vừa ném không được nhặt lại để ném tiếp. Ném bị từ chối không tiêu thụ lượt; request cũ/lặp không tạo cú ném mới.
+- Bóng qua vạch hoặc bật qua lại không đổi quyền nhận. Bóng còn sát thương ở sân người ném vẫn mô phỏng đường bay/nảy/sweep bình thường, không đưa sang đối phương chỉ vì vị trí đó.
+- Khi mất sát thương, bóng Free tiếp tục lăn/nảy và giảm tốc. Ở sân bên nhận, giữ vị trí/vận tốc thực tế và cho họ tự F khi đủ tầm, kể cả đang lăn; không thêm thời gian chờ.
+- Free ở sân người vừa ném (sai nửa sân bên nhận) phải dừng ổn định trên sàn rồi nằm yên liên tục **2 giây gameplay** mới chuyển về điểm nhặt an toàn của bên nhận. Free từ sân bên nhận lăn trở lại cũng áp dụng cùng luật. Không chuyển chỉ vì chạm sàn hoặc tiêu thụ sát thương.
+- Mặc định ngưỡng dừng **0,1 m/s** (độ lớn vận tốc), chỉnh `RetrievalStopSpeed` trong `Assets/M2/BallLoopSettings.asset`; thời gian `RetrievalWaitSeconds` mặc định2. Authority cần cờ supported/grounded từ mô phỏng và sphere nằm sát sàn, không lấy đỉnh quỹ đạo làm trạng thái dừng. Khi đủ điều kiện ở sai nửa sân, đưa vận tốc rất nhỏ về0 để ngủ trên sàn, bắt đầu deadline trên simulation cursor. Bóng đúng sân bên nhận không bị ép dừng.
+- Chuyển động trở lại do vật lý sàn/tường hoặc tác động môi trường, rời sàn hoặc không còn nằm ổn định ở sai nửa sân hủy/reset chờ. Người chơi không thể đẩy Free để hủy chờ. Chỉ2 giây nằm yên liên tục mới chuyển. Người vừa ném không F lại được trong lúc lăn/chờ; chuyển vị trí không đổi quyền nhận thêm lần nữa.
+- Bóng đúng vạch giữa chỉ bên có quyền nhận được nhặt nếu đủ tầm; dùng dung sai hình học ±1 mm. Không còn hai bên tranh nhặt tại center.
+- Free nằm hợp lệ trong sân bên nhận giữ vật lý cho họ tự F trong hạn15. Không có Free8 hoặc đổi quyền theo vị trí. Chỉ hết hạn15 mới đổi quyền; timer nhặt là ngân sách của bên nhận hiện tại, không phải tuổi Free.
+- Ngoài vùng chơi liên tục 1 giây: thu hồi Free không sát thương về bên đang có quyền nhận, không đổi bên. Đây là fallback ngoài vùng; không phải thu hồi Attack chỉ vì bật về sân người ném. Theo dõi thời gian liên tục, trở lại vùng chơi xóa mốc ngoài vùng.
+- Hết 30 giây chưa ném: đổi quyền nhận đúng một lần, đưa Free không sát thương về phía đối phương, xóa holder/preparation, tăng generation để hủy charge và request release cũ. 30 giây mới chỉ bắt đầu sau F của bên nhận mới.
+- Không reset HP, điểm, stamina, cooldown hoặc đồng hồ trận khi đổi lượt/thu hồi. Pause/countdown dừng hạn nhặt, chuẩn bị, timer ngoài vùng, chờ chuyển và vật lý. Timeout chuẩn bị30 và ngoài vùng1 vẫn thu hồi ngay khi hết hạn, không yêu cầu dừng/chờ2; không có Free8.
+- Một authority quyết định nhặt/ném/hit/transfer/timeout/retrieval. Receiver, holder/Auth, lượt, shot ID, preparation deadline, pickup-window-started/running/deadline/remaining/config, cờ chờ chuyển/vị trí nằm yên/deadline và thông số dừng/chờ nằm trong MatchState snapshot. Remaining chờ chuyển = deadline − simulation cursor đã publish, không dùng realtime hoặc timestamp input chạy trước vật lý. Takeover/reconnect tiếp tục phần còn lại; không reset2, chuyển sớm hoặc chuyển hai lần. MatchEnd/Leave/phòng mới vô hiệu hóa chờ cũ.
+- Điểm nhặt an toàn trên sàn còn tồn tại; mốc cách vạch 4 m được clamp theo vùng hiện tại. Chưa triển khai shrink trong M2.
 
 ## VI. Di chuyển — đã chốt cho prototype
 | Cơ chế | Luật và mốc thử |
@@ -175,7 +192,8 @@ Người dùng đã duyệt toàn bộ bảng để dùng cho prototype và đi�
 |---|---|
 | Tích đầy lực bình thường | 1 giây |
 | Giới hạn kiểm soát bóng | 30 giây; 10 giây cuối đếm ngược trên đầu người kiểm soát |
-| Bóng tự do không ai nhặt | 8 giây; chuyển sang bên đối diện người kiểm soát gần nhất |
+| Bóng tự do đúng sân bên nhận | Hạn nhặt15 giây gameplay, chỉnh Inspector; giữ vị trí/vật lý, bên nhận tự F trong1,2m; không có Free8 |
+| Bóng Free sai sân bên nhận | Dừng ổn định≤0,1m/s trên sàn, chờ2 giây gameplay liên tục rồi safe point bên nhận; người không đẩy Free |
 | Sprint | Stamina đủ chạy liên tục 3 giây; hồi từ cạn đến đầy trong 6 giây; bắt đầu hồi sau 1 giây ngừng sprint |
 | Dash | Hồi chiêu 3 giây; khoảng cách còn phụ thuộc kích thước sân |
 | Hồi phục | Đứng yên 1,5 giây để hồi 1 máu |
@@ -204,11 +222,11 @@ Người dùng đã duyệt toàn bộ khối này cho prototype và điều ch�
 | Nhân vật tạm | Cao 1,8 m khi đứng, 0,8 m khi crouch; bề ngang khoảng 0,7 m |
 | Bóng tạm | Đường kính 0,3 m; tâm bóng sệt cao 0,45 m, bổng cao 1,6 m so với sàn; đã duyệt làm mốc thử theo loại ném |
 | Tốc độ bóng | 12–22 m/s theo lực cho cả sệt/bổng, găng +30% |
-| Quỹ đạo hai loại | Đã chốt bay thẳng ở độ cao cố định theo loại: sệt thấp, bổng ngang thân; không có chế độ vòng cung |
+| Quỹ đạo hai loại | Hướng xuất phát ngang; sệt/bổng khác độ cao ban đầu, cùng rơi dưới trọng lực và bật tường giữ sát thương theo mục V. Không có chế độ ném vòng cung riêng |
 | Nhặt | F trong 1,2 m; ưu tiên bóng khi tay trống, rồi utility gần nhất hợp lệ |
 | Vùng glue | Bán kính 2 m; các hiệu ứng và thời gian theo các phần đã duyệt |
 
-Hai loại sệt/bổng đã chốt quỹ đạo thẳng ở hai độ cao. Thời gian bay/đỉnh vòng cung cũ không còn áp dụng. Độ cao tâm bóng sệt 0,45 m và bổng 1,6 m đã được duyệt làm mốc thử, sẽ điều chỉnh sau khi chơi thử. Đề xuất hiệu ứng/bóng đổ phân biệt loại bóng.
+Độ cao 0,45 m/1,6 m là mốc **xuất phát**, không phải độ cao được khóa suốt đường bay. Quyết định mới ở mục V bổ sung rơi và luật giảm tốc sau sàn; không khôi phục chế độ ném vòng cung cũ. Hiệu ứng/bóng đổ phân biệt loại bóng; cần thử lại cửa sổ né.
 
 Hình sân chữ nhật/trái-phải, góc camera, tốc độ/độ cao/khoảng cách trong bảng này đã được duyệt cho prototype. Biên sân, hướng shrink và các luật tương tác trong bảng rà cuối đã chốt cho prototype ở mục XIV.
 
@@ -226,13 +244,11 @@ Người dùng đã duyệt các nhóm luật trong bảng rà cuối sau khi th
 - Bóng đang bay chỉ gây sát thương đối phương trong bản 1v1; bỏ qua va chạm với người ném. Luật với đồng đội ở 2v2/3v3 thiết kế sau.
 - Trúng đối phương hợp lệ gây 1 điểm máu, rồi bóng mất sát thương và rơi/lăn thành bóng tự do; một lần ném chỉ gây sát thương một lần.
 - Bóng tự do có thể nhặt ngay trong tầm dù còn lăn. Bóng còn sát thương không được nhặt.
-- Chỉ nhặt vật ở nửa sân của mình. Nếu bóng đứng đúng vạch giữa, hai bên trong tầm có thể nhặt; hệ thống xử lý yêu cầu hợp lệ trước, không cho hai người cùng sở hữu bóng.
-- Khi có nhiều vật trong tầm, ưu tiên bóng nếu chưa cầm bóng; tiếp theo utility gần nhất có thể nhặt. Kho đầy không tự tiêu hao/đổi món để nhặt.
-- **Đã chốt:** giới hạn kiểm soát 30 giây bắt đầu khi nhặt bóng; thả/nhặt lại, tích lực, hồi máu và dùng utility không đặt lại hay dừng đồng hồ. 10 giây cuối hiện đếm ngược trên đầu người kiểm soát.
-- Đã chốt ném qua vạch giữa kết thúc lượt kiểm soát. Ném lại sân mình không làm mới giới hạn 30 giây.
-- Bóng tự do không được nhặt trong 8 giây: thu hồi và đưa sang điểm nhặt của bên đối diện bên kiểm soát gần nhất.
-- Bóng rơi khỏi sân hoặc ra khỏi khu vực chơi: sau 1 giây thu hồi về cùng quy tắc. Nếu chưa ai từng nhặt, bên được phân bóng đầu hiệp là bên kiểm soát gần nhất.
-- Điểm thu hồi nằm trên phần sân còn tồn tại. Bóng xuất hiện ở trạng thái tự do, không gây sát thương. Đề xuất dùng điểm cách vạch giữa 4 m đã duyệt, kiểm tra hợp lệ với sân hiện tại.
+- Chỉ bên có ReceiverSlot mới được F nhặt bóng Free trong1,2m, gồm center; utility theo luật riêng. Không tranh nhặt center.
+- Ưu tiên bóng khi tay trống, rồi utility gần nhất; kho đầy không tự đổi món.
+- Áp dụng đầy đủ luật lượt/timeout/retrieval tại mục V.3: một cú ném mỗi lượt, 30 giây từ pickup; ném hợp lệ hoặc timeout chuyển quyền đúng một lần. Không phụ thuộc crossing.
+- Bóng Free đúng sân bên nhận chờ tự F trong hạn15, kể cả đang lăn; không có Free8. Free sai bên dừng ổn định trên sàn rồi chờ2 giây liên tục mới về cùng receiver; ngoài vùng1s và timeout chuẩn bị30 không phải chờ dừng. Attack ở sân người ném vẫn bay/nảy đến khi tiêu damage hoặc fallback ngoài vùng.
+- Safe point trên sàn hiện tại, cách center4m và clamp; Free không sát thương. M2 chưa shrink.
 
 ### 3. Tích lực và hành động
 - Chỉ bắt đầu/duy trì tích lực khi đứng yên, đi bộ hoặc crouch.
@@ -240,7 +256,7 @@ Người dùng đã duyệt các nhóm luật trong bảng rà cuối sau khi th
 - Tích đầy không tự ném; có thể giữ đầy, nhưng đồng hồ kiểm soát vẫn chạy.
 - Đề xuất hướng/điểm ngắm được cập nhật trong lúc tích và lấy theo con trỏ lúc thả nút. Độ cao tâm bóng sệt 0,45 m/bổng 1,6 m đã chốt cho prototype; không tự đổi loại theo tư thế.
 - Đề xuất bóng thường không có sát thương vùng. Phương án cũ không knockback/stun đã được thay bằng yêu cầu ragdoll theo lực và cơ thể mới rơi từ trên trời ở mục XVI. Đã chốt bảo vệ khỏi sát thương từ lúc ragdoll đến khi đứng dậy và điều khiển lại; kết thúc bảo vệ ngay khi trả điều khiển. Xác cũ chỉ va chạm sàn/tường, không cản bóng hoặc người.
-- **Đã chốt:** crouch né bổng, jump né sệt, đứng bình thường có thể trúng cả hai. Hai loại bay thẳng ở độ cao cố định; sệt chưa tiếp xúc sàn khi tấn công, chạm sàn thì mất sát thương. Găng tăng tốc 30% cho cả hai, không tăng sát thương.
+- **Đã chốt:** dự kiến crouch né bổng, jump né sệt, đứng bình thường có thể trúng cả hai; kiểm chứng lại cửa sổ né với chuyển động rơi theo mục V. Tường giữ sát thương; chỉ sau tiếp xúc sàn và độ lớn vận tốc ≤ ngưỡng mới mất sát thương. Găng tăng tốc 30% cho cả hai, không tăng sát thương.
 - Chỉ một kiểu tích lực hoạt động tại một thời điểm; nút kiểu còn lại không tạo thêm bóng/cú ném.
 
 ### 4. Găng
@@ -327,7 +343,7 @@ Người dùng đã chọn bộ điều khiển, sửa hủy tích lực sang R 
 - Điểm thả là trung tâm phần nửa sân còn tồn tại. Hiệp kết thúc thì hủy respawn.
 - Cơ thể mới không mất HP vì tiếp đất/nảy. Nếu lệch khỏi sân trước khi đứng dậy, đưa về điểm an toàn để hoàn tất respawn.
 
-### 2. Chi tiết trình bày và kỹ thuật còn đề xuất
+### 2. Chi tiết trình bày và kỹ thuật (prototype M3 ở mục XXV)
 - Đề xuất kỹ thuật tách HP của người chơi khỏi cơ thể vật lý. Hành vi đã chốt: giữ HP còn lại và không reset utility/buff/stamina/hồi chiêu/đồng hồ khi thay cơ thể.
 - Chuỗi dự kiến: trúng bóng → trừ 1 HP → ragdoll/văng → nếu còn HP thì tạo cơ thể rơi xuống sau khoảng chờ → tiếp đất → animation đứng dậy → trả điều khiển. Nếu hết HP thì giữ phản ứng ragdoll nhưng không tiếp tục respawn trong hiệp.
 - Lực hất tăng theo tốc độ bóng tại va chạm, gồm tăng tốc từ găng. Dùng mức lực và độ xoay có giới hạn để dễ nhìn, thử riêng khi đứng/crouch/jump.
@@ -551,3 +567,56 @@ Các nhóm luật của bảng rà cuối ở mục XIV đã được duyệt ri
 - [Authentication profile management](https://docs.unity.com/en-us/authentication/profile-management)
 - Đọc tài liệu theo package version đã cài khi bắt đầu code. Quickstart trong repo multiplayer docs cũ đã archived; không coi số version/API của ví dụ đó là hiện hành.
 
+
+## XXIII. Tiến độ prototype hiện tại — M1 (10/10/2026)
+
+Project: `F:/Dodge&Dislodge/dodge-and-dislodge/Dodge&Dislodge`; Unity 6000.6.5f1 / NGO 2.13.3 / MPS 2.3.3, Cloud đã liên kết. Không đổi package/Cloud/billing.
+
+M0a/M0b checkpoint đã được người dùng xác nhận. M0c giao diện TEST reconnect, countdown interruption, cancel/phòng mới, Leave/forfeit và timeout hai chiều đã được người dùng thử; không đồng nghĩa mất mạng thật/kill/hai mạng đã đạt. M0d luật mới đã được người dùng thử Editor + Windows: tường phản xạ → hit; sau sàn ≤8 mất damage, >8 còn damage; pause/takeover/reconnect giữ bóng và spent damage. Đây là kết quả thủ công của người dùng.
+
+M1 triển khai scene M1MovementPrototype riêng, owner motion snapshot (feet/velocity/aim/geometry/action progress/stamina/delay/cooldown), collider ngang .7m, đứng1.8/crouch.8. Walk4.5/sprint7/crouch2.2; stamina3s, delay1s và refill6s; jump apex1.4/1s; dash2.5m/.15s cooldown3s; camera60°, toàn sân20×12 và jump/ball, mỗi slot giới hạn nửa sân. Dash > jump > crouch > sprint > walk; dash chốt hướng, jump steer walk; cạn stamina phải nhả Shift để sprint lại. Menu chỉ chặn input cục bộ; pause/recovery/countdown đóng băng tiến trình/timer. Phục hồi toàn motion và collider trước ACK; giữ hạn15s/countdown3s.
+
+Ném TEST chỉ idle/walk/crouch; hit authority quét capsule geometry crouch/jump/target moving, không invulnerability. Luật bóng mới và một HP/hit giữ nguyên. Chưa có nhặt/tích/ném/thu hồi M2, utilities/shrink/ragdoll/art/vòng đấu đầy đủ.
+
+M1 đã qua core, asset validation và NGO/UTP loopback. Đã thử **Cloud thật Editor batch + Windows headless cùng máy**, hai Auth profile riêng, với động tác scripted: geometry đứng/crouch, chặn RPC ném sprint/jump/dash/giả slot, guest rejoin giữa jump và creator rejoin giữa dash sau takeover; giữ deadline, tiến trình/stamina/delay/cooldown/collider/HP/bóng Free, countdown3s và resume, đúng2 capsule/1MatchState; hit sau takeover. RTT47–58ms, một reader shot echo133,6ms; không injected latency. Đây không phải kiểm tra WASD/mouse/UI hoặc mất mạng thật/kill/hai máy. Giới hạn và checklist cụ thể ở docs/m1-testing.md; chưa kết luận DA đủ cho gameplay cạnh tranh.
+
+
+## XXIV. M2 — prototype một bóng, hạn nhặt15/chuẩn bị30 và Free không đẩy được (11/10/2026)
+
+Scene `Assets/Scenes/M2BallLoopPrototype.unity`, Windows `Builds/M2Windows/DodgeDislodge.exe`. M2 dùng một MatchState NetworkVariable atomic (NGO2.13.3/MPS2.3.3, DA), không thêm NetworkObject bóng.
+
+Snapshot có `PickupWindowStarted`, `PickupTimerRunning`, `PickupDeadline`, `PickupRemainingSeconds`, `PickupSeconds`, `ReceiverSlot` riêng, holder Authentication ID/slot, `Turn` (bắt đầu1 mỗi hiệp, tăng một lần khi ném hợp lệ hoặc timeout), số transfer/possession, active preparation/deadline và shot ID/generation. Deadline tính trên MatchElapsed đã đóng băng khi pause; remaining được tính từ deadline trên cùng clock. Khi nhặt không tăng Turn, chỉ bắt đầu hạn30. Một ném được chấp nhận tăng Turn/Transfers và đổi ReceiverSlot ngay. Request bị từ chối chỉ bị tiêu thụ sequence để không replay, không đổi quyền/timer.
+
+Free nằm đúng nửa sân người nhận được giữ vị trí và lăn thật, nhặt được khi còn lăn. Hạn nhặt15 bắt đầu khi sẵn sàng, gồm đầu hiệp, tạm dừng khi sai sân/ngoài vùng/chờ chuyển và tiếp tục remaining khi trở lại; không có Free8s. Hết15 chuyển quyền/đặt bóng một lần, bên mới có15 mới; F thành công kết thúc15 rồi mở30. Free sai bên lăn/nảy đến khi dừng ổn định trên sàn (mặc định≤0,1m/s), ngủ tại chỗ rồi chờ2 giây gameplay liên tục mới về safe point cùng receiver. Vị trí/deadline chờ được serialize; chuyển động vật lý/sàn/tường/rời vùng ổn định reset chờ; capsule Free không đẩy được nên không hủy chờ. Ngoài vùng liên tục1s và preparation timeout30 không phải chờ dừng. Attack không đổi vị trí vì đi qua center hoặc quay về sân người ném; giữ gravity/sweep/22m/s, wall damage, floor speed cutoff và một hit/HP của M0d. Một step tiếp tục xử lý phần đường còn lại sau bounce/contact và bỏ contact của quỹ đạo cũ nếu retrieval đổi generation/vị trí.
+
+F trong1.2m, giữ/thả L/R, charge1s tuyến tính12–22, R hủy. Crouch/đi bộ/idle được ném; sprint/jump/dash hủy. Charge/kiểu trước release chỉ local. Giữ sửa input sau UI: fresh press được nhận ngay, UI-origin hold không tự tích, focus/menu/R/stance/room/generation hủy không ném muộn. HUD hiện receiver, hạn nhặt15 đang chạy/tạm dừng, ai chuẩn bị30, đang lăn/đã dừng và thời gian chờ chuyển còn lại; không suy quyền từ quả bóng nằm đâu. `M2BallRules.RetrievalDestination` là điểm nối vị trí cuối; presentation sau này có thể theo dõi `Recalls`, `LastRecallAt`, reason và generation để chạy hoạt ảnh. Hiện vẫn spawn tại safe point khi hết hạn, chưa thêm hoạt ảnh.
+
+M2 vẫn chỉ có Preparing3s→Playing và hook TEST hiệp M0b; chưa M4 vòng thắng/round-end/reset toàn bộ, ragdoll, utility, nhặt tự động, prediction hoặc lag compensation. Cloud scripted ở các lượt trước dùng luật lượt cũ, không xác nhận luật mới. Người dùng đã báo GUI Windows nhặt/tích/thả của bản trước đạt; GUI Editor từng có lỗi và đã sửa bằng code/regression, chưa tự xác nhận giữ/thả thật trong lượt luật mới. Phân loại kiểm tra và hướng dẫn ở [m2-testing.md](m2-testing.md).
+
+DA tiếp quản checkpoint đã publish; không bảo đảm các frame cục bộ chưa flush khi crash. Quyền mới không reset receiver/deadline/shot; guard Room/Auth/epoch/writer/frozen revision vẫn giữ. Mất mạng thật, kill tiến trình và hai máy/hai mạng chưa kiểm chứng.
+
+## XXV. M3 — ragdoll và cơ thể thay thế (11/10/2026)
+
+M2 đã được **người dùng kiểm tra GUI và xác nhận** các luật: một cú ném/lượt, chuẩn bị30, nhặt15, dừng ở sân người ném rồi chờ2, Free không bị đẩy, bóng hit bật/văng và đúng1HP. Đây là kết quả thủ công của bản M2 trước M3; không tự suy ra M3 online đạt.
+
+M3 dùng scene riêng `Assets/Scenes/M3RagdollPrototype.unity`, tái sử dụng sân/camera, M1Player identity, phòng/recovery và M2. Hit hợp lệ commit một revision gồm HP−1, damage bóng đã tiêu thụ và body event. Authority xét phase trước quét capsule; Ragdoll/Falling/GettingUp/Eliminated không nhận damage hoặc làm tiêu damage của bóng. Hết bảo vệ đúng lúc Playing trở lại, không thêm miễn sát thương. HP0 vẫn văng ragdoll nhưng Eliminated, không thay thế trong hiệp. Chỉ NextRound chủ động mới hồi HP theo luật đầu hiệp; chưa có M4.
+
+Body presentation thay thế tách khỏi NetworkObject player. Ragdoll và body mới gồm6 khối Rigidbody/ConfigurableJoint (thân/đầu/hai tay/hai chân), trong PhysicsScene riêng chỉ có sàn/tường. Authority tự step PhysX theo gameplay clock; reader kinematic đọc pose. Không Rigidbody hoặc NetworkTransform tranh quyền trên controller M1; xác/khối rơi không tham gia physics world có người/bóng. Giữ phản xạ chính quả bóng0,45 và mọi luật M2.
+
+MatchState thêm snapshot `Bodies`: Auth/slot/round/body generation/hit shot/event; phase/protection suy từ phase; phase deadline/simulation cursor; hit position/velocity/kick; safe feet; retained motion/resources; pose/linear/angular velocity của cả6 khối và cấu hình. Publish mặc định20Hz, physics≤1/120s. Đây là snapshot prototype dùng chung revision với HP, chưa có prediction/lag compensation; joint solver sau khôi phục không hứa khớp từng bit giữa máy.
+
+Mặc định Inspector `Assets/M3/BodySettings.asset`: xem ragdoll2,5s, thả từ4,5m, đứng dậy1,05s; mục tiêu~4,5s gameplay tổng. Fall guard1,8s, get-up guard1,5s; body lệch/kẹt được đưa về safe center và hoàn tất đứng dậy, log reason/count, không thêm hit/HP/event/generation. Không chờ corpse dừng. Corpse mất ngay khi generation Falling xuất hiện. Điểm center có seam `CenterOfBounds` cho phần sân còn tồn tại; hiện dùng sân đầy, chưa shrink.
+
+Lực thể hiện bằng vận tốc hất ban đầu: ngang=min(8m/s,0,3×tốc độ bóng tại hit); lên=2+0,06×tốc độ, thêm2,5m/s khi airborne. Kick và vận tốc tổng gồm motion trước hit giới hạn12m/s; xoay ban đầu3rad/s, cap8rad/s; damping tuyến tính0,25 và xoay0,8. Rigidbody/joint giới hạn vận tốc, depenetration2m/s, projection5cm/10°, self-collision tắt. Lực không tăng damage. Các thời gian, độ cao, lực/cap chỉnh Inspector và được chụp vào snapshot, không đổi luật khi takeover.
+
+Hit hủy action/input/charge chỉ người bị trúng. Stamina/delay/dash cooldown lưu và tiến triển theo luật idle thường; không refill/reset do body mới. Đối phương, clock và timer bóng15/30/2/1 tiếp tục; pause/recovery/countdown mới dừng tất cả body/time. Control return đặt controller M1 đứng tại safe center, giữ Auth/slot/owner, generation fence chặn pose/request cũ và yêu cầu thả phím/chuột đang giữ trước input mới.
+
+Recovery giữ mọi bone pose/velocity/generation/deadline/progress, không bắt đầu lại chuỗi. Ragdoll/body mới/collider M1 được dựng đúng snapshot trước ACK; kinematic trong pause/countdown rồi nạp vận tốc khi authority resume. Deadline chạy trên gameplay clock đã đóng băng; reconnect15s realtime/countdown3 giữ nguyên. Không async callback riêng cho tạo body; RoundEnd/MatchEnd dừng generation, Leave/phòng mới dọn physics scene. Commit mất quyền bị rollback về snapshot hiện tại. Chưa triển khai art/animation đầy đủ, utilities, shrink hay M4; get-up bằng khối và seam chuyển bóng M2 giữ nguyên.
+
+Các nguồn API đã đối chiếu: NGO2.13.3 installed NetworkVariables/INetworkSerializable và Unity [PhysicsScene.Simulate](https://docs.unity.com/en-us/engine/6000.6/script-reference/unityengine/physicsscene/simulate), [Rigidbody.linearVelocity](https://docs.unity3d.com/6000.0/Documentation/ScriptReference/Rigidbody-linearVelocity.html), [giới hạn angular velocity](https://docs.unity3d.com/6000.0/Documentation/ScriptReference/Rigidbody-maxAngularVelocity.html), [ConfigurableJoint](https://docs.unity.com/en-us/engine/6000.0/manual/physics-section/physics-overview/joints-section/create-configurable-joint/configurable-joints-driving-forces). PhysicsScene.CreateScene/Simulate dùng trong Play mode; fixture native cũng chạy Play.
+
+Kết quả thực sự chạy và các ca cần GUI/Cloud được ghi tại [m3-testing.md](m3-testing.md); kết quả M2 của người dùng không thay cho bằng chứng M3.
+
+Request F/throw mang cả body generation và input generation; input generation đổi khi hit/trả điều khiển/kết thúc. Request gửi trong bảo vệ không được chấp nhận muộn sau khi Playing, ngay cả khi room/epoch/ball token còn hợp lệ. Tiếp đất lấy callback va chạm PhysX với sàn riêng; không suy ra từ độ cao. Camera M3 dùng FramingHeight9 để thấy cơ thể đang rơi.
+
+Kiểm chứng M3 ngày 11/10/2026: compile/assets/build PASS; native PhysX 8 ca trả điều khiển sau 4,558s; NGO/UTP fixture qua takeover từng pha. Cloud thật scripted Editor + Windows cùng máy qua một cú sệt 22m/s Windows → Editor, đúng 1 HP/event, cùng pha/generation và 2 identity; trả điều khiển sau 4,554s, tác vụ cleanup phòng hoàn tất. GUI M3, Cloud recovery từng pha, mất mạng thật/kill/hai mạng/RTT chưa kiểm chứng; xem phân loại đầy đủ và log tại [m3-testing.md](m3-testing.md).

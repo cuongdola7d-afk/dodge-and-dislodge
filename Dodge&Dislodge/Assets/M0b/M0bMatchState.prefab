@@ -12,6 +12,7 @@ GameObject:
   - component: {fileID: 8781132136998460588}
   - component: {fileID: 6595660298265888121}
   - component: {fileID: 1839336795492832268}
+  - component: {fileID: 3031752419292598224}
   m_Layer: 0
   m_Name: M0bMatchState
   m_TagString: Untagged
@@ -44,7 +45,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
   GlobalObjectIdHash: 2062808232
   InScenePlacedSourceGlobalObjectIdHash: 0
@@ -71,7 +72,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 57df634876e943188ff5575f48fc02b2, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DodgeDislodge.M0b.M0bMatchState
   ShowTopMostFoldoutHeaderGroup: 1
 --- !u!114 &1839336795492832268
@@ -84,6 +85,19 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: f05a7061ce214045a80de7973872d466, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DodgeDislodge.M0c.M0cRecoveryState
+  ShowTopMostFoldoutHeaderGroup: 1
+--- !u!114 &3031752419292598224
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3374205075712049143}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7ee2dbb9a95d454a96192effc0843456, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DodgeDislodge.M0d.M0dBallState
   ShowTopMostFoldoutHeaderGroup: 1

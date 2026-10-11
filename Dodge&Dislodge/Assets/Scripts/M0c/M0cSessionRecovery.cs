@@ -53,6 +53,7 @@ namespace DodgeDislodge.M0c
         private ISession _watched;
         private Action _deleted;
         private M0bMatchSnapshot _savedMatch, _heldMatch;
+        private ulong _heldEpoch, _checkpointLoggedEpoch=ulong.MaxValue;
         private M0cRecoverySnapshot _savedRecovery;
         private double _anchor, _anchorRealtime, _deadline, _holdUntil, _nextAdmissionCheck;
         private int _generation;
@@ -62,6 +63,9 @@ namespace DodgeDislodge.M0c
         private ISession _detached;
         private double _frozenRound, _frozenMatch;
         private string _message = "";
+        public M0bMatchSnapshot CachedMatch { get { var held=_savedMatch;if(!LocalStopped)return held;held.RoundSeconds=_frozenRound;held.MatchSeconds=_frozenMatch;return DodgeDislodge.M3.M3Rules.TerminalView(held); } }
+        public bool LocalStopped => _intentional || LocalCancelled;
+        public M0cRecoverySnapshot CachedRecovery => _savedRecovery;
         public string RoomId { get; private set; } = "";
         public ISession ConnectingSession { get; private set; }
         public ISession DetachedSession => _detached;
@@ -75,9 +79,10 @@ namespace DodgeDislodge.M0c
             get
             {
                 double realtime = Time.realtimeSinceStartupAsDouble;
-                double now = _anchor + Math.Max(0, realtime - _anchorRealtime);
-                if (_controller?.Netcode?.IsConnectedClient == true)
-                    now = Math.Max(now, _controller.Netcode.ServerTime.Time);
+                // A new NGO binding may have a different ServerTime origin. A pending 15s
+                // recovery is a realtime lease, so do not jump its clock at socket connection.
+                bool connected=_controller?.Netcode?.IsConnectedClient==true;
+                double now=M0cRecoveryRules.AdvanceClock(_anchor,_anchorRealtime,realtime,connected?_controller.Netcode.ServerTime.Time:0,connected&&!_retrying);
                 _anchor = now; _anchorRealtime = realtime;
                 return now;
             }
@@ -138,6 +143,10 @@ namespace DodgeDislodge.M0c
             int generation = ++_generation;
             if (RoomId != session.Id)
             {
+                _scope?.Retire();
+                _retrying = false; _recoveryTask = null; ConnectingSession = null;
+                _heldMatch = default; _heldEpoch=0; _checkpointLoggedEpoch=ulong.MaxValue; _message = ""; _deadline = _holdUntil = _frozenMatch = _frozenRound = 0;
+                _snapshotObservedEpoch = _ackObservedEpoch = ulong.MaxValue;
                 RoomId = session.Id;
                 _anchor = _controller.Netcode.ServerTime.Time; _anchorRealtime = Time.realtimeSinceStartupAsDouble;
                 _savedMatch = default; _savedRecovery = default; _detached = null; LocalCancelled = false; _intentional = false;
@@ -170,8 +179,8 @@ namespace DodgeDislodge.M0c
         }
         public void Observe(M0bMatchState match, M0cRecoveryState recovery)
         {
-            if (RoomId != match.Snapshot.RoomId.ToString()) return;
-            if (_retrying && !M0cRecoveryRules.MatchesHeldIdentity(_heldMatch, match.Snapshot)) return;
+            if (RoomId != match.Snapshot.RoomId.ToString() || (LocalStopped && !recovery.Finished)) return;
+            if (_retrying && !MatchesRecoveryCheckpoint(match,recovery)) return;
             _savedMatch = match.Snapshot; _savedRecovery = recovery.Snapshot;
             if (_retrying && _controller.Netcode.IsConnectedClient && recovery.Ready)
             {
@@ -195,6 +204,21 @@ namespace DodgeDislodge.M0c
                 if (_retrying) StopRecovery(_message);
             }
         }
+        private bool MatchesRecoveryCheckpoint(M0bMatchState match,M0cRecoveryState recovery)
+        {
+            if(M0cRecoveryRules.MatchesHeldIdentity(_heldMatch,match.Snapshot))return true;
+            var manager=_controller.Netcode;
+            bool bound=match.NetworkObject.OwnerClientId==manager.CurrentSessionOwner
+                && recovery.Context.TryResolvePeer(manager.CurrentSessionOwner,out var writer,out _,out _)
+                && match.Snapshot.WriterAuthenticationId.ToString()==writer;
+            bool accepted=M0cRecoveryRules.MatchesTakeoverCheckpoint(_heldMatch,match.Snapshot,_heldEpoch,recovery.Snapshot,bound);
+            if(accepted && _checkpointLoggedEpoch!=recovery.Snapshot.Epoch)
+            {
+                _checkpointLoggedEpoch=recovery.Snapshot.Epoch;
+                Debug.Log($"[M0c] Accepted new-writer recovery checkpoint: heldRevision={_heldMatch.Revision}, publishedRevision={match.Snapshot.Revision}, frozenRevision={recovery.Snapshot.FrozenMatchRevision}, heldEpoch={_heldEpoch}, epoch={recovery.Snapshot.Epoch}. Preserving authoritative snapshot; local unflushed revisions are provisional.");
+            }
+            return accepted;
+        }
         private void OnDisconnect(ulong id)
         {
             if (_controller.Netcode.LocalClientId == id && ActiveMatch && !_intentional) BeginRecovery();
@@ -206,12 +230,15 @@ namespace DodgeDislodge.M0c
         }
         public void Cancel()
         {
+            if(!_intentional&&!_retrying){_frozenRound=_savedMatch.RoundElapsed(Now);_frozenMatch=_savedMatch.MatchElapsed(Now);}
             _intentional = true; _retrying = false; _recoveryTask = null; ConnectingSession = null; ++_generation;
             _scope?.Retire(); Unwatch();
         }
         public void ClearRoom()
         {
             Cancel(); ConnectingSession = null; RoomId = ""; _savedMatch = default; _savedRecovery = default; _detached = null; LocalCancelled = false;
+            _heldMatch = default; _heldEpoch=0; _checkpointLoggedEpoch=ulong.MaxValue; _message = ""; _deadline = _holdUntil = _frozenMatch = _frozenRound = 0;
+            _snapshotObservedEpoch = _ackObservedEpoch = ulong.MaxValue; _scope = null;
         }
         private void Update()
         {
@@ -251,8 +278,12 @@ namespace DodgeDislodge.M0c
         public void BeginRecovery(double testHoldSeconds = 0)
         {
             if (_retrying || _intentional || !ActiveMatch || _recoveryTask != null) return;
+            var latest = M0bMatchState.FindFor(_controller.Netcode);
+            if (latest?.Ready == true && latest.Snapshot.RoomId.ToString() == RoomId)
+            { _savedMatch = latest.Snapshot; var r = latest.GetComponent<M0cRecoveryState>(); if (r?.Ready == true) _savedRecovery = r.Snapshot; }
             _retrying = true;
             _heldMatch = _savedMatch; // Immutable minimum revision and Auth/slot layout across recovery.
+            _heldEpoch=_savedRecovery.Epoch; _checkpointLoggedEpoch=ulong.MaxValue;
             _snapshotObservedEpoch = _ackObservedEpoch = ulong.MaxValue;
             double now = Now;
             _frozenRound = _savedMatch.RoundElapsed(now); _frozenMatch = _savedMatch.MatchElapsed(now);
@@ -377,7 +408,7 @@ namespace DodgeDislodge.M0c
                             var match = M0bMatchState.FindFor(_controller.Netcode);
                             var state = match != null ? match.GetComponent<M0cRecoveryState>() : null;
                             if (match?.Ready == true && state?.Ready == true
-                                && match.Snapshot.RoomId.ToString() == RoomId && M0cRecoveryRules.MatchesHeldIdentity(_heldMatch, match.Snapshot))
+                                && match.Snapshot.RoomId.ToString() == RoomId && MatchesRecoveryCheckpoint(match,state))
                             {
                                 int slot = match.FindSlot(_controller.PlayerId);
                                 if (state.Finished || match.Snapshot.Phase == M0bPhase.MatchEnd)
@@ -454,7 +485,7 @@ namespace DodgeDislodge.M0c
             var n = _controller.Netcode;
             Debug.Log($"[M0c] Recovery {step}: room={RoomId}, {M0cSdkNetworkBridge.DescribeSession(session)}, auth={_controller.PlayerId}, "
                 + $"NGO listening={n.IsListening}, connected={n.IsConnectedClient}, shutdown={n.ShutdownInProgress}, client={n.LocalClientId}, "
-                + $"objects={n.SpawnManager?.SpawnedObjects.Count ?? 0}, utc={DateTime.UtcNow:O}, now={Now:F3}, deadline={_deadline:F3}, remaining={Math.Max(0, _deadline - Now):F2}s, generation={_generation}");
+                + $"objects={n.SpawnManager?.SpawnedObjects.Count ?? 0}, heldRevision={_heldMatch.Revision}, heldEpoch={_heldEpoch}, utc={DateTime.UtcNow:O}, now={Now:F3}, deadline={_deadline:F3}, remaining={Math.Max(0, _deadline - Now):F2}s, generation={_generation}");
         }
         private static async Task CleanupRetiredAsync(ISession session)
         {
@@ -491,7 +522,7 @@ namespace DodgeDislodge.M0c
             var current = M0bMatchState.FindFor(_controller.Netcode)?.GetComponent<M0cRecoveryState>();
             var state = current?.Ready == true ? current.Snapshot : _savedRecovery;
             GUILayout.Label(_message);
-            if (_retrying || LocalCancelled) GUILayout.Label($"Held: HP {_savedMatch.Left.Hp}/{_savedMatch.Right.Hp}, score {_savedMatch.Left.Wins}-{_savedMatch.Right.Wins}, round {_savedMatch.Round}, {_savedMatch.Phase}\nGameplay time frozen: round {_frozenRound:F1}s / match {_frozenMatch:F1}s");
+            if (_retrying || LocalCancelled) GUILayout.Label($"Held: HP {_savedMatch.Left.Hp}/{_savedMatch.Right.Hp}, score {_savedMatch.Left.Wins}-{_savedMatch.Right.Wins}, round {_savedMatch.Round}, {CachedMatch.Phase}\nGameplay time frozen: round {_frozenRound:F1}s / match {_frozenMatch:F1}s");
             if (_retrying) GUILayout.Label($"Automatically restoring same Authentication ID / {Math.Max(0, _deadline - Now):F1}s left");
             if (!LocalCancelled && state.Stage == M0cRecoveryStage.Reconnecting)
             {

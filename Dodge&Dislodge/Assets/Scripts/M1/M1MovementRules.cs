@@ -1,0 +1,98 @@
+using UnityEngine;
+using Unity.Collections;
+namespace DodgeDislodge.M1
+{
+    public static class M1MovementRules
+    {
+        public static bool Valid(M1MovementSnapshot s, string room, string id, ulong epoch)
+            => s.Enabled && s.RoomId.ToString()==room && s.AuthenticationId.ToString()==id && s.Epoch==epoch
+            && M0d.M0dBallRules.Finite(s.Feet) && M0d.M0dBallRules.Finite(s.Velocity) && M0d.M0dBallRules.Finite(s.Aim)
+            && s.Aim.sqrMagnitude>0.99f && s.Aim.sqrMagnitude<1.01f
+            && float.IsFinite(s.Height) && float.IsFinite(s.Radius) && s.Radius>0 && s.Height>=2*s.Radius
+            && float.IsFinite(s.Stamina) && s.Stamina>=0 && float.IsFinite(s.DashCooldown) && s.DashCooldown>=0
+            && float.IsFinite(s.JumpElapsed) && float.IsFinite(s.DashElapsed) && float.IsFinite(s.StaminaWait)
+            && !(s.Jumping && s.Dashing) && !(s.Grounded && s.Jumping) && !(s.Crouched && (s.Jumping || s.Dashing));
+        public static M1MovementSnapshot Create(M1MovementSettings c,string room,string id,int slot,ulong epoch)
+            => new M1MovementSnapshot { Enabled=true,RoomId=new FixedString64Bytes(room),AuthenticationId=new FixedString64Bytes(id),
+                Epoch=epoch,Revision=1,Grounded=true,Feet=new Vector3(slot==0?-5:5,0,0),Aim=Vector3.forward,
+                Height=c.StandingHeight,Radius=c.Radius,Stamina=c.StaminaCapacity };
+        public static Vector3 Clamp(Vector3 feet,int slot,M1MovementSettings c)
+        {
+            feet.x=Mathf.Clamp(feet.x,slot==0?-c.CourtHalfWidth+c.Radius:c.Radius,
+                slot==0?-c.Radius:c.CourtHalfWidth-c.Radius);
+            feet.z=Mathf.Clamp(feet.z,-c.CourtHalfDepth+c.Radius,c.CourtHalfDepth-c.Radius);
+            return feet;
+        }
+        // Edges are supplied once; held keys never queue a jump/dash. Pure gameplay clock,
+        // no Time.time/timeScale/global gravity; pause returns without even a revision change.
+        public static void Step(ref M1MovementSnapshot s,M1MovementSettings c,M1MovementInput input,float dt,int slot,bool paused)
+        {
+            if (paused || !s.Enabled || dt<=0) return;
+            var move=input.Direction;move.y=0;move=Vector3.ClampMagnitude(move,1);
+            var aim=input.Aim;aim.y=0;if (aim.sqrMagnitude>0.001f) s.Aim=aim.normalized;
+            if (!input.Sprint) s.SprintExhausted=false;
+            if (input.DashPressed && s.Grounded && !s.Dashing && s.DashCooldown<=0)
+            {
+                s.Dashing=true;s.Crouched=false;s.Jumping=false;s.Sprinting=false;s.DashElapsed=0;
+                s.DashDirection=move.sqrMagnitude>0.001f?move.normalized:s.Aim;
+                s.DashDistance=c.DashDistance;s.DashSeconds=c.DashSeconds;s.DashCooldown=c.DashCooldown;
+            }
+            else if (input.JumpPressed && s.Grounded && !s.Dashing)
+            {
+                s.Jumping=true;s.Grounded=false;s.Crouched=false;s.Sprinting=false;s.JumpElapsed=0;
+                s.JumpHeight=c.JumpHeight;s.JumpSeconds=c.JumpSeconds;
+            }
+            float time=0;
+            // Bound steps keep boundary collisions and timers stable across slow frames.
+            while (time<dt-1e-7f)
+            {
+                float step=Mathf.Min(c.MaxStep,dt-time);
+                Vector3 before=s.Feet;
+                s.DashCooldown=Mathf.Max(0,s.DashCooldown-step);
+                s.Sprinting=false;
+                float sprintTime=0;
+                if (s.Dashing)
+                {
+                    float dashTime=Mathf.Min(step,Mathf.Max(0,s.DashSeconds-s.DashElapsed));
+                    s.Feet+=s.DashDirection*(s.DashDistance/s.DashSeconds*dashTime);
+                    s.DashElapsed+=dashTime;
+                    if (s.DashElapsed>=s.DashSeconds-1e-6f)
+                    {s.Dashing=false;s.DashElapsed=s.DashSeconds;s.Feet+=move*c.WalkSpeed*(step-dashTime);}
+                    s.Crouched=false;
+                }
+                else
+                {
+                    s.Crouched=s.Grounded && input.Crouch;
+                    bool sprint=s.Grounded && !s.Crouched && input.Sprint && !s.SprintExhausted && move.sqrMagnitude>0.001f && s.Stamina>0;
+                    sprintTime=sprint?Mathf.Min(step,s.Stamina):0;
+                    s.Feet+=move*(sprintTime*c.SprintSpeed+(step-sprintTime)*(s.Crouched?c.CrouchSpeed:c.WalkSpeed));
+                    s.Stamina=Mathf.Max(0,s.Stamina-sprintTime);
+                    s.Sprinting=sprintTime>0 && s.Stamina>1e-6f;
+                    if (sprint && s.Stamina<=1e-6f) {s.Stamina=0;s.SprintExhausted=true;}
+                }
+                if (sprintTime>0) s.StaminaWait=c.StaminaDelay;
+                else
+                {
+                    float waiting=Mathf.Min(step,s.StaminaWait);
+                    s.StaminaWait=Mathf.Max(0,s.StaminaWait-step);
+                    s.Stamina=Mathf.Min(c.StaminaCapacity,s.Stamina+(step-waiting)*c.StaminaCapacity/c.StaminaRefillSeconds);
+                }
+                if (s.Jumping)
+                {
+                    s.JumpElapsed=Mathf.Min(s.JumpSeconds,s.JumpElapsed+step);
+                    float t=s.JumpElapsed/s.JumpSeconds;
+                    s.Feet.y=4*s.JumpHeight*t*(1-t);
+                    if (s.JumpElapsed>=s.JumpSeconds-1e-6f) {s.Jumping=false;s.Grounded=true;s.Feet.y=0;}
+                }
+                else s.Feet.y=0;
+                s.Height=s.Crouched?c.CrouchingHeight:c.StandingHeight;s.Radius=c.Radius;
+                s.Feet=Clamp(s.Feet,slot,c);
+                s.Velocity=(s.Feet-before)/step;
+                if(s.Grounded)s.Velocity.y=0;
+                if (s.Jumping) s.Velocity.y=4*s.JumpHeight/s.JumpSeconds*(1-2*s.JumpElapsed/s.JumpSeconds);
+                time+=step;
+            }
+            s.Revision++;
+        }
+    }
+}

@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 13289884ba574786996ee631b76810eb, type: 3}
+  m_Name: BallLoopSettings
+  m_EditorClassIdentifier: Assembly-CSharp::DodgeDislodge.M2.M2BallSettings
+  PickupRange: 1.2
+  ChargeSeconds: 1
+  MinimumSpeed: 12
+  MaximumSpeed: 22
+  ControlSeconds: 30
+  PickupSeconds: 15
+  OutsideSeconds: 1
+  SpawnDistance: 4
+  WarningSeconds: 10
+  RetrievalStopSpeed: 0.1
+  RetrievalWaitSeconds: 2
