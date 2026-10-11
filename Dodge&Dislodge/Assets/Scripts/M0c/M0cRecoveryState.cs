@@ -52,7 +52,7 @@ namespace DodgeDislodge.M0c
         public bool Ready => IsSpawned && _match != null && _match.Ready
             && Snapshot.RoomId.Equals(_match.Snapshot.RoomId) && Snapshot.Revision != 0;
         public bool ActiveMatch => Ready && _match.Snapshot.Round > 0 && _match.Snapshot.Phase != M0bPhase.Waiting
-            && _match.Snapshot.Phase != M0bPhase.MatchEnd;
+            && _match.Snapshot.Phase != M0bPhase.MatchEnd && (!_match.Snapshot.Loop.Enabled || !_match.Snapshot.Loop.Sealed);
         public bool Finished => Ready && Snapshot.Stage == M0cRecoveryStage.Finished;
         public double PredictedPauseAt
         {
@@ -236,6 +236,7 @@ namespace DodgeDislodge.M0c
                 || !Context.TryResolvePeer(rpc.Receive.SenderClientId,out var bound,out _,out _)
                 || bound!=authenticationId.ToString())return;
             int slot=_match.FindSlot(bound);var s=Snapshot;
+            if(_match.Snapshot.Loop.Enabled && slot>=0 && _match.Snapshot.Bodies.Body(slot).Phase==DodgeDislodge.M3.M3Phase.Playing && motion.BodyGeneration!=_match.Snapshot.Bodies.Body(slot).Generation)return;
             if(slot<0 || !DodgeDislodge.M1.M1MovementRules.Valid(motion,_match.Context.RoomId,bound,s.Epoch))return;
             if(s.Stage!=M0cRecoveryStage.Running && s.Peer(slot).Motion.Enabled)
             {
@@ -254,6 +255,11 @@ namespace DodgeDislodge.M0c
             _state.Value=s;
         }
 
+        public void ResetForLobby() {
+            if (_match?.CanWrite!=true || !Ready) return;
+            var s=Snapshot;s.Stage=M0cRecoveryStage.Running;s.EndReason=M0cEndReason.None;s.WinnerSlot=-1;s.Deadline=s.ResumeAt=0;s.FrozenMatchRevision=0;s.MissingMask=0;s.Revision++;
+            s.Left.AckEpoch=s.Right.AckEpoch=0;_state.Value=s;_restoredEpoch=0;
+        }
         private void Evaluate()
         {
             if (!Ready || !_match.CanWrite) return;
@@ -273,12 +279,12 @@ namespace DodgeDislodge.M0c
             if (s.Stage != M0cRecoveryStage.Running && !_match.Snapshot.GameplayPaused)
             {
                 _match.SetGameplayPaused(true, s.Stage == M0cRecoveryStage.Finished,
-                    s.Deadline > 0 && s.EndReason != M0cEndReason.VoluntaryLeave ? s.Deadline - M0cRecoveryRules.ReconnectSeconds : now);
+                    s.Deadline > 0 && s.EndReason != M0cEndReason.VoluntaryLeave ? s.Deadline - M0cRecoveryRules.ReconnectSeconds : now, s.EndReason, s.WinnerSlot);
                 s.FrozenMatchRevision = _match.Snapshot.Revision;
                 changed = true;
             }
             else if (s.Stage == M0cRecoveryStage.Finished && _match.Snapshot.Phase != M0bPhase.MatchEnd)
-            { _match.SetGameplayPaused(true, true); changed = true; }
+            { _match.SetGameplayPaused(true, true, double.NaN, s.EndReason, s.WinnerSlot); changed = true; }
             else if (s.Stage == M0cRecoveryStage.Running && _match.Snapshot.GameplayPaused)
             { _match.SetGameplayPaused(false); changed = true; }
             if (changed || Time.realtimeSinceStartupAsDouble >= _nextPublish)
@@ -288,9 +294,18 @@ namespace DodgeDislodge.M0c
                 _state.Value = s;
             }
         }
+        [Rpc(SendTo.Owner, InvokePermission = RpcInvokePermission.Everyone)]
+        public void ScopedForfeitRpc(FixedString64Bytes authenticationId, FixedString64Bytes room, ulong match, int round, ulong epoch, RpcParams rpc=default) {
+            if (!_match.CanWrite || !ActiveMatch || !_match.Snapshot.Loop.Enabled
+                || !_match.Snapshot.RoomId.Equals(room) || _match.Snapshot.Loop.MatchGeneration!=match || _match.Snapshot.Round!=round || Snapshot.Epoch!=epoch
+                || !Context.TryResolvePeer(rpc.Receive.SenderClientId,out var id,out _,out _) || id!=authenticationId.ToString()) return;
+            int slot=_match.FindSlot(id);if(slot<0||Snapshot.Peer(slot).ClientId!=rpc.Receive.SenderClientId)return;
+            var s=Snapshot;M0cRecoveryRules.End(ref s,M0cEndReason.VoluntaryLeave,1-slot);_state.Value=s;Evaluate();
+        }
         [Rpc(SendTo.Owner, RequireOwnership = false)]
         public void ForfeitRpc(FixedString64Bytes authenticationId, RpcParams rpc = default)
         {
+            if (_match?.Snapshot.Loop.Enabled==true) return;
             if (!_match.CanWrite || !ActiveMatch
                 || !Context.TryResolvePeer(rpc.Receive.SenderClientId, out var id, out _, out _)
                 || id != authenticationId.ToString()) return;

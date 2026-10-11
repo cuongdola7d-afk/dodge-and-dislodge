@@ -514,7 +514,8 @@ Các nhóm luật của bảng rà cuối ở mục XIV đã được duyệt ri
 | M1 — Chuyển động/camera | Sân và nhân vật bằng khối | Đủ bốn động tác, stamina/cooldown, không qua vạch; camera đọc được crouch/jump |
 | M2 — Một bóng | Nhặt, hai kiểu ném, tích/hủy, HP và recall | Đúng độ cao/counter, 1 HP/hit, bóng mất sát thương đúng lúc; các timer không bị reset sai |
 | M3 — Ragdoll/respawn | Cơ thể ghép khối văng theo lực, cơ thể mới rơi xuống | Còn HP trở lại 4–5 giây, giữ trạng thái; 0 HP bị loại; bảo vệ và ngoại lệ rơi khỏi sân đúng |
-| M4 — Vòng đấu hoàn chỉnh | Utility, shrink, hiệp và trận | Kho/spawn/heal/glue/găng đúng; round reset, hòa và tối đa 5 hiệp đúng |
+| M4a — Vòng hiệp/trận | Ready, kết hiệp/trận, chơi lại | Reset, hòa/tối đa5 hiệp/3 thắng, recovery và rematch cùng phòng; xem mục XXVI |
+| Sau M4a — Utilities/shrink | Kho/spawn/heal/glue/găng và shrink | Tích hợp hook event/reset hiện có; chưa triển khai |
 | M5 — Online đầy đủ | Hai máy chơi cả trận với các khối | Kết quả/HP/ball/utility/shrink thống nhất; reconnect giữ cả trạng thái đang diễn ra |
 | M6 — HUD/menu/bản thử Windows | Có thể vào phòng, chơi, chơi lại và thoát | Luồng đã chốt hoạt động; thông báo đọc rõ, không lộ kiểu ném lúc tích |
 | M7 — Art và polish | Model theo hướng tham khảo và nhà thi đấu | Rig/animation/VFX/SFX thay đồ tạm mà không thay luật; kiểm tra lại cửa sổ né và hitbox |
@@ -620,3 +621,19 @@ Kết quả thực sự chạy và các ca cần GUI/Cloud được ghi tại [m
 Request F/throw mang cả body generation và input generation; input generation đổi khi hit/trả điều khiển/kết thúc. Request gửi trong bảo vệ không được chấp nhận muộn sau khi Playing, ngay cả khi room/epoch/ball token còn hợp lệ. Tiếp đất lấy callback va chạm PhysX với sàn riêng; không suy ra từ độ cao. Camera M3 dùng FramingHeight9 để thấy cơ thể đang rơi.
 
 Kiểm chứng M3 ngày 11/10/2026: compile/assets/build PASS; native PhysX 8 ca trả điều khiển sau 4,558s; NGO/UTP fixture qua takeover từng pha. Cloud thật scripted Editor + Windows cùng máy qua một cú sệt 22m/s Windows → Editor, đúng 1 HP/event, cùng pha/generation và 2 identity; trả điều khiển sau 4,554s, tác vụ cleanup phòng hoàn tất. GUI M3, Cloud recovery từng pha, mất mạng thật/kill/hai mạng/RTT chưa kiểm chứng; xem phân loại đầy đủ và log tại [m3-testing.md](m3-testing.md).
+
+## XXVI. M4a — vòng hiệp/trận và chơi lại (11/10/2026)
+
+M4a triển khai ready → Preparing3 → Playing → RoundEnd3 → hiệp mới/MatchEnd, dùng snapshot MatchState hiện có, NGO2.13.3/MPS2.3.3/DA. Scene riêng `Assets/Scenes/M4aMatchLoopPrototype.unity`; các scene M0–M3 giữ cho regression. Utilities/shrink/heal chưa làm; Playing không tự hết sau mốc140s tham khảo của prototype trước. Không phân thắng bằng HP hoặc thêm hiệp phụ.
+
+- Ready/Hủy ready xác thực Auth với NGO sender/slot, room/match/lobby/round/recovery epoch và sequence. Một ready không khởi động; đủ hai peer nhận snapshot và hai ready mới tự chuẩn bị3s. Input và timer nhặt/chuẩn bị bóng chỉ chạy khi Playing.
+- Cuối bước authority: hit trước, điểm nối shrink rồi heal cho bước sau, cuối cùng thu cả hai slot HP0 mới quyết định. Một sống thắng, cả hai0 hòa. Hiệp hòa vẫn tăng số hiệp thực tế. Điểm chỉ cộng một lần với ResolvedRound. Đạt3 thắng hoặc đã chơi5 thì chốt kết quả; sau5 so wins, bằng nhau hòa.
+- Kết hiệp khóa gameplay/damage mới, hủy charge/respawn/timer bóng. Private ragdoll cuối vẫn mô phỏng3s khi không pause; không tạo body thay thế trong đoạn này. Sau đó reset hiệp hoặc mở kết quả trận. Cả preparing và round-end có đồng hồ pha độc lập với MatchElapsed chỉ tiến trong Playing; pause đóng băng, resume tiếp phần còn lại.
+- Reset giữ Auth/slot/wins; HP3, stamina đầy/cooldown0, thế đứng, feet x=-6/+6,z=0. Tăng body/input/ball generation; dọn rig cũ bằng luồng M3 và giữ đúng một sphere không collider. Một bóng Free ở safe point: chọn FirstSide ngẫu nhiên một lần mỗi trận, sau đó (FirstSide+Round-1)%2, gồm hòa. Pickup15 chỉ mở trong Playing.
+- Snapshot bổ sung MatchGeneration, LobbyGeneration, ready, rematch mask, CompletedRounds/ResolvedRound/RoundWinner, phân bóng đầu, kết quả đã chốt (match/score/reason/winner) và request sequences. Kết quả cũ được giữ khi về Waiting và khi trận mới bắt đầu; chỉ kết quả được chốt tiếp theo thay vùng kết quả cuối. Một Play again chỉ chuyển lựa chọn của chính người bấm sang chờ đối thủ, không xóa kết quả của đối thủ. Khi cả hai đồng ý (hoặc đối thủ đã rời phòng), về Waiting, cả hai phải ready lại. Chỉ StartMatch mới tăng MatchGeneration/reset điểm/số hiệp.
+- Forfeit và reconnect timeout chốt cả trận với lý do, không cộng một hiệp hoặc chuyển hiệp mới. Sau kết quả đã chốt, mất kết nối/Leave không thay kết quả. Recovery15s thực/countdown3s riêng với countdown pha; phòng chờ không tính thua. DA chỉ giữ checkpoint đã publish; không còn authority thì không suy đoán winner.
+- Giữ M1, M2 pickup15/preparation30/một shot/lượt, dừng+chờ2s, ngoài vùng1s, Free không bị người đẩy; wall giữ damage, floor cutoff8 và hit1HP. Giữ M3 renderer sáu bone, protected/respawn/gen và scene filter private physics đã sửa. Hook RoundReset có match/round scope cho module sau; chưa thêm utilities/buff/glue/shrink hay hoạt ảnh chuyển bóng.
+
+Kiểm tra thực tế và ca người dùng cần chạy: `docs/m4a-testing.md`. Các TEST tạo thắng/hòa là fixture authority-only đi qua bộ kết quả chung, không thay bằng chứng hit thật/GUI.
+
+Cập nhật M4a: các đoạn M2/M3 phía trên ghi phạm vi scene từng mốc; scene M4a đã bổ sung vòng hiệp/trận ở mục XXVI. Kết quả M3 GUI/reconnect do người dùng xác nhận được ghi riêng trong m4a-testing.md. M4a đã compile/build, qua regression offline và7 ca Cloud scripted Editor+Windows cùng máy, có10 ảnh native renderer. Fixture điểm, thao tác scripted và GUI thủ công được phân biệt trong tài liệu; một exception cleanup SDK được ghi rõ. Mất mạng thật/kill/hai máy/hai mạng/RTT chưa kiểm chứng.

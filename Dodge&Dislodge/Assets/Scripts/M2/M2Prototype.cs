@@ -8,7 +8,7 @@ namespace DodgeDislodge.M2 {
   public M2BallSettings Settings;
   public readonly M2ChargeState Charge=new M2ChargeState();
   private bool _expanded;private bool _focusReturned;private string _room="";private Vector2 _scroll;
-  public Rect Panel=>new Rect(Screen.width-300,12,288,_expanded?Mathf.Min(555,Screen.height-24):CompactHeight);
+  public Rect Panel=>new Rect(Screen.width-DodgeDislodge.M4a.M4aMatchLoop.ColumnWidth(288)-12,12,DodgeDislodge.M4a.M4aMatchLoop.ColumnWidth(288),_expanded?Mathf.Min(555,Screen.height-24):CompactHeight);
   public float CompactHeight=>Read(out _,out _,out var s,out _)&&s.Phase==M0bPhase.Waiting?196:166;
   private void Awake(){Instance=this;Charge.Transition+=Trace;}
   private void OnDestroy(){Charge.Cancel("Destroyed");Charge.Transition-=Trace;if(Instance==this)Instance=null;}
@@ -90,7 +90,7 @@ namespace DodgeDislodge.M2 {
    GUILayout.Label($"HP {s.Left.Hp}/{s.Right.Hp} | {b.Mode} | {(m?.CanWrite==true?"AUTHORITY":"REPLICA")}");
    GUILayout.Label(l.RetrievalWaiting?$"STOPPED | transfer in {l.RetrievalRemaining(b.SimulatedSeconds):F2}s -> {receiver}":
      b.Mode==M0dBallMode.Free?$"{(b.Grounded&&b.Velocity.magnitude<=l.RetrievalStopSpeed?"STOPPED":"ROLLING / BOUNCING")} | receiver {receiver}":"");
-   if(s.Phase==M0bPhase.Waiting) {
+   if(s.Phase==M0bPhase.Waiting && !s.Loop.Enabled) {
     GUI.enabled=m?.CanWrite==true&&r?.GameplayPaused==false&&r.Snapshot.Armed&&c.GameReadyCount==2;
     if(GUILayout.Button("Start round (3s prepare)"))m.TryDebug(M0bDebugOperation.Phase,0,(int)M0bPhase.Preparing);
     GUI.enabled=true;
@@ -114,8 +114,8 @@ namespace DodgeDislodge.M2 {
     if(GUILayout.Button("TEST: Free to CURRENT receiver (keep HP)")){Charge.Cancel("DebugTool");engine.TestRecall();}
     if(GUILayout.Button("TEST: FREE on centerline")){Charge.Cancel("DebugTool");engine.TestRecall(center:true);}
     if(GUILayout.Button("TEST: outside region (1s recall)")){Charge.Cancel("DebugTool");engine.TestRecall(outside:true);}
-    if(GUILayout.Button("TEST: next round (HP reset only)"))m.TryDebug(M0bDebugOperation.NextRound,0,0);
-    if(GUILayout.Button("TEST: restore HP 3/3")){m.TryDebug(M0bDebugOperation.Hp,0,3);m.TryDebug(M0bDebugOperation.Hp,1,3);}
+    if(!s.Loop.Enabled && GUILayout.Button("TEST: next round (HP reset only)"))m.TryDebug(M0bDebugOperation.NextRound,0,0);
+    if(!s.Loop.Enabled && GUILayout.Button("TEST: restore HP 3/3")){m.TryDebug(M0bDebugOperation.Hp,0,3);m.TryDebug(M0bDebugOperation.Hp,1,3);}
     GUI.enabled=true;GUILayout.Label("Reconnect TEST and Leave: open Esc room panel. TEST is not real network-loss evidence.");
     GUILayout.EndScrollView();
    }

@@ -44,11 +44,11 @@ namespace DodgeDislodge.M0a
             => menuOpen || (textFieldsVisible && keyboardControl != 0);
 
         private string _prototypeSceneName = "";
-        public string PrototypeLabel => _prototypeSceneName.StartsWith("M3") ? "M3 / Ragdoll / visual r2"
+        public string PrototypeLabel => _prototypeSceneName.StartsWith("M4a") ? "M4a / Match loop" : _prototypeSceneName.StartsWith("M3") ? "M3 / Ragdoll / visual r2"
             : _prototypeSceneName.StartsWith("M2") ? "M2 / Ball loop"
             : _prototypeSceneName.StartsWith("M1") ? "M1 / Movement"
             : _prototypeSceneName.StartsWith("M0d") ? "M0d / Ball spike" : "M0a-M0c / Distributed Authority";
-        public string PrototypeShortLabel => _prototypeSceneName.StartsWith("M3") ? "M3 r2" : _prototypeSceneName.StartsWith("M2") ? "M2" : "Prototype";
+        public string PrototypeShortLabel => _prototypeSceneName.StartsWith("M4a") ? "M4a / Match loop" : _prototypeSceneName.StartsWith("M3") ? "M3 r2" : _prototypeSceneName.StartsWith("M2") ? "M2" : "Prototype";
         public int GameConnectedCount => CountMembers(false);
         public int GameReadyCount => CountMembers(true);
         private int CountMembers(bool readyOnly)
@@ -105,7 +105,8 @@ namespace DodgeDislodge.M0a
         private string _readinessLog = "";
         private bool _compactExpanded;
         private Vector2 _roomScroll;
-        public Rect UiRect => new Rect(12, 12, Mathf.Min(330, Screen.width - 24), DodgeDislodge.M0d.M0dArena.Instance != null && !_compactExpanded && Session != null && !_menuOpen && CanControl ? 80 : Screen.height - 24);
+        private bool M4aWaiting => DodgeDislodge.M0b.M0bMatchState.FindFor(Netcode)?.Snapshot.Loop.Enabled==true && DodgeDislodge.M0b.M0bMatchState.FindFor(Netcode)?.Snapshot.Phase==DodgeDislodge.M0b.M0bPhase.Waiting;
+        public Rect UiRect => new Rect(12, 12, Mathf.Min(DodgeDislodge.M4a.M4aMatchLoop.ColumnWidth(330), Screen.width - 24), DodgeDislodge.M0d.M0dArena.Instance != null && !_compactExpanded && Session != null && !_menuOpen && CanControl ? (M4aWaiting ? 164 : 80) : Screen.height - 24);
         private string _profile;
         private string _name;
         private string _code = "";
@@ -374,6 +375,10 @@ namespace DodgeDislodge.M0a
                 if (!_compactExpanded && Session != null && !_menuOpen && CanControl)
                 {
                     GUILayout.Label($"{PrototypeShortLabel} | {Session.Code} | ready {GameReadyCount}/2");
+                    if(M4aWaiting){
+                        foreach(var player in Session.Players){var label=player.Properties.TryGetValue(M0aLocalSettings.DisplayNameKey,out var property)?property.Value:"Player";GUILayout.Label(label+(player.Id==PlayerId?" (you)":""));}
+                        GUI.enabled=!Busy;if(GUILayout.Button(_creator&&Session.IsHost?"Leave room (close room)":"Leave room"))_ = RunAsync(LeaveRoomAsync);GUI.enabled=true;
+                    }
                     GUILayout.Label("Esc: Leave/recovery; expand for TEST disconnect");
                     GUILayout.EndVertical(); GUILayout.EndArea(); return;
                 }

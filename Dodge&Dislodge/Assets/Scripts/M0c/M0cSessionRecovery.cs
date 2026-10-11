@@ -73,7 +73,7 @@ namespace DodgeDislodge.M0c
         public bool IsRecovering => _retrying;
         public bool LocalCancelled { get; private set; }
         public bool ActiveMatch => _savedMatch.Round > 0 && _savedMatch.Phase != M0bPhase.Waiting
-            && _savedMatch.Phase != M0bPhase.MatchEnd && !LocalCancelled;
+            && _savedMatch.Phase != M0bPhase.MatchEnd && (!_savedMatch.Loop.Enabled || !_savedMatch.Loop.Sealed) && !LocalCancelled;
         public double Now
         {
             get
@@ -181,6 +181,7 @@ namespace DodgeDislodge.M0c
         {
             if (RoomId != match.Snapshot.RoomId.ToString() || (LocalStopped && !recovery.Finished)) return;
             if (_retrying && !MatchesRecoveryCheckpoint(match,recovery)) return;
+            if (!_retrying && !LocalStopped && match.Snapshot.Loop.Enabled && recovery.Snapshot.Stage==M0cRecoveryStage.Running && (match.Snapshot.Phase==M0bPhase.Waiting || match.Snapshot.Loop.MatchGeneration!=_savedMatch.Loop.MatchGeneration)) _message="";
             _savedMatch = match.Snapshot; _savedRecovery = recovery.Snapshot;
             if (_retrying && _controller.Netcode.IsConnectedClient && recovery.Ready)
             {
@@ -200,7 +201,7 @@ namespace DodgeDislodge.M0c
             }
             if (recovery.Finished)
             {
-                _message = "Match ended: " + recovery.Snapshot.EndReason;
+                _message = "Match ended: " + (match.Snapshot.Loop.Enabled && match.Snapshot.Loop.Sealed ? match.Snapshot.Loop.Reason.ToString() : recovery.Snapshot.EndReason.ToString());
                 if (_retrying) StopRecovery(_message);
             }
         }
@@ -414,7 +415,7 @@ namespace DodgeDislodge.M0c
                                 if (state.Finished || match.Snapshot.Phase == M0bPhase.MatchEnd)
                                 {
                                     _savedMatch = match.Snapshot; _savedRecovery = state.Snapshot;
-                                    StopRecovery("Match ended: " + state.Snapshot.EndReason);
+                                    StopRecovery("Match ended: " + (match.Snapshot.Loop.Enabled && match.Snapshot.Loop.Sealed ? match.Snapshot.Loop.Reason.ToString() : state.Snapshot.EndReason.ToString()));
                                     return;
                                 }
                                 if (!loggedSnapshot)
@@ -502,7 +503,8 @@ namespace DodgeDislodge.M0c
             var state = match?.GetComponent<M0cRecoveryState>();
             if (state?.ActiveMatch == true)
             {
-                state.ForfeitRpc(new Unity.Collections.FixedString64Bytes(_controller.PlayerId));
+                if(match.Snapshot.Loop.Enabled) state.ScopedForfeitRpc(new Unity.Collections.FixedString64Bytes(_controller.PlayerId),match.Snapshot.RoomId,match.Snapshot.Loop.MatchGeneration,match.Snapshot.Round,state.Snapshot.Epoch);
+                else state.ForfeitRpc(new Unity.Collections.FixedString64Bytes(_controller.PlayerId));
                 Cancel(); // Invalidate retry BEFORE waiting for the forfeit result; Leave cannot attach/resume meanwhile.
                 double until = Time.realtimeSinceStartupAsDouble + 2;
                 while (state != null && !state.Finished && Time.realtimeSinceStartupAsDouble < until) await Task.Yield();

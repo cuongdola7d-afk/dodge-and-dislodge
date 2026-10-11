@@ -40,8 +40,8 @@ namespace DodgeDislodge.M3 {
    var old=_match.Snapshot;if(_room!=old.RoomId.ToString()){Clear();_room=old.RoomId.ToString();_next=0;}
    bool authority=_match.CanWrite;bool changedAuthority=_authority!=authority;_authority=authority;
    bool paused=r.GameplayPaused||old.GameplayPaused||M0aSessionController.Instance?.Recovery?.IsRecovering==true;
-   if(old.Phase!=M0bPhase.Playing||paused||!authority) {Present(old,paused||changedAuthority);return;}
-   double now=old.MatchElapsed(_match.ClockNow);
+   if((old.Phase!=M0bPhase.Playing && !(old.Loop.Enabled && old.Phase==M0bPhase.RoundEnd))||paused||!authority) {Present(old,paused||changedAuthority);return;}
+   double now=old.PresentationElapsed(_match.ClockNow);
    if(now<_next)return;_next=now+(old.Bodies.Enabled?old.Bodies.Parameters.PublishSeconds:marker.Settings.PublishSeconds);
    var next=old;M3Rules.Ensure(ref next,marker.Settings,now);
    for(int slot=0;slot<2;slot++) {

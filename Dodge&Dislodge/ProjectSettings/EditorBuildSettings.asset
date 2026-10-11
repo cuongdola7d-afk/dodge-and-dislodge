@@ -6,6 +6,9 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
+    path: Assets/Scenes/M4aMatchLoopPrototype.unity
+    guid: 30075755367cc4641b44bc5706aaa596
+  - enabled: 1
     path: Assets/Scenes/M0aNetworkSpike.unity
     guid: 2cf35b5da057c5c4c9279c448c2503a5
   - enabled: 1

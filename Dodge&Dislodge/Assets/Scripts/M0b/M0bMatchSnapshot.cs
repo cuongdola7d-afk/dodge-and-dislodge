@@ -38,6 +38,9 @@ namespace DodgeDislodge.M0b
         public ulong Revision;
         public DodgeDislodge.M0d.M0dBallSnapshot Ball;
         public DodgeDislodge.M3.M3Snapshot Bodies;
+        public DodgeDislodge.M4a.M4aSnapshot Loop;
+        public double PresentationElapsed(double now) => MatchSeconds + (Phase == M0bPhase.RoundEnd ? PhaseAge(now) : RunningSeconds(now));
+        public double PhaseAge(double now) => GameplayPaused ? FrozenPhaseSeconds : Math.Max(0, now - PhaseStartedAt);
         public bool GameplayPaused;
         public double FrozenPhaseSeconds;
         public bool Initialized => Revision != 0 && RoomId.Length != 0;
@@ -49,7 +52,7 @@ namespace DodgeDislodge.M0b
         public double MatchElapsed(double now) => MatchSeconds + RunningSeconds(now);
         private double RunningSeconds(double now) => Phase == M0bPhase.Playing && !GameplayPaused ? Math.Max(0, now - PhaseStartedAt) : 0;
         public double PhaseDuration => Phase == M0bPhase.Preparing || Phase == M0bPhase.RoundEnd ? 3
-            : Phase == M0bPhase.Playing ? 140 : 0;
+            : Phase == M0bPhase.Playing && !Loop.Enabled ? 140 : 0;
         public double PhaseRemaining(double now) => PhaseDuration == 0 ? 0
             : Math.Max(0, PhaseDuration - (Phase == M0bPhase.Playing ? RoundElapsed(now) : (GameplayPaused ? FrozenPhaseSeconds : Math.Max(0, now - PhaseStartedAt))));
         public void NetworkSerialize<T>(BufferSerializer<T> serializer) where T : IReaderWriter
@@ -68,13 +71,14 @@ namespace DodgeDislodge.M0b
             serializer.SerializeValue(ref FrozenPhaseSeconds);
             serializer.SerializeValue(ref Ball);
             serializer.SerializeValue(ref Bodies);
+            serializer.SerializeValue(ref Loop);
         }
         public bool Equals(M0bMatchSnapshot other) => RoomId.Equals(other.RoomId)
             && WriterAuthenticationId.Equals(other.WriterAuthenticationId) && Left.Equals(other.Left)
             && Right.Equals(other.Right) && Round == other.Round && Phase == other.Phase
             && PhaseStartedAt.Equals(other.PhaseStartedAt) && RoundSeconds.Equals(other.RoundSeconds)
             && MatchSeconds.Equals(other.MatchSeconds) && Revision == other.Revision
-            && GameplayPaused == other.GameplayPaused && FrozenPhaseSeconds.Equals(other.FrozenPhaseSeconds) && Ball.Equals(other.Ball) && Bodies.Equals(other.Bodies);
+            && GameplayPaused == other.GameplayPaused && FrozenPhaseSeconds.Equals(other.FrozenPhaseSeconds) && Ball.Equals(other.Ball) && Bodies.Equals(other.Bodies) && Loop.Equals(other.Loop);
     }
 
     // Revision comparison is also useful to consumers beyond the current NetworkVariable transport.

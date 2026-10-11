@@ -19,13 +19,13 @@ namespace DodgeDislodge.M3 {
    var b=s.Bodies.Body(slot);var r=m?.GetComponent<M0cRecoveryState>();bool paused=r?.GameplayPaused!=false||c.Recovery.IsRecovering;
    GUILayout.BeginArea(Panel,GUI.skin.box);
    if(GUILayout.Button(_expanded?"M3 BODY DEBUG [-]":"M3 BODY [+]"))_expanded=!_expanded;
-   GUILayout.Label($"HP {s.Slot(slot).Hp} | {b.Phase} | {(b.Protected?"PROTECTED":"CONTROLLABLE")}");
+   GUILayout.Label($"HP {s.Slot(slot).Hp} | {b.Phase} | {(b.Protected?"PROTECTED":s.Loop.Enabled&&s.Phase!=M0bPhase.Playing?"GAMEPLAY LOCKED":"CONTROLLABLE")}");
    double left=b.Phase==M3Phase.Ragdoll?b.Deadline-b.SimulatedSeconds+s.Bodies.Parameters.GetUpSeconds+Mathf.Sqrt(2*s.Bodies.Parameters.DropHeight/9.81f):b.Deadline-b.SimulatedSeconds;
    GUILayout.Label(c.Recovery.LocalStopped?"LOCAL MATCH STOPPED / no pending body return":s.Phase==M0bPhase.MatchEnd?"MATCH END / body return cancelled":paused?"RECONNECT PAUSE / body progress frozen":b.Phase==M3Phase.Playing?"Playing":b.Phase==M3Phase.Eliminated?"Eliminated / next round only":b.Phase==M3Phase.Stopped?"Round ended / return cancelled":$"Returning: {Mathf.Max(0,(float)left):F1}s estimated");
    if(_expanded){
     for(int i=0;i<2;i++){var x=s.Bodies.Body(i);GUILayout.Label($"Slot {i} / gen {x.Generation} / {x.Phase} / protected {x.Protected}\nShot {x.HitShot}, events {x.HitEvent}, kick {x.Kick.magnitude:F2} / impact {x.ImpactVelocity.magnitude:F2}m/s\nSafety {x.SafetyReason} count {x.SafetyCount} / phase left {Mathf.Max(0,(float)(x.Deadline-x.SimulatedSeconds)):F2}s");}
     GUI.enabled=m?.CanWrite==true&&!paused&&s.Phase==M0bPhase.Playing;
-    if(GUILayout.Button("TEST: end round (cancel pending bodies)"))m.TryDebug(M0bDebugOperation.Phase,0,(int)M0bPhase.RoundEnd);
+    if(!s.Loop.Enabled && GUILayout.Button("TEST: end round (cancel pending bodies)"))m.TryDebug(M0bDebugOperation.Phase,0,(int)M0bPhase.RoundEnd);
     GUI.enabled=true;
     GUILayout.Label("TEST tools are not GUI mouse/network-loss evidence.");
    }

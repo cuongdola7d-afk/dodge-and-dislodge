@@ -58,7 +58,7 @@ namespace DodgeDislodge.M0d
         }
         private void Update()
         {
-            if(DodgeDislodge.M2.M2Prototype.Instance!=null && _match?.Ready==true && _match.CanWrite
+            if(GetComponent<DodgeDislodge.M4a.M4aMatchLoop>()==null && DodgeDislodge.M2.M2Prototype.Instance!=null && _match?.Ready==true && _match.CanWrite
                 && _recovery?.Ready==true && _recovery.Snapshot.Armed && !_recovery.GameplayPaused
                 && _match.Snapshot.Phase==M0bPhase.Preparing && _match.Snapshot.PhaseRemaining(_match.ClockNow)<=0)
                 _match.TryDebug(M0bDebugOperation.Phase,0,(int)M0bPhase.Playing);

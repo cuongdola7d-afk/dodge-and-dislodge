@@ -43,7 +43,9 @@ namespace DodgeDislodge.M0b
                 if (string.IsNullOrEmpty(id) || state.FindSlot(id) >= 0) continue;
                 int slot = !state.Left.Present ? 0 : !state.Right.Present ? 1 : -1;
                 if (slot < 0) continue;
+                if(state.Loop.Enabled){if(slot==0)state.Loop.LeftReady=false;else state.Loop.RightReady=false;state.Loop.LobbyGeneration++;}
                 var replacement = new M0bPlayerSlot { AuthenticationId = new FixedString64Bytes(id), Present = true, Hp = 3 };
+                if(state.Loop.Enabled)replacement.Wins=state.Slot(slot).Wins;
                 if (slot == 0) state.Left = replacement; else state.Right = replacement;
             }
             if (state.Equals(before)) return false;

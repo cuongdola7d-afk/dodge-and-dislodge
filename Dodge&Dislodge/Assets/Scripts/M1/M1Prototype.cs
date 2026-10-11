@@ -14,7 +14,7 @@ namespace DodgeDislodge.M1
         public Camera CourtCamera;
         public float FramingHeight=7, CameraMargin=0.8f;
         private bool _debug;
-        public Rect HudRect=>new Rect((Screen.width-410)*0.5f,12,410,_debug?156:65);
+        public Rect HudRect=>new Rect((Screen.width-410)*0.5f,DodgeDislodge.M4a.M4aMatchLoop.Find(M0aSessionController.Instance?.Netcode)?.Panel.yMax+8??12,410,_debug?156:65);
         private void Awake(){Instance=this;}
         private void OnDestroy(){if(Instance==this)Instance=null;}
         public static bool TryAim(Vector3 feet,out Vector3 aim)
@@ -24,7 +24,7 @@ namespace DodgeDislodge.M1
             var p=mouse.position.ReadValue();
             if(p.x<0||p.x>Screen.width||p.y<0||p.y>Screen.height)return false;
             var gui=new Vector2(p.x,Screen.height-p.y);
-            if(Instance.HudRect.Contains(gui)||(local?.UiRect.Contains(gui)??false)
+            if((DodgeDislodge.M4a.M4aMatchLoop.Find(local?.Netcode)?.Panel.Contains(gui)??false)||Instance.HudRect.Contains(gui)||(local?.UiRect.Contains(gui)??false)
                 ||(DodgeDislodge.M3.M3Prototype.Instance?.Panel.Contains(gui)??false)||(M0dArena.Instance?.Panel.Contains(gui)??false))return false;
             var ray=camera.ScreenPointToRay(p);
             if(!new Plane(Vector3.up,Vector3.zero).Raycast(ray,out float distance))return false;
@@ -56,10 +56,10 @@ namespace DodgeDislodge.M1
             if(slot>=0 && (held.Stage!=M0cRecoveryStage.Running || !s.Enabled))s=held.Peer(slot).Motion;
             var match=c?.Recovery.LocalStopped==true?c.Recovery.CachedMatch:m?.Ready==true?m.Snapshot:c?.Recovery.CachedMatch??default;
             double now=c?.Recovery.Now??0;
-            string status=c?.Recovery.LocalStopped==true?"LOCAL MATCH STOPPED":match.Phase==M0bPhase.MatchEnd?"MATCH END":held.Stage==M0cRecoveryStage.ResumeCountdown?"RESUME "+System.Math.Max(0,held.ResumeAt-now).ToString("F1")+"s":held.Stage==M0cRecoveryStage.Reconnecting?"RECONNECT "+System.Math.Max(0,held.Deadline-now).ToString("F1")+"s":r?.GameplayPaused!=false?"PAUSED":held.Stage.ToString();
+            string status=c?.Recovery.LocalStopped==true?"LOCAL MATCH STOPPED":match.Phase==M0bPhase.MatchEnd?"MATCH END":held.Stage==M0cRecoveryStage.ResumeCountdown?"RESUME "+System.Math.Max(0,held.ResumeAt-now).ToString("F1")+"s":held.Stage==M0cRecoveryStage.Reconnecting?"RECONNECT "+System.Math.Max(0,held.Deadline-now).ToString("F1")+"s":r?.GameplayPaused!=false?"PAUSED":match.Loop.Enabled&&match.Phase!=M0bPhase.Playing?"LOCKED "+match.Phase:held.Stage.ToString();
             GUILayout.BeginArea(HudRect,GUI.skin.box);
             if(GUILayout.Button(_debug?"M1 movement DEBUG [-]":"M1 | WASD Shift Ctrl Space Alt [+]"))_debug=!_debug;
-            if(!match.Initialized){GUILayout.Label("Create/join room, then start round in ball panel.");GUILayout.EndArea();return;}
+            if(!match.Initialized){GUILayout.Label("Create/join room; M4a: both Ready. Older scene: start in ball panel.");GUILayout.EndArea();return;}
             GUILayout.Label($"HP {match.Left.Hp}/{match.Right.Hp} | stamina {s.Stamina:F2}/{Settings.StaminaCapacity:F0} | dash {(s.DashCooldown<=0?"READY":s.DashCooldown.ToString("F2")+"s")} | {status}");
             if(_debug)
             {
