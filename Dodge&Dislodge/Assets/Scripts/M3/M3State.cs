@@ -10,12 +10,12 @@ namespace DodgeDislodge.M3 {
  [RequireComponent(typeof(M0bMatchState))]
  public sealed class M3State:MonoBehaviour,IM0cPausable {
   private readonly M3PhysicsRig[] _rigs=new M3PhysicsRig[2];
-  private M0bMatchState _match;private string _room="";private double _next;private bool _authority;
+  private M0bMatchState _match;private string _room="";private double _next;private bool _authority;private int _round=-1;private ulong _generation;
   public static M3State Find(NetworkManager manager)=>M0bMatchState.FindFor(manager)?.GetComponent<M3State>();
   private void Awake(){_match=GetComponent<M0bMatchState>();}
   public void SetGameplayPaused(bool paused){if(paused&&_match?.Ready==true)Present(_match.Snapshot,true);}
   private void OnDestroy(){Clear();}
-  private void Clear(){for(int i=0;i<2;i++){_rigs[i]?.Dispose();_rigs[i]=null;}_room="";_authority=false;}
+  private void Clear(){for(int i=0;i<2;i++){_rigs[i]?.Dispose();_rigs[i]=null;}_room="";_authority=false;_round=-1;_generation=0;}
   public M3PhysicsRig Rig(int slot)=>_rigs[slot];
   public bool RestoreBeforeAck(int slot) {
    if(_match?.Ready!=true||!_match.Snapshot.Bodies.Enabled||_match.Snapshot.Phase==M0bPhase.MatchEnd||_match.GetComponent<M0cRecoveryState>()?.Finished==true||LocalStopped)return false;
@@ -38,7 +38,10 @@ namespace DodgeDislodge.M3 {
     else if(_room!="")Clear();return;
    }
    var old=_match.Snapshot;if(_room!=old.RoomId.ToString()){Clear();_room=old.RoomId.ToString();_next=0;}
-   bool authority=_match.CanWrite;bool changedAuthority=_authority!=authority;_authority=authority;
+   // RoundEnd has its own presentation age. It must not delay new-round poses/physics
+   // when gameplay time resumes below the previous publication cursor.
+   if(_round!=old.Round||_generation!=old.Loop.MatchGeneration){_round=old.Round;_generation=old.Loop.MatchGeneration;_next=0;}
+   bool authority=_match.CanWrite;bool changedAuthority=_authority!=authority;_authority=authority;if(changedAuthority)_next=0;
    bool paused=r.GameplayPaused||old.GameplayPaused||M0aSessionController.Instance?.Recovery?.IsRecovering==true;
    if((old.Phase!=M0bPhase.Playing && !(old.Loop.Enabled && old.Phase==M0bPhase.RoundEnd))||paused||!authority) {Present(old,paused||changedAuthority);return;}
    double now=old.PresentationElapsed(_match.ClockNow);
@@ -52,7 +55,7 @@ namespace DodgeDislodge.M3 {
     }else if(b.Phase!=M3Phase.Stopped) {
      EnsureRig(b,p,authority,changedAuthority);
      float remaining=(float)Math.Min(.25,Math.Max(0,now-b.LastGameplayClock));
-     M3Simulation.Advance(ref b,p,M1Prototype.Instance.Settings,ref _rigs[slot],remaining,next.Ball.Loop.Enabled?next.Ball.Loop.HalfWidth:10,next.Ball.Loop.Enabled?next.Ball.Loop.HalfDepth:6,slot==0?marker.LeftMaterial:marker.RightMaterial,false);
+     M3Simulation.Advance(ref b,p,M1Prototype.Instance.Settings,ref _rigs[slot],remaining,next.Arena.Enabled?next.Arena.InitialWidth:next.Ball.Loop.Enabled?next.Ball.Loop.HalfWidth:10,next.Arena.Enabled?next.Arena.InitialDepth:next.Ball.Loop.Enabled?next.Ball.Loop.HalfDepth:6,slot==0?marker.LeftMaterial:marker.RightMaterial,false,next.Arena);
     }
     next.Bodies.Set(slot,b);
    }
@@ -67,8 +70,9 @@ namespace DodgeDislodge.M3 {
   private static void Trace(M3Body b,string why)=>Debug.Log($"[M3] slot={b.Slot} auth={b.AuthenticationId} gen={b.Generation} shot={b.HitShot} phase={b.Phase} game={b.SimulatedSeconds:F3} {why}");
   private void EnsureRig(M3Body b,M3Parameters p,bool authority,bool forceLoad) {
    int slot=b.Slot;
-   if(_rigs[slot]==null||_rigs[slot].Generation!=b.Generation){_rigs[slot]?.Dispose();_rigs[slot]=new M3PhysicsRig(b,p,_match.Snapshot.Ball.Loop.Enabled?_match.Snapshot.Ball.Loop.HalfWidth:10,_match.Snapshot.Ball.Loop.Enabled?_match.Snapshot.Ball.Loop.HalfDepth:6,slot==0?M3Prototype.Instance.LeftMaterial:M3Prototype.Instance.RightMaterial,authority);}
+   if(_rigs[slot]==null||_rigs[slot].Generation!=b.Generation){_rigs[slot]?.Dispose();_rigs[slot]=new M3PhysicsRig(b,p,_match.Snapshot.Arena.Enabled?_match.Snapshot.Arena.InitialWidth:_match.Snapshot.Ball.Loop.Enabled?_match.Snapshot.Ball.Loop.HalfWidth:10,_match.Snapshot.Arena.Enabled?_match.Snapshot.Arena.InitialDepth:_match.Snapshot.Ball.Loop.Enabled?_match.Snapshot.Ball.Loop.HalfDepth:6,slot==0?M3Prototype.Instance.LeftMaterial:M3Prototype.Instance.RightMaterial,authority);}
    else if(forceLoad)_rigs[slot].Load(b);
+   if(_match.Snapshot.Arena.Enabled)_rigs[slot].SetFloor(_match.Snapshot.Arena.InitialWidth,_match.Snapshot.Arena.InitialDepth);
    _rigs[slot].SetDynamic(authority&&(b.Phase==M3Phase.Ragdoll||b.Phase==M3Phase.Falling||b.Phase==M3Phase.Eliminated),b);
   }
   private void Present(M0bMatchSnapshot m,bool frozen) {

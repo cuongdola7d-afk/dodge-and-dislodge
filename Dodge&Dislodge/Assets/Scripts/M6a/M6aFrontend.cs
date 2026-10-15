@@ -1,0 +1,317 @@
+using System;
+using System.Threading.Tasks;
+using DodgeDislodge.M0a;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.UIElements;
+namespace DodgeDislodge.M6a
+{
+    [DefaultExecutionOrder(-1100), RequireComponent(typeof(UIDocument))]
+    public sealed class M6aFrontend : MonoBehaviour
+    {
+        public enum View { Main, Play, Lobby, Character, Gameplay }
+        public M6aTheme Theme;
+        public View Current { get; private set; } = View.Main;
+        public bool Visible => Current != View.Gameplay;
+        public VisualElement Root => root;
+        M0aSessionController controller;
+        M6aRoomPresenter rooms;
+        VisualElement root, modal;
+        TextField playerName, roomCode;
+        Button selectedMain, focusedMain;
+        Button createAction, joinAction, backAction, readyAction, leaveAction, copyAction;
+        string localMessage = "", modalKind = "";
+        string lastStatus = "";
+        bool navigating, cancelling, returnToMainAfterCancel, hadRoom, slideshow = true, initialized;
+        double slideAnchor, copiedUntil;
+        int slideIndex;
+        int navigationGeneration;
+        double nextStatusRefresh;
+        VisualElement backgroundA, backgroundB;
+        int renderedSlide = -1;
+        float renderedOpacity = -1;
+        public static bool HasFrontend => M0aSessionController.Instance?.FrontendVisible == true;
+
+        void Start()
+        {
+            controller = M0aSessionController.Instance;
+            if (controller == null || Theme == null) { Debug.LogError("[M6a] Missing room controller or UI theme."); enabled = false; return; }
+            rooms = new M6aRoomPresenter(controller);
+            root = GetComponent<UIDocument>().rootVisualElement.Q("frontend");
+            if (root == null) { Debug.LogError("[M6a] Missing frontend visual tree."); enabled = false; return; }
+            GetComponent<UIDocument>().rootVisualElement.pickingMode = PickingMode.Ignore;
+            root.style.color = Theme.Ink;
+            if (Theme.Font != null) root.style.unityFont = Theme.Font;
+            playerName = root.Q<TextField>("player-name"); roomCode = root.Q<TextField>("room-code");
+            playerName.SetValueWithoutNotify(controller.UiPlayerName);
+            root.Query<VisualElement>(className: "card").ForEach(x => x.style.backgroundColor = Theme.Paper);
+            root.Query<Button>(className: "action").ForEach(x => x.style.backgroundColor = Theme.Blue);
+            root.Query<VisualElement>(className: "room-option").ForEach(x => x.style.paddingTop = Theme.Spacing);
+            root.Query<VisualElement>(className: "triangle").ForEach(x => x.style.backgroundImage = new StyleBackground(Theme.TriangleIcon));
+            modal = root.Q("modal");
+            createAction = B("create-action"); joinAction = B("join-action"); backAction = B("back");
+            readyAction = B("ready-action"); leaveAction = B("leave"); copyAction = B("copy");
+            backgroundA = root.Q("background-a"); backgroundB = root.Q("background-b");
+            Image("hero", Theme.BluePortrait); Image("character-portrait", Theme.BluePortrait);
+            Image("left-portrait", Theme.BluePortrait); Image("right-portrait", Theme.OrangePortrait);
+            Image("settings-image", Theme.SettingsIcon); Image("help-image", Theme.HelpIcon);
+            Image("logo-ball", Theme.BallIcon); Image("create-image", Theme.BallIcon);
+            Image("join-image", Theme.CodeIcon); Image("copy-image", Theme.CopyIcon); Image("connector", Theme.Connector);
+            Wire("play", () => Show(View.Play));
+            Wire("character", () => Show(View.Character));
+            Wire("quit", () => OpenModal("quit"));
+            Wire("settings", () => OpenModal("settings"));
+            Wire("help", () => OpenModal("help"));
+            Wire("back", () => { if (rooms.Busy || navigating || controller.UiConnectCleanupFailed) _ = CancelAndBack(); else Show(View.Main); });
+            Wire("character-back", () => Show(View.Main));
+            Wire("create-action", () => _ = Connect(true));
+            Wire("join-action", () => _ = Connect(false));
+            Wire("leave", () => OpenModal("leave"));
+            Wire("ready-action", () => rooms.Ready());
+            Wire("copy", Copy);
+            Wire("modal-close", CloseModal);
+            Wire("modal-confirm", ConfirmModal);
+            B("create-action").text = "CREATE ROOM"; B("join-action").text = "JOIN"; B("ready-action").text = "READY";
+            foreach (string id in new[] { "play", "character", "quit" })
+            {
+                var button = B(id);
+                button.RegisterCallback<MouseEnterEvent>(_ => SelectMain(button));
+                button.RegisterCallback<MouseLeaveEvent>(_ => SelectMain(focusedMain));
+                button.RegisterCallback<FocusInEvent>(_ => { focusedMain = button; SelectMain(button); });
+                button.RegisterCallback<FocusOutEvent>(_ => { if (focusedMain == button) focusedMain = null; });
+            }
+            var volume = root.Q<Slider>("volume");
+            volume.SetValueWithoutNotify(PlayerPrefs.GetFloat("dd.m6a.volume", 1));
+            AudioListener.volume = volume.value;
+            volume.RegisterValueChangedCallback(e => AudioListener.volume = e.newValue);
+            slideshow = PlayerPrefs.GetInt("dd.m6a.slideshow", 1) != 0;
+            root.Q<Toggle>("slideshow").SetValueWithoutNotify(slideshow);
+            root.Q<Toggle>("slideshow").RegisterValueChangedCallback(e => slideshow = e.newValue);
+            initialized = true; slideAnchor = Time.unscaledTimeAsDouble;
+            Show(View.Main);
+            Debug.Log("[M6a] Frontend ready; temporary separate court/character assets. No automatic sign-in or room operation.");
+        }
+        public Button B(string name) => root.Q<Button>(name) ?? root.Q(name)?.Q<Button>();
+        void Wire(string name, Action action) { B(name).clicked += action; }
+        void Image(string name, Texture2D texture) { root.Q(name).style.backgroundImage = new StyleBackground(texture); }
+        void SelectMain(Button button)
+        {
+            if (selectedMain != null) { selectedMain.RemoveFromClassList("active"); selectedMain.style.scale = new Scale(Vector3.one); selectedMain.style.backgroundColor = Color.clear; selectedMain.style.color = Theme.Ink; }
+            selectedMain = button;
+            if (button != null) { button.AddToClassList("active"); button.style.scale = new Scale(Vector3.one * Theme.HoverScale); button.style.backgroundColor = Theme.Blue; button.style.color = Color.white; }
+        }
+        public void Show(View view)
+        {
+            if (root == null) return;
+            (root.panel?.focusController?.focusedElement as VisualElement)?.Blur();
+            GUIUtility.keyboardControl = 0;
+            modal.style.display = DisplayStyle.None; modalKind = "";
+            foreach (string id in new[] { "main", "play-screen", "lobby", "character-screen" }) root.Q(id).SetEnabled(true);
+            Current = view; nextStatusRefresh = 0;
+            M6aPerformance.Instance?.SetCoveredWorld(Visible);
+            root.style.display = Visible ? DisplayStyle.Flex : DisplayStyle.None;
+            root.pickingMode = Visible ? PickingMode.Position : PickingMode.Ignore;
+            SetScreen("main", view == View.Main); SetScreen("play-screen", view == View.Play);
+            SetScreen("lobby", view == View.Lobby); SetScreen("character-screen", view == View.Character);
+            controller.FrontendVisible = controller.ExternalUiBlocksInput = Visible;
+            Button focus = view == View.Main ? B("play") : view == View.Character ? B("character-back") : view == View.Lobby ? B("ready-action") : null;
+            int generation = ++navigationGeneration;
+            root.schedule.Execute(() => {
+                if (generation != navigationGeneration || !Visible || !Application.isFocused) return;
+                if (view == View.Play) playerName.Focus(); else focus?.Focus();
+            });
+        }
+        void SetScreen(string name, bool shown) => root.Q(name).style.display = shown ? DisplayStyle.Flex : DisplayStyle.None;
+        async Task Connect(bool create)
+        {
+            if (navigating || rooms.Busy) return;
+            localMessage = M6aRoomPresenter.Validate(playerName.value, roomCode.value, create);
+            if (localMessage.Length != 0) { RefreshPlay(); return; }
+            navigating = true; localMessage = ""; RefreshPlay();
+            int generation = navigationGeneration;
+            try { await rooms.Connect(playerName.value, roomCode.value, create); }
+            finally {
+                navigating = false;
+                if (this != null && generation == navigationGeneration && !rooms.HasRoom) RefreshPlay();
+            }
+        }
+        async Task CancelAndBack()
+        {
+            if (cancelling || (!controller.UiConnectPending && !controller.UiConnectCleanupFailed)) return;
+            cancelling = true; B("back").SetEnabled(false);
+            returnToMainAfterCancel = true;
+            await rooms.Cancel();
+            if (this == null) return;
+            // Cancel acknowledges immediately. The original SDK task remains tracked and owns cleanup;
+            // Connect's finally releases navigating only when that lifecycle is actually safe.
+            cancelling = false; localMessage = ""; RefreshPlay();
+        }
+        void Copy()
+        {
+            if (!rooms.HasRoom || rooms.Busy) return;
+            GUIUtility.systemCopyBuffer = rooms.Code;
+            copiedUntil = Time.unscaledTimeAsDouble + 2;
+        }
+        void OpenModal(string kind)
+        {
+            if (rooms.Busy || navigating) return;
+            modalKind = kind;
+            root.Q("settings-controls").style.display = kind == "settings" ? DisplayStyle.Flex : DisplayStyle.None;
+            string title, message;
+            if (kind == "settings") { title = "SETTINGS"; message = "Presentation settings are local to this device."; }
+            else if (kind == "help") { title = "HOW TO PLAY"; message = "Private online 1v1. Create a room and share its code. Both players Ready to begin.\n\nWASD move / Shift sprint / Ctrl crouch / Space jump / Alt dash\nF pickup / hold/release left/right mouse to throw / R cancel\nQ/E use utility / hold G + Q/E to drop / Esc room controls\n\nPrototype visuals. Phone hotspot Join reliability remains under investigation."; }
+            else if (kind == "leave") { title = "LEAVE ROOM?"; message = "The creator closes this waiting room. A guest can leave without closing it."; }
+            else { title = "QUIT GAME?"; message = "Close Dodge & Dislodge?"; }
+            root.Q<Label>("modal-title").text = title; root.Q<Label>("modal-message").text = message;
+            B("modal-confirm").style.display = kind == "leave" || kind == "quit" ? DisplayStyle.Flex : DisplayStyle.None;
+            B("modal-confirm").text = kind == "leave" ? "LEAVE ROOM" : "QUIT";
+            B("modal-close").text = kind == "leave" || kind == "quit" ? "CANCEL" : "BACK";
+            foreach (string id in new[] { "main", "play-screen", "lobby", "character-screen" }) root.Q(id).SetEnabled(false);
+            modal.style.display = DisplayStyle.Flex;
+            B("modal-close").Focus();
+        }
+        void CloseModal()
+        {
+            if (rooms.Busy || navigating) return;
+            PlayerPrefs.SetFloat("dd.m6a.volume", AudioListener.volume);
+            PlayerPrefs.SetInt("dd.m6a.slideshow", slideshow ? 1 : 0);
+            PlayerPrefs.Save();
+            modal.style.display = DisplayStyle.None; modalKind = "";
+            foreach (string id in new[] { "main", "play-screen", "lobby", "character-screen" }) root.Q(id).SetEnabled(true);
+            if (Current == View.Main) B("play").Focus(); else if (Current == View.Lobby) B("ready-action").Focus();
+        }
+        void ConfirmModal()
+        {
+            if (modalKind == "quit") {
+#if UNITY_EDITOR
+                UnityEditor.EditorApplication.isPlaying = false;
+#else
+                Application.Quit();
+#endif
+            }
+            else if (modalKind == "leave") _ = Leave();
+        }
+        async Task Leave()
+        {
+            if (navigating || rooms.Busy) return;
+            navigating = true;
+            B("modal-confirm").SetEnabled(false); B("modal-close").SetEnabled(false);
+            root.Q<Label>("modal-message").text = "Leaving room; waiting for cleanup...";
+            await rooms.Leave();
+            if (this == null) return;
+            navigating = false; B("modal-confirm").SetEnabled(true); B("modal-close").SetEnabled(true);
+            if (!rooms.HasRoom && !rooms.Busy) { hadRoom = false; roomCode.SetValueWithoutNotify(""); localMessage = ""; Show(View.Play); }
+            else { root.Q<Label>("modal-message").text = rooms.Status; }
+        }
+        void Update()
+        {
+            if (!initialized) return;
+            if (returnToMainAfterCancel && !controller.UiConnectPending && !rooms.Busy && !controller.UiConnectCleanupFailed)
+            {
+                returnToMainAfterCancel = false; navigating = false; localMessage = ""; Show(View.Main);
+            }
+            if (rooms.HasRoom)
+            {
+                hadRoom = true;
+                if (rooms.Waiting && !rooms.Recovering && Current != View.Lobby) Show(View.Lobby);
+                else if (!rooms.Waiting && Current != View.Gameplay) Show(View.Gameplay);
+            }
+            else if (hadRoom && !rooms.Busy && !rooms.Recovering)
+            {
+                hadRoom = false; localMessage = ""; roomCode.SetValueWithoutNotify(""); Show(View.Play);
+            }
+            if (Visible)
+            {
+                controller.FrontendVisible = controller.ExternalUiBlocksInput = true;
+                AnimateBackground();
+                if (Current == View.Play) RefreshPlayControls();
+                if (Current == View.Lobby) RefreshLobbyControls();
+                if (Time.unscaledTimeAsDouble >= nextStatusRefresh)
+                {
+                    nextStatusRefresh = Time.unscaledTimeAsDouble + Theme.StatusRefreshSeconds;
+                    if (Current == View.Play) RefreshPlay();
+                    if (Current == View.Lobby) RefreshLobby();
+                }
+                if (Keyboard.current?.escapeKey.wasPressedThisFrame == true)
+                {
+                    if (modalKind.Length != 0) CloseModal();
+                    else if (Current == View.Play) { if (controller.UiConnectPending || controller.UiConnectCleanupFailed) _ = CancelAndBack(); else if (!rooms.Busy) Show(View.Main); }
+                    else if (Current == View.Character) Show(View.Main);
+                    else if (Current == View.Lobby) OpenModal("leave");
+                }
+            }
+        }
+        void RefreshPlayControls()
+        {
+            bool busy = navigating || rooms.Busy;
+            playerName.SetEnabled(!busy); roomCode.SetEnabled(!busy);
+            createAction.SetEnabled(!busy); joinAction.SetEnabled(!busy);
+            if (controller.UiConnectCancellationPending) backAction.text = "CANCELLING / CLEANING...";
+            else if (controller.UiConnectCleanupFailed) backAction.text = "RETRY CLEANUP";
+            else backAction.text = busy ? "CANCEL CONNECTION" : "BACK";
+            backAction.SetEnabled(!cancelling && (controller.UiConnectCleanupFailed || !busy ||
+                controller.UiConnectPending && !controller.UiConnectCancellationPending));
+        }
+        void RefreshPlay()
+        {
+            RefreshPlayControls();
+            bool busy = navigating || rooms.Busy;
+            string status = localMessage.Length > 0 ? localMessage : rooms.Status;
+            var label = root.Q<Label>("play-status"); label.text = status;
+            label.EnableInClassList("error", !busy && localMessage.Length > 0 || status.StartsWith("Session error"));
+            // Event-only logging; no names, codes, Auth IDs or secrets.
+            if (status != lastStatus) { lastStatus = status; Debug.Log("[M6a UI] connection status changed; busy=" + busy); }
+        }
+        void RefreshLobbyControls()
+        {
+            readyAction.text = M6aJoinDiagnostic.BlocksMatch ? "DIAGNOSTIC / READY LOCKED" : rooms.LocalReady ? "CANCEL READY" : "READY";
+            readyAction.SetEnabled(rooms.CanReady && !navigating);
+            leaveAction.SetEnabled(!rooms.Busy && !navigating);
+            copyAction.SetEnabled(!rooms.Busy);
+        }
+        void RefreshLobby()
+        {
+            root.Q<Label>("lobby-code").text = rooms.Code;
+            Card("left", rooms.Player(0)); Card("right", rooms.Player(1));
+            RefreshLobbyControls();
+            root.Q<Label>("lobby-status").text = M6aJoinDiagnostic.BlocksMatch ? M6aJoinDiagnostic.Label : navigating || rooms.Busy ? "Finishing room operation..." :
+                controller.GameReadyCount < 2 ? "Waiting for player / network synchronization..." : "Both players must be ready.";
+            root.Q<Label>("copy-status").text = Time.unscaledTimeAsDouble < copiedUntil ? "Code copied!" : "";
+        }
+        void Card(string prefix, M6aRoomPresenter.Card value)
+        {
+            root.Q<Label>(prefix + "-name").text = value.Name;
+            root.Q(prefix + "-you").style.visibility = value.You ? Visibility.Visible : Visibility.Hidden;
+            var state = root.Q<Label>(prefix + "-ready"); state.text = value.State; state.EnableInClassList("ready", value.Ready);
+            root.Q(prefix + "-portrait").EnableInClassList("empty", value.Empty);
+        }
+        void AnimateBackground()
+        {
+            var images = Theme.Backgrounds;
+            if (images == null || images.Length == 0) return;
+            double elapsed = Time.unscaledTimeAsDouble - slideAnchor;
+            float hold = Mathf.Max(2, Theme.SlideSeconds), fade = Mathf.Clamp(Theme.FadeSeconds, .1f, hold);
+            if (slideshow && elapsed >= hold + fade) { slideIndex = (slideIndex + 1) % images.Length; slideAnchor = Time.unscaledTimeAsDouble; elapsed = 0; }
+            if (renderedSlide != slideIndex)
+            {
+                renderedSlide = slideIndex;
+                backgroundA.style.backgroundImage = new StyleBackground(images[slideIndex % images.Length]);
+                backgroundB.style.backgroundImage = new StyleBackground(images[(slideIndex + 1) % images.Length]);
+            }
+            float opacity = slideshow && images.Length > 1 ? Mathf.SmoothStep(0, 1, Mathf.Clamp01((float)(elapsed - hold) / fade)) : 0;
+            if (opacity != renderedOpacity)
+            {
+                renderedOpacity = opacity; backgroundB.style.opacity = opacity;
+                backgroundB.style.display = opacity > 0 ? DisplayStyle.Flex : DisplayStyle.None;
+            }
+        }
+        void OnDisable()
+        {
+            navigationGeneration++;
+            M6aPerformance.Instance?.SetCoveredWorld(false);
+            if (controller != null) controller.FrontendVisible = controller.ExternalUiBlocksInput = false;
+            (root?.panel?.focusController?.focusedElement as VisualElement)?.Blur();
+            GUIUtility.keyboardControl = 0;
+        }
+    }
+}

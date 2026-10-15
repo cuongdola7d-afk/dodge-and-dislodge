@@ -1,0 +1,12 @@
+{
+  "Crouch": {
+    "frame": 25,
+    "max_pixel_error": 0.0,
+    "pixel_equal": true
+  },
+  "ThrowReady": {
+    "frame": 49,
+    "max_pixel_error": 0.0,
+    "pixel_equal": true
+  }
+}

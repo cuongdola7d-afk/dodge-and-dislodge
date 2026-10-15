@@ -1,0 +1,40 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 55984b250ab745c4b9d306abd588a1c7, type: 3}
+  m_Name: FrontendTheme
+  m_EditorClassIdentifier: Assembly-CSharp::DodgeDislodge.M6a.M6aTheme
+  Ink: {r: 0.03529412, g: 0.15294118, b: 0.27450982, a: 1}
+  Paper: {r: 1, g: 0.96862745, b: 0.89411765, a: 1}
+  Blue: {r: 0, g: 0.63529414, b: 0.89411765, a: 1}
+  Orange: {r: 1, g: 0.5372549, b: 0.18039216, a: 1}
+  Font: {fileID: 10102, guid: 0000000000000000e000000000000000, type: 0}
+  HoverScale: 1.1
+  Spacing: 24
+  SlideSeconds: 14
+  FadeSeconds: 3
+  TargetFramesPerSecond: 60
+  VSyncWhenExactMultiple: 0
+  LowQualityPipeline: {fileID: 11400000, guid: 5e6cbd92db86f4b18aec3ed561671858, type: 2}
+  SkipCoveredWorld: 1
+  StatusRefreshSeconds: 0.1
+  Backgrounds:
+  - {fileID: 2800000, guid: 099eba59bbc842adbcf7a7e9a28c5ed9, type: 3}
+  - {fileID: 2800000, guid: b47b1b7ae88d445a9d7e4bd7caa22ef4, type: 3}
+  BluePortrait: {fileID: 2800000, guid: 756b307c63874fd5b7773e30ea42ee0e, type: 3}
+  OrangePortrait: {fileID: 2800000, guid: 471a1e755b5a4331a3d01cafa0c08d62, type: 3}
+  SettingsIcon: {fileID: 2800000, guid: 03781f1c8e4b4193ab6b71d0bdc20b8d, type: 3}
+  HelpIcon: {fileID: 2800000, guid: 70c8920d9f264236aa991e08d4964d8b, type: 3}
+  BallIcon: {fileID: 2800000, guid: c21dd5d18f9e4c758ab3ff6f5ed4e3ce, type: 3}
+  CodeIcon: {fileID: 2800000, guid: 1f0ff5f17a6f4d5a9fcd8d4fd39bc166, type: 3}
+  CopyIcon: {fileID: 2800000, guid: 1bd7d5a55fd34834ab9ff5e24bec95fc, type: 3}
+  Connector: {fileID: 2800000, guid: 2e2f895f80a5491cb5653e3f2c19f691, type: 3}
+  TriangleIcon: {fileID: 2800000, guid: caea5d7f34154eb3854aaddd63857f35, type: 3}

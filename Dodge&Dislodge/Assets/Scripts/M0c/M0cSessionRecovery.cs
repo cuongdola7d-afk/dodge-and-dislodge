@@ -18,31 +18,64 @@ namespace DodgeDislodge.M0c
         private Func<bool> _current;
         private readonly NetworkManager _manager;
         private bool _retired, _ignoreRetiredStart;
-        public M0cScopedNetworkHandler(INetworkHandler inner, NetworkManager manager, Func<bool> current)
-        { Inner = inner; _manager = manager; _current = current; }
+        private static readonly System.Collections.Generic.Dictionary<NetworkManager,M0cScopedNetworkHandler> TransportOwner=new System.Collections.Generic.Dictionary<NetworkManager,M0cScopedNetworkHandler>();
+        private readonly bool _configureRecoveryTransport;
+        // Explicit fresh-connection experiment; recovery always keeps its original policy.
+        public static int FreshConnectAttempts(string value) => value == "2" ? 2 : 4;
+        private readonly int _freshAttempts = DodgeDislodge.M6a.M6aJoinDiagnostic.Enabled ? 4 : FreshConnectAttempts(M0aLocalSettings.Argument(Environment.GetCommandLineArgs(), "-dd-fresh-connect-attempts", "4"));
+        private readonly System.Collections.Generic.Dictionary<UnityTransport,(int disconnect,int connect,int attempts)> _transportSettings = new System.Collections.Generic.Dictionary<UnityTransport,(int,int,int)>();
+        public M0cScopedNetworkHandler(INetworkHandler inner, NetworkManager manager, Func<bool> current, bool configureRecoveryTransport=true)
+        { Inner = inner; _manager = manager; _current = current; _configureRecoveryTransport=configureRecoveryTransport; }
         public void Rebind(Func<bool> current)
         {
             if (_retired) throw new InvalidOperationException("Cannot rebind a retired network handler.");
             _current = current;
         }
-        public void Retire(bool ignoreStart = false) { _retired = true; _ignoreRetiredStart = ignoreStart; }
+        public void Retire(bool ignoreStart = false) { RestoreTransport(); _retired = true; _ignoreRetiredStart = ignoreStart; }
+        private void RestoreTransport()
+        {
+            if(_manager!=null&&TransportOwner.TryGetValue(_manager,out var owner)&&!ReferenceEquals(owner,this)){_transportSettings.Clear();return;}
+            if(_manager!=null&&(_manager.IsListening||_manager.ShutdownInProgress))return;
+            foreach(var pair in _transportSettings)if(pair.Key!=null){pair.Key.DisconnectTimeoutMS=pair.Value.disconnect;pair.Key.ConnectTimeoutMS=pair.Value.connect;pair.Key.MaxConnectAttempts=pair.Value.attempts;}
+            _transportSettings.Clear();
+            if(_manager!=null)TransportOwner.Remove(_manager);
+        }
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        public static Action<NetworkConfiguration> TestBeforeSdkConfigure;
+#endif
         public async Task StartAsync(NetworkConfiguration configuration)
         {
             if (_retired || !_current())
             { if (_ignoreRetiredStart) return; throw new OperationCanceledException("Retired M0c network attempt."); }
+            if(_manager!=null)TransportOwner[_manager]=this;
+            _manager?.GetComponent<M0aNetworkTrace>()?.Configuration(configuration);
             ConfigureTransport();
-            var starting = Inner.StartAsync(configuration); // Installed SDK configures DA transport/payload.
-            ConfigureTransport(); // DA transport is created synchronously before the SDK awaits connection.
-            await starting;
+            _manager?.GetComponent<M0aNetworkTrace>()?.Step("connect-policy/" + (_configureRecoveryTransport ? "recovery" : "fresh")
+                + "/connectMS=1000/attempts=" + (_configureRecoveryTransport ? 2 : _freshAttempts)
+                + "/requestedDisconnectMS=" + (_configureRecoveryTransport ? 4000 : DodgeDislodge.M6a.M6aJoinDiagnostic.DisconnectMs)
+                + "/lobbyOnly=" + DodgeDislodge.M6a.M6aJoinDiagnostic.Enabled);
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            TestBeforeSdkConfigure?.Invoke(configuration);
+#endif
+            try
+            {
+                var starting = Inner.StartAsync(configuration); // Installed SDK configures DA transport/payload.
+                _manager?.GetComponent<M0aNetworkTrace>()?.ObserveTransport();
+                _manager?.GetComponent<M0aNetworkTrace>()?.Step("handler-start-invoked/current="+IsCurrent);
+                ConfigureTransport(); // DA transport is created synchronously before the SDK awaits connection.
+                await starting;
+            }
+            catch { _manager?.GetComponent<M0aNetworkTrace>()?.Step("handler-start-fault/current="+IsCurrent); RestoreTransport(); throw; }
+            _manager?.GetComponent<M0aNetworkTrace>()?.Step("handler-start-completed/current="+IsCurrent);
             if (!IsCurrent) throw new OperationCanceledException("Network start completed after recovery was cancelled.");
         }
         private void ConfigureTransport()
         {
             if (_manager == null) return;
             foreach (var transport in _manager.GetComponents<UnityTransport>())
-            { transport.DisconnectTimeoutMS = 4000; transport.ConnectTimeoutMS = 1000; transport.MaxConnectAttempts = 2; }
+            { if(!_transportSettings.ContainsKey(transport))_transportSettings[transport]=(transport.DisconnectTimeoutMS,transport.ConnectTimeoutMS,transport.MaxConnectAttempts); transport.DisconnectTimeoutMS = _configureRecoveryTransport ? 4000 : DodgeDislodge.M6a.M6aJoinDiagnostic.DisconnectMs; transport.ConnectTimeoutMS = 1000; transport.MaxConnectAttempts = _configureRecoveryTransport ? 2 : _freshAttempts; }
         }
-        public Task StopAsync() => _retired || !_current() ? Task.CompletedTask : Inner.StopAsync();
+        public async Task StopAsync() { _manager?.GetComponent<M0aNetworkTrace>()?.Step("SDK-handler-stop-request/current="+IsCurrent); if(_retired || !_current())return;try{await Inner.StopAsync();}finally{RestoreTransport();} }
     }
 
     [RequireComponent(typeof(M0aSessionController))]
@@ -61,6 +94,9 @@ namespace DodgeDislodge.M0c
         private bool _retrying, _intentional, _admissionBusy;
         private Task _recoveryTask;
         private ISession _detached;
+        private Task _terminalCleanup=Task.CompletedTask;
+        public bool IsRetiring=>!_terminalCleanup.IsCompleted;
+        public async Task WaitForRetirementAsync(){await _terminalCleanup;}
         private double _frozenRound, _frozenMatch;
         private string _message = "";
         public M0bMatchSnapshot CachedMatch { get { var held=_savedMatch;if(!LocalStopped)return held;held.RoundSeconds=_frozenRound;held.MatchSeconds=_frozenMatch;return DodgeDislodge.M3.M3Rules.TerminalView(held); } }
@@ -147,7 +183,7 @@ namespace DodgeDislodge.M0c
                 _retrying = false; _recoveryTask = null; ConnectingSession = null;
                 _heldMatch = default; _heldEpoch=0; _checkpointLoggedEpoch=ulong.MaxValue; _message = ""; _deadline = _holdUntil = _frozenMatch = _frozenRound = 0;
                 _snapshotObservedEpoch = _ackObservedEpoch = ulong.MaxValue;
-                RoomId = session.Id;
+                RoomId = session.Id; _pendingMutation = Task.CompletedTask;
                 _anchor = _controller.Netcode.ServerTime.Time; _anchorRealtime = Time.realtimeSinceStartupAsDouble;
                 _savedMatch = default; _savedRecovery = default; _detached = null; LocalCancelled = false; _intentional = false;
             }
@@ -292,6 +328,7 @@ namespace DodgeDislodge.M0c
             _holdUntil = Time.realtimeSinceStartupAsDouble + testHoldSeconds;
             _message = "Restoring old session automatically...";
             int generation = _generation;
+            _controller.GetComponent<M0aNetworkTrace>()?.Begin("recovery");
             Trace("begin", _controller.Session);
             _recoveryTask = RecoverAsync(generation);
         }
@@ -312,18 +349,41 @@ namespace DodgeDislodge.M0c
             Cancel(); // Invalidate ALL requests before shutdown, including a pending membership/hash HTTP call.
             _message = message; _controller.RecoveryCancelled(message);
             var manager = _controller.Netcode;
-            if (manager.IsListening && !manager.ShutdownInProgress) manager.Shutdown();
-            _ = ReleaseCancelledMembershipAsync(_detached);
+            if (manager.IsListening && !manager.ShutdownInProgress) { manager.GetComponent<M0aNetworkTrace>()?.Step("game-shutdown-intent/recovery-terminal"); manager.Shutdown(); }
+            _terminalCleanup = ReleaseCancelledMembershipAsync(_detached, _scope, _pendingMutation, RoomId, _controller.PlayerId);
         }
-        private static async Task ReleaseCancelledMembershipAsync(ISession session)
+        private async Task ReleaseCancelledMembershipAsync(ISession session, M0cScopedNetworkHandler scope,
+            Task pending, string room, string authenticationId)
         {
+            // MPS public APIs do not expose HTTP cancellation. Retire first, then drain mutation
+            // before service departure/new-room admission, so late Join cannot recreate old membership.
+            ISession late = null;
+            try { await pending; if (pending is Task<ISession> result) late = result.Result; }
+            catch (Exception e) { _controller.GetComponent<M0aNetworkTrace>()?.Step("retired-mutation-drained/" + e.GetType().Name); }
             try
             {
-                // An active-match timeout/cancel must not delete the creator's room under the survivor.
+                if (late != null && !ReferenceEquals(late, session) && late.IsMember) await late.LeaveAsync();
                 if (session?.IsMember == true) await session.LeaveAsync();
-                else await M0cSdkNetworkBridge.CleanupRetiredHandleAsync(session);
             }
-            catch (Exception e) { Debug.LogWarning("[M0c] Terminal recovery cleanup: " + e.Message); }
+            catch (Exception e) { Debug.LogWarning("[M0c] Session Leave failed; checking exact old membership: " + e.GetType().Name); }
+            try
+            {
+                // Run this even if Leave failed or only reset local membership. Exact old ID only.
+                await M0cSdkNetworkBridge.RemoveOwnMembershipAsync(room, authenticationId);
+                _controller.GetComponent<M0aNetworkTrace>()?.Step("terminal-membership-remove-service-ACK/room=" + room);
+            }
+            catch (Exception e) { Debug.LogWarning("[M0c] Terminal membership UNCONFIRMED room=" + room + ": " + e.GetType().Name); }
+            finally
+            {
+                try {
+                    await M0cSdkNetworkBridge.CleanupRetiredHandleAsync(late);
+                    await M0cSdkNetworkBridge.CleanupRetiredHandleAsync(session);
+                } catch(Exception e) { Debug.LogWarning("[M0c] Local handle cleanup: " + e.GetType().Name); }
+                // Always stop the driver, including an unsubscribe failure.
+                await M0aNetworkShutdown.StopAsync(_controller.Netcode,null);
+                scope?.Retire(true);
+                _controller.GetComponent<M0aNetworkTrace>()?.Step("terminal-local-cleanup-completed",session);
+            }
         }
         private void CheckAttempt(int generation)
         {
@@ -343,6 +403,7 @@ namespace DodgeDislodge.M0c
             CheckAttempt(generation);
             Trace(step + " completed", session);
         }
+        private Task _pendingMutation = Task.CompletedTask;
         private static async Task ObserveAbandonedTaskAsync(Task task)
         {
             try { await task; }
@@ -375,10 +436,15 @@ namespace DodgeDislodge.M0c
                     Task pending = null;
                     try
                     {
-                        var joinedTask = MultiplayerService.Instance.GetJoinedSessionIdsAsync();
-                        pending = joinedTask;
-                        await AwaitStep(joinedTask, "membership API", old?.Session, generation);
-                        bool member = (await joinedTask).Contains(RoomId);
+                        bool member = M0cSdkNetworkBridge.CanRetainMembership(old?.Session, RoomId, _controller.PlayerId);
+                        if (member) Trace("membership retained / same room and Authentication ID / no redundant HTTP", old.Session);
+                        else
+                        {
+                            var joinedTask = MultiplayerService.Instance.GetJoinedSessionIdsAsync();
+                            pending = joinedTask;
+                            await AwaitStep(joinedTask, "membership API (retained handle invalid)", old?.Session, generation);
+                            member = (await joinedTask).Contains(RoomId);
+                        }
                         Debug.Log($"[M0c] Membership room={RoomId}, auth={_controller.PlayerId}, member={member}");
                         // Gate BEFORE any SDK reconnect/join; those APIs can start NGO automatically.
                         // Never await a delay with SDK's Allocator.Temp DA payload in NetworkConfiguration.
@@ -388,7 +454,7 @@ namespace DodgeDislodge.M0c
                         await AwaitStep(pending, "Relay quiet time", old?.Session, generation);
                         var request = RequestRestoreAsync(member, RoomId, "dd-m0c-recovery-" + Guid.NewGuid().ToString("N"),
                             attemptScope, old?.Session);
-                        pending = request;
+                        pending = _pendingMutation = request;
                         await AwaitStep(request, "session handle API", old?.Session, generation);
                         restored = await request;
                         ConnectingSession = restored;
@@ -398,7 +464,7 @@ namespace DodgeDislodge.M0c
                             if (restored.Network.State != NetworkState.Stopped)
                                 throw new InvalidOperationException("SDK network is not stopped before explicit DA reconnect.");
                             restored.Network.NetworkHandler = attemptScope;
-                            pending = M0cSdkNetworkBridge.JoinExistingDaNetworkAsync(restored);
+                            pending = _pendingMutation = M0cSdkNetworkBridge.JoinExistingDaNetworkAsync(restored);
                             await AwaitStep(pending, "fresh Relay binding / DA join", restored, generation);
                         }
                         Trace("NGO connected / waiting for snapshot", restored);
@@ -447,6 +513,12 @@ namespace DodgeDislodge.M0c
                     }
                     catch (SessionException e) when (e.Error == SessionError.SessionNotFound || e.Error == SessionError.SessionDeleted)
                     { StopRecovery("Old session no longer exists; match cancelled locally (no winner fabricated)."); return; }
+                    catch (SessionException e) when (e.Error == SessionError.Forbidden)
+                    {
+                        CheckAttempt(generation);
+                        await AwaitStep(M0cSdkNetworkBridge.CleanupRetiredHandleAsync(old?.Session), "membership rejected / retire retained handle", old?.Session, generation);
+                        _message = "Membership rejected by service; refreshing membership within original deadline.";
+                    }
                     catch (Exception e)
                     {
                         CheckAttempt(generation);
@@ -484,6 +556,7 @@ namespace DodgeDislodge.M0c
         private void Trace(string step, ISession session)
         {
             var n = _controller.Netcode;
+            _controller.GetComponent<M0aNetworkTrace>()?.Step("recovery/"+step,session);
             Debug.Log($"[M0c] Recovery {step}: room={RoomId}, {M0cSdkNetworkBridge.DescribeSession(session)}, auth={_controller.PlayerId}, "
                 + $"NGO listening={n.IsListening}, connected={n.IsConnectedClient}, shutdown={n.ShutdownInProgress}, client={n.LocalClientId}, "
                 + $"objects={n.SpawnManager?.SpawnedObjects.Count ?? 0}, heldRevision={_heldMatch.Revision}, heldEpoch={_heldEpoch}, utc={DateTime.UtcNow:O}, now={Now:F3}, deadline={_deadline:F3}, remaining={Math.Max(0, _deadline - Now):F2}s, generation={_generation}");

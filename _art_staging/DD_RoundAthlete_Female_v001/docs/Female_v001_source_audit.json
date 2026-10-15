@@ -1,0 +1,44 @@
+{
+  "source_path": "F:\\Dodge&Dislodge\\DodgeDislodge_Art\\Blender\\DD_RoundAthlete_v003.blend",
+  "source_scene": "DD_RoundAthlete_v003",
+  "bounds_min_m": [
+    -0.7206149697303772,
+    -0.6132937073707581,
+    0.0
+  ],
+  "bounds_max_m": [
+    0.7206149697303772,
+    0.504853367805481,
+    2.0
+  ],
+  "height_m": 2.0,
+  "geometry_sha256": {
+    "DD_Body_HeadTorso": "251a3a834cb86161c2c155a5f08bc87db556a390ac40737c33cc16e4de7c98b2",
+    "DD_Face_PeachPanel": "a5e33b9bdb9edc2bed3d87cd8a12a78bbf7ff72ff761e802922dec2779f959d1",
+    "DD_Face_Eye_L": "16ca21510db2fdcacb074dfed557768a62153a6efe4e100567349c617b540f55",
+    "DD_Face_Ear_L": "3855a5f1803bd9920ffa8076a1f8bc26cb71323a35a4cd4bff35f87f8dcaed3c",
+    "DD_Face_EarInset_L": "f142627eb93d5af89ed3de787996caae15bee15b27e8a25cc268db9e94bdc309",
+    "DD_Face_Eye_R": "19daaef3364f5bed54f81d54f1640199b6c60dc005957c4cab7c26009eb12724",
+    "DD_Face_Ear_R": "04abd9243469087b4214a60525c930af6ea3369ed0ea3cc7c2a4c2fba5134470",
+    "DD_Face_EarInset_R": "66a934d14c8ec3b18df039a68fb1cc747feb21a20ed4459744bf66b7ebf1e259",
+    "DD_Face_Nose": "93c19514fe6fb51e3c3ff5f7c9ca487046e7e3fc864de7bb6a46f536c866fe46",
+    "DD_Arm_L": "b20ed2bd3c2cf60e988707d9a2fa45c0399b0b7af259b5f4875f711b11995184",
+    "DD_Hand_L": "a566c38ca659c5b8b31f313d0df311fc5390f2b666485a92f725707a0c43e8d2",
+    "DD_Hand_Thumb_L": "1f82cfff6cc56016250ee13676f03027aaefab9da6fabe2b0b96383d980f2835",
+    "DD_Leg_L": "dae454cdf21e5b05f73e7b017be4164b700971845f16361a431cfecdd8f09e27",
+    "DD_Foot_L": "1e94b7631fc481a3b4ce433d3da5b0d4c91ff013fa663295809960126fff3cba",
+    "DD_Arm_R": "b4021fd11e378bb7b29268a5b565fa67b2d4ae003eb68075b4546bfff2ff3d59",
+    "DD_Hand_R": "29234a6d968d26001d6ba32093790c71ea14154bc59d0d6d4ad9167395314a5f",
+    "DD_Hand_Thumb_R": "bab45acd83ffc74ddfba3ba759f34e44fa2e40f11e80c4f87c7622649d18d82c",
+    "DD_Leg_R": "da45833e085551e442b69acb8e48de160c1b012d7a30c9716444e987e80789c8",
+    "DD_Foot_R": "a6d6d975c69344adc35bfdb960afe88e3c28c729850539372225e01f8c005091",
+    "DD_Shorts_Shell": "8d84409699faa8c17587fc7d241772f502bbdfb13baafa231417a47ba3aa0a4c",
+    "DD_Shorts_Waistband": "2f7e6545dfa106ceaef554f9dc9f06f4f056389d0b5d76e781c6ffd539bf6289",
+    "DD_Shorts_Hem_R": "9ffb1cb58ce45ca3f76a0d04965e3c3404bfa08587b75d1734786960d0c29880",
+    "DD_Shorts_Hem_L": "a821e08035a0b0594f7e102049cfdffa4c05b8438ba61b8039615634b4bc06e6",
+    "DD_Headband_Coral": "39fa2b3e3ade5d0a663d06b24437bdb340ab9900ec1a1010419072b209433ca1",
+    "DD_Hair_Tuft_01": "3b4dd0f608ae5d9146f2931704d6c85df7545af1c68d33c159ebd66d23e88b08",
+    "DD_Hair_Tuft_02": "96b658d47d83900d21a296994c3f889fd707c0afdb8d7f40d9b768cc99f8d1af",
+    "DD_Hair_Tuft_03": "8b502ad1031dcdb8d483c83988b9dfb86b5dc73317c8622853cf77c342dac8b8"
+  }
+}

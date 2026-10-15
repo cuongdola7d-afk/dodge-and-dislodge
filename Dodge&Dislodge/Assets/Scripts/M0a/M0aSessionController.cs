@@ -34,17 +34,84 @@ namespace DodgeDislodge.M0a
             }
             private set => _initialSide = value;
         }
-        private bool Busy => _busy || _rooms?.IsCleaning == true;
+        private bool Busy => _busy || _connectCleanupFailed || _rooms?.IsCleaning == true || Recovery?.IsRetiring == true;
         public bool CanControl => !Busy && Session != null && Session.State == SessionState.Connected
                                   && Netcode != null && Netcode.IsConnectedClient && Recovery?.AllowsGameplay == true;
         // Only the room menu and its visible text entry fields own keyboard input.
         // A global IMGUI control ID is not a gameplay-input focus flag.
-        public bool InputBlocked => BlocksGameplayInput(_menuOpen, Session == null, GUIUtility.keyboardControl);
+        public bool InputBlocked => ExternalUiBlocksInput || BlocksGameplayInput(_menuOpen, Session == null, GUIUtility.keyboardControl);
         public static bool BlocksGameplayInput(bool menuOpen, bool textFieldsVisible, int keyboardControl)
             => menuOpen || (textFieldsVisible && keyboardControl != 0);
 
+        // Presentation boundary: UI owns visibility/text focus; room lifetime still owns all network cleanup.
+        public bool ExternalUiBlocksInput { get; set; }
+        public bool FrontendVisible { get; set; }
+        public bool UiBusy => Busy;
+        public string UiStatus => _status;
+        public string UiPlayerName => _name;
+        public bool UiConnectPending => _uiConnectTask != null && !_uiConnectTask.IsCompleted;
+        public bool UiConnectCancellationPending => _cancelConnect && UiConnectPending;
+        public bool UiConnectCleanupFailed => _connectCleanupFailed;
+        private Task _uiConnectTask;
+        private bool _cancelConnect;
+        private bool _connectCleanupFailed;
+        private ISession _connectCleanupSession;
+        private bool _connectCleanupCreate;
+        private string _connectCleanupLobbyId = "";
+        private string _connectCleanupCode = "";
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        // Opt-in regression seam. Production input never sets this delegate.
+        public static Func<Task> TestBeforeCancelledConnectCleanup;
+#endif
+        public Task RequestUiConnectAsync(string displayName, string roomCode, bool create)
+        {
+            if (Busy || UiConnectPending) return Task.CompletedTask;
+            _name = displayName; _code = roomCode ?? ""; _cancelConnect = false; _connectCleanupFailed = false;
+            return _uiConnectTask = RunAsync(() => ConnectAsync(create));
+        }
+        public Task CancelUiConnectAsync()
+        {
+            if (_connectCleanupFailed) return RetryCancelledConnectCleanupAsync();
+            if (!UiConnectPending || _cancelConnect) return Task.CompletedTask;
+            DodgeDislodge.M6a.M6aConnectionMetrics.Mark("cancel-requested/stop-DA-polling-at-request-boundary");
+            _cancelConnect = true;
+            ++_connectionGeneration;
+            _connectionScope?.Retire(true);
+            _status = "Cancel received. Finishing any current SDK request, stopping polling and removing this room. Create/Join stay locked.";
+            // MPS 2.3.3 Create/Join exposes no CancellationToken. Return to the UI immediately;
+            // ConnectAsync remains the single tracked drain and owns late-handle/backend/local cleanup.
+            return Task.CompletedTask;
+        }
+
+        private async Task RetryCancelledConnectCleanupAsync()
+        {
+            if (_busy || UiConnectPending || !_connectCleanupFailed || _destroyed) return;
+            _busy = true;
+            _status = "Retrying cancelled connection cleanup...";
+            DodgeDislodge.M6a.M6aConnectionMetrics.Mark("cancel-cleanup-manual-retry-begin");
+            try
+            {
+                await CleanupCancelledConnectResourceAsync(_connectCleanupSession, _connectCleanupCreate,
+                    _connectCleanupLobbyId, _connectCleanupCode);
+                await M0aNetworkShutdown.StopAsync(Netcode, _connectionScope?.Inner);
+                _connectionScope?.Retire(true);
+                _connectCleanupSession = null; _connectCleanupLobbyId = ""; _connectCleanupCode = "";
+                _connectCleanupFailed = false; _cancelConnect = false;
+                _status = "Connection cancelled; cleanup completed. You can create or join again.";
+                DodgeDislodge.M6a.M6aConnectionMetrics.Mark("cancel-cleanup-manual-retry-completed");
+            }
+            catch (Exception cleanup)
+            {
+                _status = "Cleanup still failed; Create/Join remain locked. Retry cleanup or restart after the SDK request ends.";
+                Debug.LogWarning("[DD NET] Cancel cleanup retry failed: " + cleanup.GetType().Name);
+                DodgeDislodge.M6a.M6aConnectionMetrics.Mark("cancel-cleanup-manual-retry-failed/" + cleanup.GetType().Name);
+            }
+            finally { _busy = false; }
+        }
+        public Task RequestUiLeaveAsync() => RunAsync(LeaveRoomAsync);
+
         private string _prototypeSceneName = "";
-        public string PrototypeLabel => _prototypeSceneName.StartsWith("M4b") ? "M4b / Utilities" : _prototypeSceneName.StartsWith("M4a") ? "M4a / Match loop" : _prototypeSceneName.StartsWith("M3") ? "M3 / Ragdoll / visual r2"
+        public string PrototypeLabel => _prototypeSceneName.StartsWith("M6a") ? "M6a / M4c gameplay" : _prototypeSceneName.StartsWith("M4c") ? "M4c / Arena shrink" : _prototypeSceneName.StartsWith("M4b") ? "M4b / Utilities" : _prototypeSceneName.StartsWith("M4a") ? "M4a / Match loop" : _prototypeSceneName.StartsWith("M3") ? "M3 / Ragdoll / visual r2"
             : _prototypeSceneName.StartsWith("M2") ? "M2 / Ball loop"
             : _prototypeSceneName.StartsWith("M1") ? "M1 / Movement"
             : _prototypeSceneName.StartsWith("M0d") ? "M0d / Ball spike" : "M0a-M0c / Distributed Authority";
@@ -119,6 +186,12 @@ namespace DodgeDislodge.M0a
         private bool _quitting;
         private bool _allowQuit;
         private bool _confirmLeave, _wasCreator;
+        private M0aNetworkTrace _trace;
+        private int _connectionGeneration;
+        private bool _transportFailed;
+        private bool _connecting;
+        public bool LastFailedJoinMembershipReconciled { get; private set; }
+        private DodgeDislodge.M0c.M0cScopedNetworkHandler _connectionScope;
 
         private void Awake()
         {
@@ -126,6 +199,13 @@ namespace DodgeDislodge.M0a
             Instance = this;
             _prototypeSceneName = gameObject.scene.name;
             Netcode = GetComponent<NetworkManager>();
+            _trace=gameObject.AddComponent<M0aNetworkTrace>();
+#if UNITY_EDITOR
+            M0aEditorTransportSafety.Acquire();
+#endif
+            Netcode.OnTransportFailure+=OnTransportFailure;
+            Netcode.OnClientConnectedCallback+=TraceConnected;
+            Netcode.OnClientDisconnectCallback+=TraceDisconnected;
             gameObject.AddComponent<DodgeDislodge.M3.M3NetworkScenes>();
             Recovery = GetComponent<DodgeDislodge.M0c.M0cSessionRecovery>() ?? gameObject.AddComponent<DodgeDislodge.M0c.M0cSessionRecovery>();
             var args = Environment.GetCommandLineArgs();
@@ -146,6 +226,19 @@ namespace DodgeDislodge.M0a
             }, ResetRoomUi, exception => Debug.LogWarning($"[M0a] Room cleanup: {exception.Message}"), () => Recovery?.OnRemoved() == true);
         }
 
+        private void TraceConnected(ulong client)=>_trace.ClientConnected(client,Session);
+        private void TraceDisconnected(ulong client)=>_trace.ClientDisconnected(client,Session);
+        private void OnTransportFailure()
+        {
+            _trace.Step("TRANSPORT-FAILURE",Session);
+            if(_connecting){_transportFailed=true;return;} // SDK resolves its failed Start and cleans its private handle.
+            if(Recovery.ActiveMatch&&!Recovery.LocalCancelled){Recovery.BeginRecovery();return;}
+            if(Session!=null&&!_busy&&!_rooms.IsCleaning)_=RunAsync(async()=>{
+                _status="Transport failed. Cleaning room...";
+                await _rooms.ExitMatchAsync(); // Failure is not an intentional creator-close request.
+                _status="Network connection failed; room cleaned. Create/join again. See DD NET trace.";
+            });
+        }
         private void Update()
         {
             if (previewCapsules != null) previewCapsules.SetActive(!Netcode.IsListening && Session == null && !Recovery.IsRecovering && !Recovery.ActiveMatch);
@@ -156,7 +249,7 @@ namespace DodgeDislodge.M0a
                 if (state != _readinessLog) { _readinessLog = state; Debug.Log("[M0a readiness] " + state); }
             }
             var keyboard = UnityEngine.InputSystem.Keyboard.current;
-            if (keyboard != null && keyboard.escapeKey.wasPressedThisFrame && !(DodgeDislodge.M4b.M4bPrototype.Instance?.ConsumeEscape()??false))
+            if (!FrontendVisible && keyboard != null && keyboard.escapeKey.wasPressedThisFrame && !(DodgeDislodge.M4b.M4bPrototype.Instance?.ConsumeEscape()??false))
             {
                 _menuOpen = !_menuOpen;
                 if(!_menuOpen)_confirmLeave=false;
@@ -172,8 +265,11 @@ namespace DodgeDislodge.M0a
             if (UnityServices.State != ServicesInitializationState.Initialized)
             {
                 var options = new InitializationOptions().SetProfile(_profile).SetEnvironmentName(environmentName);
+                DodgeDislodge.M6a.M6aConnectionMetrics.Mark("services-init-begin");
                 await UnityServices.InitializeAsync(options);
+                DodgeDislodge.M6a.M6aConnectionMetrics.Mark("services-init-completed");
             }
+            else DodgeDislodge.M6a.M6aConnectionMetrics.Mark("services-init-cached");
             if (_destroyed) return;
             var auth = AuthenticationService.Instance;
             if (auth.Profile != _profile)
@@ -181,7 +277,8 @@ namespace DodgeDislodge.M0a
                 if (auth.IsSignedIn) auth.SignOut();
                 auth.SwitchProfile(_profile);
             }
-            if (!auth.IsSignedIn) await auth.SignInAnonymouslyAsync();
+            if (!auth.IsSignedIn) { DodgeDislodge.M6a.M6aConnectionMetrics.Mark("anonymous-auth-begin"); await auth.SignInAnonymouslyAsync(); DodgeDislodge.M6a.M6aConnectionMetrics.Mark("anonymous-auth-completed"); }
+            else DodgeDislodge.M6a.M6aConnectionMetrics.Mark("anonymous-auth-cached");
             if (_destroyed) return;
             PlayerId = auth.PlayerId;
             Debug.Log($"[M0a] Authenticated profile={auth.Profile}, playerId={PlayerId}, environment={environmentName}");
@@ -190,20 +287,28 @@ namespace DodgeDislodge.M0a
         private Dictionary<string, PlayerProperty> PlayerProperties() => new Dictionary<string, PlayerProperty>
         {
             // A room label, independent from the stable Authentication player ID. Duplicate names are allowed.
-            { M0aLocalSettings.DisplayNameKey, new PlayerProperty(DisplayName, VisibilityPropertyOptions.Member) }
+            { M0aLocalSettings.DisplayNameKey, new PlayerProperty(DisplayName, VisibilityPropertyOptions.Member) },
+            { DodgeDislodge.M6a.M6aJoinDiagnostic.MemberKey, new PlayerProperty(DodgeDislodge.M6a.M6aJoinDiagnostic.Enabled ? "1" : "0", VisibilityPropertyOptions.Member) }
         };
 
         private async Task ConnectAsync(bool create)
         {
+            _ = DodgeDislodge.M6a.M6aJoinDiagnostic.DisconnectMs; // Validate before starting any SDK operation.
+            DodgeDislodge.M6a.M6aConnectionMetrics.Begin(create ? "create" : "join");
+            DodgeDislodge.M6a.M6aConnectionMetrics.Mark("cleanup-state-check-begin");
+            await Recovery.WaitForRetirementAsync();
+            if (_cancelConnect) throw new OperationCanceledException("Connection cancelled.");
             if (Recovery.LocalCancelled) Recovery.ClearRoom();
             DisplayName = M0aLocalSettings.CleanDisplayName(_name);
             if (string.IsNullOrWhiteSpace(DisplayName)) throw new InvalidOperationException("Enter a display name (max 24 characters).");
             if (!create && string.IsNullOrWhiteSpace(_code)) throw new InvalidOperationException("Enter a room code.");
             if (_rooms.HasRoom || Recovery.IsRecovering || Netcode.IsListening || Netcode.ShutdownInProgress)
                 throw new InvalidOperationException("Leave the current room and wait for networking to stop first.");
+            DodgeDislodge.M6a.M6aConnectionMetrics.Mark("cleanup-state-check-completed-no-pending-network");
             _status = "Signing in anonymously...";
             await AuthenticateAsync();
             if (_destroyed) return;
+            if (_cancelConnect) throw new OperationCanceledException("Connection cancelled.");
             PlayerPrefs.SetString("dd.m0a.name." + _profile, DisplayName);
             PlayerPrefs.Save();
             LocalSide = create ? 0 : 1;
@@ -212,21 +317,37 @@ namespace DodgeDislodge.M0a
             // MPS starts NGO and configures its transport. Do not call StartHost/StartClient here.
             // Type is a local SDK registry key, not the shared room ID. Isolate stale SDK callbacks/404 handles.
             var attemptType = M0aLocalSettings.SessionType + "-" + Guid.NewGuid().ToString("N");
-            ISession connected;
+            int connectionGeneration=++_connectionGeneration;
+            _transportFailed=false;
+            _trace.Begin(create?"create":"join-new-room");
+            var scope=new DodgeDislodge.M0c.M0cScopedNetworkHandler(
+                DodgeDislodge.M0c.M0cSdkNetworkBridge.CreateNetworkHandler(),Netcode,
+                ()=>!_destroyed&&!_cancelConnect&&_connectionGeneration==connectionGeneration&&!_transportFailed,false);
+            _connectionScope=scope;_connecting=true;LastFailedJoinMembershipReconciled=false;
+            string requestedCode=_code.Trim().ToUpperInvariant();
+            DodgeDislodge.M6a.M6aConnectionMetrics.Mark("session-API-begin");
+            ISession connected=null;
+            DodgeDislodge.M6a.M6aSdkTiming sdkTiming = null;
+            try {
+            sdkTiming = create ? DodgeDislodge.M6a.M6aSdkTiming.ObserveCreate(() => _cancelConnect || _destroyed || connectionGeneration != _connectionGeneration) : null;
             if (create)
             {
                 var options = new SessionOptions
                 {
                     Name = "Dodge & Dislodge M0a", Type = attemptType,
                     MaxPlayers = 2, IsPrivate = true, PlayerProperties = PlayerProperties()
-                }.WithDistributedAuthorityNetwork(region);
+                }.WithDistributedAuthorityNetwork(region).WithNetworkHandler(scope);
                 connected = await MultiplayerService.Instance.CreateSessionAsync(options);
             }
             else
             {
-                connected = await MultiplayerService.Instance.JoinSessionByCodeAsync(_code.Trim().ToUpperInvariant(),
-                    new JoinSessionOptions { Type = attemptType, PlayerProperties = PlayerProperties() });
+                connected = await MultiplayerService.Instance.JoinSessionByCodeAsync(requestedCode,
+                    new JoinSessionOptions { Type = attemptType, PlayerProperties = PlayerProperties() }.WithNetworkHandler(scope));
             }
+            _trace.Step("session-API-completed",connected);
+            if (_cancelConnect || connectionGeneration != _connectionGeneration) throw new OperationCanceledException("Connection cancelled.");
+            if(_transportFailed||!Netcode.IsConnectedClient||Netcode.ShutdownInProgress)
+                throw new InvalidOperationException("Session API returned without a live NGO handshake. Join not accepted.");
             if (_destroyed)
             {
                 await CleanupOnDestroyAsync(connected, create, Netcode);
@@ -240,6 +361,8 @@ namespace DodgeDislodge.M0a
             double admissionUntil = Time.realtimeSinceStartupAsDouble + 2;
             while (matchState?.Ready != true && Time.realtimeSinceStartupAsDouble < admissionUntil)
             { await Task.Yield(); matchState = DodgeDislodge.M0b.M0bMatchState.FindFor(Netcode); }
+            if (DodgeDislodge.M6a.M6aJoinDiagnostic.Enabled && (matchState?.Ready != true || matchState.Snapshot.Phase != DodgeDislodge.M0b.M0bPhase.Waiting))
+                throw new InvalidOperationException("Join diagnostic is lobby-only; use a room still Waiting. No gameplay with experimental timeout.");
             if (matchState?.Ready == true && matchState.Snapshot.Round > 0
                 && matchState.Snapshot.Phase != DodgeDislodge.M0b.M0bPhase.Waiting
                 && matchState.Snapshot.Left.AuthenticationId.Length != 0 && matchState.Snapshot.Right.AuthenticationId.Length != 0
@@ -248,14 +371,73 @@ namespace DodgeDislodge.M0a
                 await _rooms.ExitMatchAsync();
                 throw new InvalidOperationException("Match slots are reserved for the original Authentication IDs.");
             }
+            if (_cancelConnect || connectionGeneration != _connectionGeneration) throw new OperationCanceledException("Connection cancelled.");
             _menuOpen = false;
             _status = "Connected. Click the court, then use WASD. Esc opens room controls.";
+            _trace.Step("room-attached/NGO-handshake-confirmed; snapshot readiness still required",connected);
+            DodgeDislodge.M6a.M6aConnectionMetrics.End(matchState?.Ready == true ? "local-snapshot-ready" : "attached-snapshot-pending");
             Debug.Log($"[M0a] Joined room={connected.Id}, code={connected.Code}, side={LocalSide}, topology={Netcode.NetworkConfig.NetworkTopology}");
+            }
+            catch(Exception e)
+            {
+                _trace.Step("connect-failed/"+e.GetType().Name,connected);
+                DodgeDislodge.M6a.M6aConnectionMetrics.Failure(e);
+                DodgeDislodge.M6a.M6aConnectionMetrics.Mark("failed-attempt-cleanup-begin");
+                scope.Retire(true); // No SDK callback from this attempt may start a future room.
+                Exception cleanupFailure = null;
+                try {
+                    if(_rooms.HasRoom)await _rooms.ExitMatchAsync();
+                    else {
+                        await CleanupCancelledConnectResourceAsync(connected, create,
+                            sdkTiming?.ObservedLobbyId ?? "", requestedCode);
+                        // SDK may return a handle even after its transport stopped. Record this existing
+                        // successful service ACK too; the orphan-handle path below is not the only cleanup.
+                        if(!create) {
+                            LastFailedJoinMembershipReconciled=true;
+                            if (connected != null) _trace.Step("failed-join-returned-handle-leave-service-ACK",connected);
+                        }
+                    }
+                }catch(Exception cleanup){cleanupFailure=cleanup;Debug.LogWarning("[DD NET] Failed connection resource cleanup: "+cleanup.GetType().Name);}
+                try { await M0aNetworkShutdown.StopAsync(Netcode,scope.Inner); }
+                catch(Exception cleanup) { cleanupFailure ??= cleanup; Debug.LogWarning("[DD NET] Failed local network cleanup: " + cleanup.GetType().Name); }
+                scope.Retire(true);
+                if (cleanupFailure != null)
+                {
+                    _connectCleanupFailed = true;
+                    _connectCleanupSession = connected;
+                    _connectCleanupCreate = create;
+                    _connectCleanupLobbyId = sdkTiming?.ObservedLobbyId ?? "";
+                    _connectCleanupCode = requestedCode;
+                    _trace.Step("cancel-cleanup-failed/new-connect-locked/" + cleanupFailure.GetType().Name, connected);
+                }
+                _trace.Step("failed-attempt-local-cleanup-completed",connected);
+                DodgeDislodge.M6a.M6aConnectionMetrics.Mark("failed-attempt-cleanup-completed");
+                throw;
+            }
+            finally{sdkTiming?.Dispose();_connecting=false;}
+        }
+
+        private async Task CleanupCancelledConnectResourceAsync(ISession connected, bool create, string lobbyId, string requestedCode)
+        {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            var injected = TestBeforeCancelledConnectCleanup;
+            if (injected != null) await injected();
+#endif
+            if (connected?.IsMember == true)
+            {
+                if (create && connected.IsHost) await connected.AsHost().DeleteAsync();
+                else await connected.LeaveAsync();
+            }
+            if (create && !string.IsNullOrEmpty(lobbyId))
+                await DodgeDislodge.M0c.M0cSdkNetworkBridge.CleanupCancelledCreateLobbyAsync(lobbyId, PlayerId, step => _trace.Step(step));
+            else if (!create && connected == null)
+                await DodgeDislodge.M0c.M0cSdkNetworkBridge.CleanupFailedJoinByCodeAsync(requestedCode, PlayerId, step => _trace.Step(step));
         }
 
         private void ResetRoomUi()
         {
             if (_destroyed) return;
+            _connectionScope?.Retire(true);++_connectionGeneration;
             Recovery?.ClearRoom();
             _confirmLeave = false; _compactExpanded = false; _roomScroll = Vector2.zero;
             _code = "";
@@ -268,10 +450,14 @@ namespace DodgeDislodge.M0a
 
         private async Task LeaveRoomAsync()
         {
+            DodgeDislodge.M6a.M6aConnectionMetrics.Begin("leave");
+            DodgeDislodge.M6a.M6aConnectionMetrics.Mark("cleanup-begin");
             bool matchLeave = Recovery.ActiveMatch;
             var abandonedSession = Session ?? Recovery.DetachedSession;
+            _trace.Step("intentional-leave-begin",abandonedSession);
             if (matchLeave) await Recovery.ForfeitAsync();
             else Recovery.Cancel();
+            M0aNetworkShutdown.FlushDaDisconnect(Netcode); // Before Lobby Leave can dispose the live DA driver.
             if (!_rooms.HasRoom && abandonedSession != null)
                 _rooms.Attach(new M0aSdkRoomSession(abandonedSession, Netcode), _wasCreator);
             if (matchLeave) await _rooms.ExitMatchAsync();
@@ -280,6 +466,8 @@ namespace DodgeDislodge.M0a
             {
                 await M0aNetworkShutdown.StopAsync(Netcode, null);
                 ResetRoomUi();
+                _trace.Step("intentional-leave-cleanup-completed",abandonedSession);
+                DodgeDislodge.M6a.M6aConnectionMetrics.End("cleanup-completed");
             }
         }
         public IM0aRoomSession SuspendRoomForRecovery() => _rooms.SuspendForRecovery();
@@ -304,13 +492,25 @@ namespace DodgeDislodge.M0a
             try { await operation(); }
             catch (Exception exception)
             {
+                DodgeDislodge.M6a.M6aConnectionMetrics.Failure(exception);
+                DodgeDislodge.M6a.M6aConnectionMetrics.End("operation-failed/" + exception.GetType().Name);
                 if (_destroyed) return;
-                _status = exception is SessionException sessionError
-                    ? $"Session error ({sessionError.Error}): {sessionError.Message}"
-                    : exception.Message;
-                Debug.LogWarning($"[M0a] {_status}");
+                _status = _connectCleanupFailed
+                    ? "Connection stopped but cleanup failed; Create/Join remain locked. Use Retry cleanup."
+                    : _cancelConnect
+                        ? "Connection cancelled; cleanup completed. You can create or join again."
+                    : exception is SessionException sessionError
+                        ? _trace.AllocationRejected && sessionError.Error == SessionError.NetworkManagerStartFailed
+                            ? "Relay allocation rejected/invalid. This attempt has been cleaned up. Retry makes a fresh allocation; if the room stays unavailable, its creator must recreate it. Details: " + sessionError.Error
+                            : $"Session error ({sessionError.Error}): {sessionError.Message}"
+                        : exception.Message;
+                Debug.LogWarning($"[M0a] {_status} | failureKind={DodgeDislodge.M6a.M6aConnectionMetrics.DescribeFailure(exception)}");
             }
-            finally { _busy = false; }
+            finally
+            {
+                _busy = false;
+                if (_cancelConnect && !_connectCleanupFailed) _cancelConnect = false;
+            }
         }
 
         private bool WantsToQuit()
@@ -348,6 +548,7 @@ namespace DodgeDislodge.M0a
         {
             _destroyed = true;
             Application.wantsToQuit -= WantsToQuit;
+            if(Netcode!=null){Netcode.OnTransportFailure-=OnTransportFailure;Netcode.OnClientConnectedCallback-=TraceConnected;Netcode.OnClientDisconnectCallback-=TraceDisconnected;}
             // Share any cleanup already in flight; never launch a second Leave from OnDestroy.
             if (_rooms != null) _ = _rooms.DisposeAsync();
             if (Instance == this) Instance = null;
@@ -363,6 +564,7 @@ namespace DodgeDislodge.M0a
 
         private void OnGUI()
         {
+            if (FrontendVisible) return;
             // Clear hidden room text focus before the compact branch can return.
             if (Event.current.type == EventType.MouseDown && !UiRect.Contains(Event.current.mousePosition))
                 GUIUtility.keyboardControl = 0;
@@ -386,6 +588,7 @@ namespace DodgeDislodge.M0a
             _roomScroll = GUILayout.BeginScrollView(_roomScroll);
             GUILayout.Label("DODGE & DISLODGE / " + PrototypeLabel);
             GUILayout.Label($"Scene: {_prototypeSceneName} / {(Application.isEditor ? "Editor" : "Windows")}");
+            GUILayout.Label($"Net trace: {_trace.ProcessTag}/{_trace.Attempt} {_trace.Kind} | cleanup={Recovery.IsRetiring}");
             GUILayout.Label(Recovery.IsRecovering ? "Recovering network; gameplay paused." : _status);
             if (Session == null)
             {

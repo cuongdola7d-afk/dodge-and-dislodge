@@ -25,9 +25,10 @@ namespace DodgeDislodge.M1
         }
         // Edges are supplied once; held keys never queue a jump/dash. Pure gameplay clock,
         // no Time.time/timeScale/global gravity; pause returns without even a revision change.
-        public static void Step(ref M1MovementSnapshot s,M1MovementSettings c,M1MovementInput input,float dt,int slot,bool paused,DodgeDislodge.M4b.M4bSnapshot utilities=default,double game=0)
+        public static void Step(ref M1MovementSnapshot s,M1MovementSettings c,M1MovementInput input,float dt,int slot,bool paused,DodgeDislodge.M4b.M4bSnapshot utilities=default,double game=0,DodgeDislodge.M4c.M4cSnapshot arena=default)
         {
             if (paused || !s.Enabled || dt<=0) return;
+            if(arena.Enabled&&s.Grounded&&!DodgeDislodge.M4c.M4cFloor.Support(arena,s.Feet))s.Grounded=false;
             var move=input.Direction;move.y=0;move=Vector3.ClampMagnitude(move,1);
             var aim=input.Aim;aim.y=0;if (aim.sqrMagnitude>0.001f) s.Aim=aim.normalized;
             if (!input.Sprint) s.SprintExhausted=false;
@@ -85,9 +86,18 @@ namespace DodgeDislodge.M1
                     s.JumpElapsed=Mathf.Min(s.JumpSeconds,s.JumpElapsed+step);
                     float t=s.JumpElapsed/s.JumpSeconds;
                     s.Feet.y=4*s.JumpHeight*t*(1-t);
-                    if (s.JumpElapsed>=s.JumpSeconds-1e-6f) {s.Jumping=false;s.Grounded=true;s.Feet.y=0;}
+                    if (s.JumpElapsed>=s.JumpSeconds-1e-6f) {s.Jumping=false;s.Grounded=DodgeDislodge.M4c.M4cFloor.Physical(arena,s.Feet);s.Feet.y=0;if(!s.Grounded)s.Velocity.y=-4*s.JumpHeight/s.JumpSeconds;}
                 }
-                else s.Feet.y=0;
+                else if(!arena.Enabled)s.Feet.y=0;
+                else {
+                    bool support=DodgeDislodge.M4c.M4cFloor.Support(arena,s.Feet);
+                    if(s.Grounded&&!support)s.Grounded=false;
+                    if(s.Grounded){s.Feet.y=0;s.Velocity.y=0;}
+                    else {
+                        float falling=s.Velocity.y-arena.Gravity*step;s.Feet.y+=falling*step;
+                        if(before.y>=-1e-5f&&s.Feet.y<=0&&DodgeDislodge.M4c.M4cFloor.Physical(arena,s.Feet)){s.Feet.y=0;s.Grounded=true;}
+                    }
+                }
                 s.Height=s.Crouched?c.CrouchingHeight:c.StandingHeight;s.Radius=c.Radius;
                 s.Feet=Clamp(s.Feet,slot,c);
                 s.Velocity=(s.Feet-before)/step;

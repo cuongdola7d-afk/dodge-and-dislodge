@@ -16,10 +16,11 @@ namespace DodgeDislodge.M2 {
     l.OutsideSeconds=c.OutsideSeconds;l.SpawnDistance=c.SpawnDistance;l.WarningSeconds=c.WarningSeconds;
     l.RetrievalStopSpeed=c.RetrievalStopSpeed;l.RetrievalWaitSeconds=c.RetrievalWaitSeconds;
     l.BallRadius=physics.Radius;l.HalfWidth=physics.CourtHalfWidth;l.HalfDepth=physics.CourtHalfDepth;
+    l.DangerEnabled=m.Arena.Enabled;l.SafeHalfWidth=m.Arena.HalfWidth;l.SafeHalfDepth=m.Arena.HalfDepth;l.DangerSeconds=m.Arena.FreeDangerSeconds;
    }
    l.Enabled=true;l.Round=m.Round;l.AssignedSide=(l.FirstSide+Math.Max(1,m.Round)-1)%2;l.ReceiverSlot=l.AssignedSide;
    l.HolderId=default;l.HolderSlot=-1;l.LastControllerSlot=-1;l.ControlSlot=-1;
-   l.ControlActive=l.OutsideActive=false;l.FreeSince=now;l.ControlDeadline=l.OutsideSince=0;
+   l.ControlActive=l.OutsideActive=l.DangerActive=false;l.DangerSince=0;l.FreeSince=now;l.ControlDeadline=l.OutsideSince=0;
    ResetPickupWindow(ref l);CancelRetrieval(ref l);l.Turn=1;l.Transfers=l.Possession=l.Recalls=0;l.RecallReason=M2RecallReason.None;
    b.Loop=l;b.ResetGeneration++;b.Mode=M0dBallMode.Free;b.Kind=M0dShotKind.None;
    b.CanDamage=false;b.HasTouchedFloor=false;b.Grounded=true;b.Velocity=default;
@@ -48,7 +49,7 @@ namespace DodgeDislodge.M2 {
    if(!CanPickup(m,slot,feet)||b.Loop.ControlActive)return false;
    var l=b.Loop;l.ControlActive=true;l.ControlSlot=slot;l.ControlDeadline=now+l.ControlSeconds;
    l.HolderSlot=slot;l.HolderId=m.Slot(slot).AuthenticationId;l.LastControllerSlot=slot;
-   EndPickupWindow(ref l);CancelRetrieval(ref l);l.Possession++;l.FreeSince=0;l.OutsideActive=false;l.OutsideSince=0;
+   EndPickupWindow(ref l);CancelRetrieval(ref l);l.Possession++;l.DangerActive=false;l.DangerSince=0;l.FreeSince=0;l.OutsideActive=false;l.OutsideSince=0;
    b.Loop=l;b.ResetGeneration++;b.Mode=M0dBallMode.Held;b.Kind=M0dShotKind.None;b.Velocity=default;b.CanDamage=false;
    b.SimulatedSeconds=now;m.Ball=b;return true;
   }
@@ -99,7 +100,16 @@ namespace DodgeDislodge.M2 {
    if(!Outside(to,l)){l.OutsideActive=false;l.OutsideSince=0;}
    else if(intersects&&exit>=enter&&exit>=0&&enter<=1){l.OutsideActive=true;l.OutsideSince=start+(end-start)*Mathf.Clamp01(exit);}
    else if(!l.OutsideActive){l.OutsideActive=true;l.OutsideSince=start;}
-   b.Loop=l;TrackPickupPath(ref b,from,to,start,end);
+   b.Loop=l;TrackDangerPath(ref b,from,to,start,end);TrackPickupPath(ref b,from,to,start,end);
+  }
+  static bool SafeAvailable(Vector3 p,M2LoopSnapshot l)=>!l.DangerEnabled||M4c.M4cFloor.Rect(l.SafeHalfWidth,l.SafeHalfDepth,p);
+  // Continuous floor interval; crossing safe space interrupts the old timer even if both endpoints are dangerous.
+  static void TrackDangerPath(ref M0dBallSnapshot b,Vector3 from,Vector3 to,double start,double end){
+   var l=b.Loop;
+   if(!l.DangerEnabled||b.Mode!=M0dBallMode.Free||b.CanDamage||!b.Grounded||Outside(to,l)||SafeAvailable(to,l)){l.DangerActive=false;l.DangerSince=0;b.Loop=l;return;}
+   float lo,hi;bool crossed=M4c.M4cFloor.Clip(l.SafeHalfWidth,l.SafeHalfDepth,from,to-from,1,out lo,out hi);
+   if(!l.DangerActive||crossed){l.DangerActive=true;l.DangerSince=crossed?start+(end-start)*Mathf.Clamp01(hi):start;}
+   b.Loop=l;
   }
   static float Radius(M0dBallSnapshot b,M0dBallSettings physics)
    =>physics!=null?physics.Radius:Mathf.Max(.001f,b.Loop.BallRadius);
@@ -110,6 +120,7 @@ namespace DodgeDislodge.M2 {
   public static double NextDeadline(M0dBallSnapshot b) {
    if(!b.Loop.Enabled)return double.PositiveInfinity;var l=b.Loop;
    double deadline=l.ControlActive?l.ControlDeadline:double.PositiveInfinity;
+   if(l.DangerActive)deadline=Math.Min(deadline,l.DangerSince+l.DangerSeconds);
    if(l.OutsideActive)deadline=Math.Min(deadline,l.OutsideSince+l.OutsideSeconds);
    if(l.PickupTimerRunning)deadline=Math.Min(deadline,l.PickupDeadline);
    if(l.RetrievalWaiting)deadline=Math.Min(deadline,l.RetrievalDeadline);
@@ -121,6 +132,7 @@ namespace DodgeDislodge.M2 {
    // Timeout/outside retrieval keeps priority and never waits for rest.
    if(l.ControlActive&&now>=l.ControlDeadline-1e-7)return Recall(ref m,physics,now,M2RecallReason.ControlExpired);
    if(l.OutsideActive&&now>=l.OutsideSince+l.OutsideSeconds-1e-7)return Recall(ref m,physics,now,M2RecallReason.OutsideExpired);
+   if(l.DangerActive&&b.SimulatedSeconds>=l.DangerSince+l.DangerSeconds-1e-7)return Recall(ref m,physics,b.SimulatedSeconds,M2RecallReason.DangerZone);
    if(PickupExpired(l,now))return Recall(ref m,physics,now,M2RecallReason.PickupExpired);
    if(!StableForRetrieval(b,physics))CancelRetrieval(ref l);
    else {
@@ -159,13 +171,14 @@ namespace DodgeDislodge.M2 {
       ||b.SimulatedSeconds<l.RetrievalDeadline-1e-7)return false;
     now=b.SimulatedSeconds;
    }
+   else if(reason==M2RecallReason.DangerZone){if(!l.DangerActive||b.SimulatedSeconds<l.DangerSince+l.DangerSeconds-1e-7)return false;}
    else if(reason!=M2RecallReason.TestReset)return false;
-   l.ControlActive=l.OutsideActive=false;l.ControlSlot=-1;l.HolderSlot=-1;l.HolderId=default;l.ControlDeadline=l.OutsideSince=0;
+   l.ControlActive=l.OutsideActive=l.DangerActive=false;l.DangerSince=0;l.ControlSlot=-1;l.HolderSlot=-1;l.HolderId=default;l.ControlDeadline=l.OutsideSince=0;
    CancelRetrieval(ref l);l.FreeSince=now;l.Recalls++;l.LastRecallAt=now;l.RecallReason=reason;
    float radius=Radius(b,physics);b.Loop=l;b.ResetGeneration++;b.Mode=M0dBallMode.Free;b.Kind=M0dShotKind.None;
    b.CanDamage=false;b.Velocity=default;
    // Placement seam for future transfer presentation. No gameplay decision/timer belongs in animation.
-   b.Position=RetrievalDestination(l,radius);
+   b.Position=m.Arena.Enabled?DodgeDislodge.M4c.M4cFloor.BallReturn(m.Arena,l.ReceiverSlot,l.SpawnDistance,radius):RetrievalDestination(l,radius);
    b.SimulatedSeconds=now;b.Grounded=true;b.HasTouchedFloor=false;
    SetPickupAvailability(ref b,now,PickupAvailable(b));m.Ball=b;return true;
   }
@@ -236,7 +249,7 @@ namespace DodgeDislodge.M2 {
   public static void Stop(ref M0dBallSnapshot b) {
    if(!b.Loop.Enabled)return;b.ResetGeneration++;b.CanDamage=false;b.Mode=M0dBallMode.Free;
    EndPickupWindow(ref b.Loop);CancelRetrieval(ref b.Loop);b.Loop.HolderId=default;b.Loop.HolderSlot=-1;b.Loop.ControlSlot=-1;
-   b.Loop.ControlActive=b.Loop.OutsideActive=false;b.Loop.ControlDeadline=0;
+   b.Loop.ControlActive=b.Loop.OutsideActive=b.Loop.DangerActive=false;b.Loop.DangerSince=0;b.Loop.ControlDeadline=0;
   }
  }
 }

@@ -44,7 +44,7 @@ namespace DodgeDislodge.M3 {
    Quaternion facing=Quaternion.LookRotation(motion.Aim.sqrMagnitude>.01f?motion.Aim:Vector3.forward);
    Layout(ref b,motion.Feet,facing,Vector3.ClampMagnitude(motion.Velocity+b.Kick,p.MaximumLinearSpeed),Vector3.Cross(Vector3.up,horizontal)*Mathf.Min(p.Spin,p.MaximumAngularSpeed));
    b.Motion=motion;CancelActions(ref b.Motion);b.Motion.BodyGeneration=b.Generation;
-   b.SafeFeet=CourtCenter(slot,m.Ball.Loop.Enabled?m.Ball.Loop.HalfWidth:10,m.Ball.Loop.Enabled?m.Ball.Loop.HalfDepth:6);
+   b.SafeFeet=m.Arena.Enabled?DodgeDislodge.M4c.M4cFloor.Safe(m.Arena,slot):CourtCenter(slot,m.Ball.Loop.Enabled?m.Ball.Loop.HalfWidth:10,m.Ball.Loop.Enabled?m.Ball.Loop.HalfDepth:6);
    s.Set(slot,b);m.Bodies=s;return true;
   }
   public static bool DueReplacement(ref M3Body b,M3Parameters p,double now) {

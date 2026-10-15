@@ -99,6 +99,7 @@ namespace DodgeDislodge.Editor
                 Require(!M0aLocalSettings.ValidProfile("name with spaces") && !M0aLocalSettings.ValidProfile(new string('a', 31)), "Invalid profiles accepted.");
                 await M0aRoomRegressionChecks.RunAsync(session.Netcode);
                 if (System.IO.File.Exists(M3ProjectTools.SettingsPath)) M3RegressionChecks.Run();
+                if (System.IO.File.Exists(M4cProjectTools.SettingsPath)) M4cNativeChecks.Run();
                 if (System.IO.File.Exists(M0bProjectTools.PrefabPath))
                     await M0bRegressionChecks.RunAsync(session.Netcode);
                 if (System.IO.File.Exists("Assets/Scripts/M0c/M0cRecoveryState.cs"))

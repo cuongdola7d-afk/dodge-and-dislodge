@@ -22,7 +22,7 @@ namespace DodgeDislodge.M4a {
  int present=(m.Left.Present?1:0)|(m.Right.Present?2:0);
  if(l.RematchMask==0||(l.RematchMask&present)!=present)return false;
  l.LobbyGeneration++;l.LeftReady=l.RightReady=false;l.RematchMask=0;m.Loop=l;m.Phase=M0bPhase.Waiting;
- m.GameplayPaused=false;m.FrozenPhaseSeconds=0;return true; // final result and score stay available until StartMatch
+ m.GameplayPaused=false;m.FrozenPhaseSeconds=0;DodgeDislodge.M4c.M4cRules.Reset(ref m);return true; // final result and score stay available until StartMatch
  }
  public static bool StartMatch(ref M0bMatchSnapshot m,bool bothConnected,int first,double now,M1MovementSettings move,M2BallSettings loop,M0dBallSettings physics,M3Settings bodies,ulong epoch) {
  var l=m.Loop;if(m.Phase!=M0bPhase.Waiting||m.GameplayPaused||!bothConnected||!l.LeftReady||!l.RightReady||!m.Left.Present||!m.Right.Present)return false;
@@ -32,7 +32,7 @@ namespace DodgeDislodge.M4a {
  }
  // Hooks here will clean utilities/buffs/glue and restore the full court later.
  public static void ResetRound(ref M0bMatchSnapshot m,double now,M1MovementSettings move,M2BallSettings loop,M0dBallSettings physics,M3Settings settings,ulong epoch) {
- m.Round++;if(m.Utilities.Enabled)DodgeDislodge.M4b.M4bRules.Reset(ref m.Utilities,m.Round,m.Loop.MatchGeneration,m.MatchSeconds,m.Utilities.Parameters);m.Left.Hp=m.Right.Hp=3;m.RoundSeconds=0;m.Phase=M0bPhase.Preparing;m.PhaseStartedAt=now;m.FrozenPhaseSeconds=0;m.GameplayPaused=false;
+ m.Round++;DodgeDislodge.M4c.M4cRules.Reset(ref m);if(m.Utilities.Enabled)DodgeDislodge.M4b.M4bRules.Reset(ref m.Utilities,m.Round,m.Loop.MatchGeneration,m.MatchSeconds,m.Utilities.Parameters);m.Left.Hp=m.Right.Hp=3;m.RoundSeconds=0;m.Phase=M0bPhase.Preparing;m.PhaseStartedAt=now;m.FrozenPhaseSeconds=0;m.GameplayPaused=false;
  var oldBall=m.Ball;
  m.Ball=new M0dBallSnapshot{ShotId=oldBall.ShotId,ResetGeneration=oldBall.ResetGeneration,LeftClient=oldBall.LeftClient,RightClient=oldBall.RightClient,LeftSequence=oldBall.LeftSequence,RightSequence=oldBall.RightSequence,ThrowerSlot=-1,LastHitSlot=-1};
  M2BallRules.Initialize(ref m,loop,physics,m.Loop.FirstSide,m.MatchSeconds);
@@ -50,7 +50,7 @@ namespace DodgeDislodge.M4a {
  // Collect both eliminations first; never decide a winner while iterating individual slots.
  public static bool ResolveRound(ref M0bMatchSnapshot m,double now) {
  if(m.Phase!=M0bPhase.Playing||m.GameplayPaused||m.Loop.Sealed||m.Loop.ResolvedRound>=m.Round)return false;
- bool a=m.Left.Hp<=0,b=m.Right.Hp<=0;if(!a&&!b)return false;
+ bool a=m.Left.Hp<=0||m.Arena.Enabled&&m.Arena.Out(0),b=m.Right.Hp<=0||m.Arena.Enabled&&m.Arena.Out(1);if(!a&&!b)return false;
  m.MatchSeconds=m.MatchElapsed(now);m.RoundSeconds=m.RoundElapsed(now);
  var l=m.Loop;l.ResolvedRound=m.Round;l.CompletedRounds++;l.RoundWinner=a&&b?-1:a?1:0;
  if(l.RoundWinner==0)m.Left.Wins++;if(l.RoundWinner==1)m.Right.Wins++;m.Loop=l;

@@ -40,6 +40,7 @@ namespace DodgeDislodge.M0b
         public DodgeDislodge.M3.M3Snapshot Bodies;
         public DodgeDislodge.M4a.M4aSnapshot Loop;
         public DodgeDislodge.M4b.M4bSnapshot Utilities;
+        public DodgeDislodge.M4c.M4cSnapshot Arena;
         public double PresentationElapsed(double now) => MatchSeconds + (Phase == M0bPhase.RoundEnd ? PhaseAge(now) : RunningSeconds(now));
         public double PhaseAge(double now) => GameplayPaused ? FrozenPhaseSeconds : Math.Max(0, now - PhaseStartedAt);
         public bool GameplayPaused;
@@ -73,14 +74,14 @@ namespace DodgeDislodge.M0b
             serializer.SerializeValue(ref Ball);
             serializer.SerializeValue(ref Bodies);
             serializer.SerializeValue(ref Loop);
-            serializer.SerializeValue(ref Utilities);
+            serializer.SerializeValue(ref Utilities);serializer.SerializeValue(ref Arena);
         }
         public bool Equals(M0bMatchSnapshot other) => RoomId.Equals(other.RoomId)
             && WriterAuthenticationId.Equals(other.WriterAuthenticationId) && Left.Equals(other.Left)
             && Right.Equals(other.Right) && Round == other.Round && Phase == other.Phase
             && PhaseStartedAt.Equals(other.PhaseStartedAt) && RoundSeconds.Equals(other.RoundSeconds)
             && MatchSeconds.Equals(other.MatchSeconds) && Revision == other.Revision
-            && GameplayPaused == other.GameplayPaused && FrozenPhaseSeconds.Equals(other.FrozenPhaseSeconds) && Ball.Equals(other.Ball) && Bodies.Equals(other.Bodies) && Loop.Equals(other.Loop) && Utilities.Equals(other.Utilities);
+            && GameplayPaused == other.GameplayPaused && FrozenPhaseSeconds.Equals(other.FrozenPhaseSeconds) && Ball.Equals(other.Ball) && Bodies.Equals(other.Bodies) && Loop.Equals(other.Loop) && Utilities.Equals(other.Utilities) && Arena.Equals(other.Arena);
     }
 
     // Revision comparison is also useful to consumers beyond the current NetworkVariable transport.

@@ -14,7 +14,7 @@ namespace DodgeDislodge.M4b {
  public static bool Remember(ref M4bSnapshot u,int slot,ulong client,ulong seq){
  var p=u.Peer(slot);if(seq==0||p.Client==client&&seq<=p.Sequence)return false;p.Client=client;p.Sequence=seq;u.SetPeer(slot,p);return true;
  }
- public static bool Floor(M4bSnapshot u,Vector3 p,int side,float inset=0)=>M0dBallRules.Finite(p)&&side>=0&&side<2&&Mathf.Abs(p.y)<=.01f&&Mathf.Abs(p.x)<=u.Parameters.HalfWidth-inset&&Mathf.Abs(p.z)<=u.Parameters.HalfDepth-inset&&(side==0?p.x<=-inset:p.x>=inset);
+ public static bool Floor(M4bSnapshot u,Vector3 p,int side,float inset=0)=>M0dBallRules.Finite(p)&&side>=0&&side<2&&Mathf.Abs(p.y)<=.01f&&DodgeDislodge.M4c.M4cFloor.Rect(u.Parameters.HalfWidth,u.Parameters.HalfDepth,p,inset)&&(side==0?p.x<=-inset:p.x>=inset);
  public static bool Clear(M0bMatchSnapshot m,Vector3 p,int side){
  var u=m.Utilities;if(!Floor(u,p,side,Mathf.Max(.01f,u.Parameters.Inset)))return false;
  for(int i=0;i<2;i++){var b=m.Bodies.Body(i);if(b.Phase==M3Phase.Playing&&new Vector2(p.x-b.Motion.Feet.x,p.z-b.Motion.Feet.z).magnitude<u.Parameters.ItemRadius+b.Motion.Radius+.2f)return false;}
@@ -51,7 +51,7 @@ namespace DodgeDislodge.M4b {
  for(int slot=0;slot<2;slot++){
  var p=u.Peer(slot);var motion=slot==0?left:right;
  if(!M3Rules.Allows(m,slot)){if(p.Healing||p.Charging)p.LastReason=new FixedString64Bytes("Action cancelled: body unavailable");ClearHeal(ref p);p.Charging=false;}
- else if(p.Healing&&(!Stationary(motion)||p.HealBody!=m.Bodies.Body(slot).Generation||p.Item(p.HealCell).Id!=p.HealItem)){ClearHeal(ref p);p.LastReason=new FixedString64Bytes("Heal cancelled: movement/body/item");}
+ else if(p.Healing&&((!Stationary(motion)||!DodgeDislodge.M4c.M4cFloor.Support(m.Arena,motion.Feet))||p.HealBody!=m.Bodies.Body(slot).Generation||p.Item(p.HealCell).Id!=p.HealItem)){ClearHeal(ref p);p.LastReason=new FixedString64Bytes("Heal cancelled: movement/body/item");}
  u.SetPeer(slot,p);
  }m.Utilities=u;
  }
@@ -129,7 +129,7 @@ namespace DodgeDislodge.M4b {
  if(p.Charging)reason="Glove rejected while charging";else if(p.Glove)reason="Glove already pending";else{ClearHeal(ref p);p.Glove=true;p.Set(cell,default);reason="Glove queued for next accepted throw";accepted=true;}
  }
  else if(item.Kind==M4bKind.Heal){
- if(m.Slot(slot).Hp>=3)reason="HP full";else if(!HealEligible(motion))reason="Heal requires grounded, no jump/dash";
+ if(m.Slot(slot).Hp>=3)reason="HP full";else if(!HealEligible(motion)||!DodgeDislodge.M4c.M4cFloor.Support(m.Arena,motion.Feet))reason="Heal requires grounded, no jump/dash";
  else if(p.Healing)reason="Heal already active";
  else {p.Charging=false;p.Healing=true;p.HealCell=cell;p.HealItem=itemId;p.HealBody=m.Bodies.Body(slot).Generation;p.HealDeadline=game+u.Parameters.HealSeconds;p.HealStopId=++u.NextId;p.HealStopMotion=Stop(motion,p.HealStopId);var body=m.Bodies.Body(slot);body.Motion=p.HealStopMotion;m.Bodies.Set(slot,body);reason="Heal started: movement stopped";accepted=true;}
  }else reason="Select glue locally then confirm";
@@ -139,7 +139,7 @@ namespace DodgeDislodge.M4b {
  public static void Heal(ref M0bMatchSnapshot m,double game,M1MovementSnapshot left,M1MovementSnapshot right){
  if(!Playing(m)||m.Left.Hp<=0||m.Right.Hp<=0)return;var u=m.Utilities;
  for(int slot=0;slot<2;slot++){var p=u.Peer(slot);if(!p.Healing)continue;var motion=slot==0?left:right;
- if(!M3Rules.Allows(m,slot)||!Stationary(motion)||p.HealBody!=m.Bodies.Body(slot).Generation||p.Item(p.HealCell).Id!=p.HealItem){ClearHeal(ref p);p.LastReason=new FixedString64Bytes("Heal cancelled before completion");}
+ if(!M3Rules.Allows(m,slot)||(!Stationary(motion)||!DodgeDislodge.M4c.M4cFloor.Support(m.Arena,motion.Feet))||p.HealBody!=m.Bodies.Body(slot).Generation||p.Item(p.HealCell).Id!=p.HealItem){ClearHeal(ref p);p.LastReason=new FixedString64Bytes("Heal cancelled before completion");}
  else if(game>=p.HealDeadline-1e-7){int completedCell=p.HealCell;ClearHeal(ref p);if(m.Slot(slot).Hp<3){if(slot==0)m.Left.Hp++;else m.Right.Hp++;p.Set(completedCell,default);p.LastReason=new FixedString64Bytes("Heal completed: +1 HP");}else p.LastReason=new FixedString64Bytes("Heal stopped: HP full");}
  u.SetPeer(slot,p);
  }m.Utilities=u;
@@ -150,7 +150,7 @@ namespace DodgeDislodge.M4b {
  p.Glove=false;ClearHeal(ref p);p.Charging=false;p.LastReason=new FixedString64Bytes(scale>1?"Glove consumed on accepted shot":"Throw accepted");m.Utilities.SetPeer(slot,p);return scale;
  }
  public static bool JumpLocked(M4bSnapshot u,M1MovementSnapshot motion,double game)=>motion.Grounded&&InGlue(u,motion.Feet,game);
- public static bool JumpAllowed(M0bMatchSnapshot m,int slot,M1MovementSnapshot motion,double game)=>Playing(m)&&M3Rules.Allows(m,slot)&&motion.Enabled&&motion.Grounded&&!motion.Jumping&&!motion.Dashing&&!JumpLocked(m.Utilities,motion,game);
+ public static bool JumpAllowed(M0bMatchSnapshot m,int slot,M1MovementSnapshot motion,double game)=>Playing(m)&&M3Rules.Allows(m,slot)&&motion.Enabled&&DodgeDislodge.M4c.M4cFloor.Support(m.Arena,motion.Feet)&&motion.Grounded&&!motion.Jumping&&!motion.Dashing&&!JumpLocked(m.Utilities,motion,game);
  public static bool InGlue(M4bSnapshot u,Vector3 feet,double game){
  if(!u.Enabled||Mathf.Abs(feet.y)>.03f)return false;
  for(int i=0;i<16;i++){var z=u.Zone(i);if(z.Id!=0&&z.ExpiresAt>game&&Floor(u,new Vector3(feet.x,0,feet.z),feet.x<0?0:1)&&new Vector2(feet.x-z.Center.x,feet.z-z.Center.z).sqrMagnitude<=u.Parameters.GlueRadius*u.Parameters.GlueRadius)return true;}return false;
@@ -158,14 +158,16 @@ namespace DodgeDislodge.M4b {
  // Exact segment-circle entry, catches a full dash passing through a region in one step.
  public static float GlueEntry(M4bSnapshot u,Vector3 from,Vector3 to,double game){
  if(!u.Enabled||Mathf.Abs(from.y)>.03f)return 1;float earliest=1;Vector2 a=new Vector2(from.x,from.z),d=new Vector2(to.x-from.x,to.z-from.z);float dd=d.sqrMagnitude;
- for(int i=0;i<16;i++){var z=u.Zone(i);if(z.Id==0||z.ExpiresAt<=game)continue;Vector2 q=a-new Vector2(z.Center.x,z.Center.z);float c=q.sqrMagnitude-u.Parameters.GlueRadius*u.Parameters.GlueRadius;if(c<=0)return 0;if(dd<1e-12f)continue;float b=Vector2.Dot(q,d),disc=b*b-dd*c;if(disc<0)continue;float t=(-b-Mathf.Sqrt(disc))/dd;if(t>=0&&t<earliest)earliest=t;}return earliest;
+ if(!DodgeDislodge.M4c.M4cFloor.Clip(u.Parameters.HalfWidth,u.Parameters.HalfDepth,from,to-from,1,out float floorLo,out float floorHi))return 1;
+ for(int i=0;i<16;i++){var z=u.Zone(i);if(z.Id==0||z.ExpiresAt<=game)continue;Vector2 q=a-new Vector2(z.Center.x,z.Center.z);float c=q.sqrMagnitude-u.Parameters.GlueRadius*u.Parameters.GlueRadius;if(c<=0&&floorLo==0)return 0;if(dd<1e-12f)continue;float b=Vector2.Dot(q,d),disc=b*b-dd*c;if(disc<0)continue;float t=Mathf.Max(floorLo,(-b-Mathf.Sqrt(disc))/dd),exit=(-b+Mathf.Sqrt(disc))/dd;if(t>=0&&t<earliest&&t<=floorHi&&t<=exit)earliest=t;}return earliest;
  }
  public static Vector3 Walk(M4bSnapshot u,Vector3 from,Vector3 displacement,double game,bool grounded){
  if(!grounded||!u.Enabled)return from+displacement;
  // Integrate normal/slow travel over the union of circles; overlaps never stack.
  float length=displacement.magnitude;if(length<1e-8f)return from;var dir=displacement/length;
+ if(!DodgeDislodge.M4c.M4cFloor.Clip(u.Parameters.HalfWidth,u.Parameters.HalfDepth,from,dir,length,out float floorLo,out float floorHi))return from+displacement;
  var intervals=new System.Collections.Generic.List<Vector2>();Vector2 a=new Vector2(from.x,from.z),v=new Vector2(dir.x,dir.z);
- for(int i=0;i<16;i++){var z=u.Zone(i);if(z.Id==0||z.ExpiresAt<=game)continue;Vector2 q=a-new Vector2(z.Center.x,z.Center.z);float b=Vector2.Dot(q,v),disc=b*b-(q.sqrMagnitude-u.Parameters.GlueRadius*u.Parameters.GlueRadius);if(disc<0)continue;float lo=Mathf.Max(0,-b-Mathf.Sqrt(disc)),hi=Mathf.Min(length,-b+Mathf.Sqrt(disc));if(hi>lo)intervals.Add(new Vector2(lo,hi));}
+ for(int i=0;i<16;i++){var z=u.Zone(i);if(z.Id==0||z.ExpiresAt<=game)continue;Vector2 q=a-new Vector2(z.Center.x,z.Center.z);float b=Vector2.Dot(q,v),disc=b*b-(q.sqrMagnitude-u.Parameters.GlueRadius*u.Parameters.GlueRadius);if(disc<0)continue;float lo=Mathf.Max(floorLo,-b-Mathf.Sqrt(disc)),hi=Mathf.Min(floorHi,-b+Mathf.Sqrt(disc));if(hi>lo)intervals.Add(new Vector2(lo,hi));}
  intervals.Sort((a1,b1)=>a1.x.CompareTo(b1.x));float at=0,budget=length,coveredEnd=0;
  foreach(var iv in intervals){float lo=Mathf.Max(coveredEnd,iv.x),hi=iv.y;if(hi<=lo)continue;float gap=lo-at;if(budget<=gap)return from+dir*(at+budget);budget-=gap;at=lo;float cost=(hi-lo)/u.Parameters.GlueSlow;if(budget<=cost)return from+dir*(at+budget*u.Parameters.GlueSlow);budget-=cost;at=hi;coveredEnd=hi;}
  return from+dir*(at+budget);

@@ -92,7 +92,7 @@ namespace DodgeDislodge.M0b
         }
         public bool TryDebug(M0bDebugOperation operation, int target, int value)
         {
-            if (GetComponent<DodgeDislodge.M4a.M4aMatchLoop>() != null) return false;
+            if (DodgeDislodge.M6a.M6aJoinDiagnostic.BlocksMatch || GetComponent<DodgeDislodge.M4a.M4aMatchLoop>() != null) return false;
             if (!CanWrite || !Ready || Snapshot.GameplayPaused || GetComponent<DodgeDislodge.M0c.M0cRecoveryState>()?.Finished == true) return false;
             var local = M0aSessionController.Instance;
             // Starting M2/M3 gameplay requires two actually restored NGO players, not two Lobby members.
@@ -126,6 +126,7 @@ namespace DodgeDislodge.M0b
                 next.RoundSeconds = next.RoundElapsed(now);
                 next.MatchSeconds = next.MatchElapsed(now);
                 next.FrozenPhaseSeconds = Math.Max(0, now - next.PhaseStartedAt);
+                DodgeDislodge.M4c.M4cRules.FreezeClock(ref next);
             }
             else if (!paused)
                 next.PhaseStartedAt = next.Phase == M0bPhase.Playing ? now : now - next.FrozenPhaseSeconds;

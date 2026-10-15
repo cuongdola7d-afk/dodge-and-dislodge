@@ -98,6 +98,7 @@ namespace DodgeDislodge.M4b {
  void Clear(){foreach(var o in drops.Values)if(o!=null){o.SetActive(false);Destroy(o);}foreach(var o in zones.Values)if(o!=null){o.SetActive(false);Destroy(o);}drops.Clear();zones.Clear();rendered=default;renderedRoom="";if(previewRing!=null)previewRing.gameObject.SetActive(false);}
  M1MovementSnapshot LocalMotion(M0bMatchState m)=>m?.Ready==true?m.GetComponent<M0dBallState>().MotionFor(m.NetworkManager.LocalClientId):default;
  void OnGUI(){
+            if (DodgeDislodge.M0a.M0aSessionController.Instance?.FrontendVisible == true) return;
  if(!Read(out var s,out var m,out int slot,out var state))return;
  var p=s.Utilities.Peer(slot);double game=m?.Ready==true?s.MatchElapsed(Math.Min(m.ClockNow,m.GetComponent<M0cRecoveryState>()?.PredictedPauseAt??double.PositiveInfinity)):s.MatchSeconds;
  GUILayout.BeginArea(Panel,GUI.skin.box);

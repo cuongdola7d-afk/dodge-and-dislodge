@@ -84,8 +84,15 @@ namespace DodgeDislodge.Editor {
     Check(writer.Snapshot.Bodies.Body(victim).Phase==M3Phase.Eliminated&&writer.Snapshot.Bodies.Body(victim).Generation==elimgen&&writer.Snapshot.Slot(victim).Hp==0,"no same-round replacement");
     writer.TryDebug(M0bDebugOperation.Phase,0,(int)M0bPhase.RoundEnd);await Delay(.15);
     Check(a.Snapshot.Bodies.Body(victim).Phase==M3Phase.Stopped&&b.Snapshot.Bodies.Body(victim).Phase==M3Phase.Stopped&&ast.Rig(victim)==null&&bst.Rig(victim)==null,"round end clears rigs/pending generation");
+    // Model the genuine RoundEnd presentation cursor three seconds ahead of gameplay.
+    foreach(var physical in new[]{ast,bst})typeof(M3State).GetField("_next",BindingFlags.NonPublic|BindingFlags.Instance).SetValue(physical,writer.Snapshot.MatchElapsed(writer.ClockNow)+3);
     writer.TryDebug(M0bDebugOperation.NextRound,0,0);await Wait(()=>a.Snapshot.Bodies.Body(victim).Phase==M3Phase.Playing&&b.Snapshot.Bodies.Body(victim).Phase==M3Phase.Playing,"explicit new round only");
     Check(writer.Snapshot.Slot(victim).Hp==3&&writer.Snapshot.Bodies.Body(victim).Generation>elimgen,"round boundary explicit reset");
+    writer.TryDebug(M0bDebugOperation.Phase,0,(int)M0bPhase.Playing);
+    await Wait(()=>left.Snapshot.BodyGeneration==a.Snapshot.Bodies.Left.Generation&&right.Snapshot.BodyGeneration==b.Snapshot.Bodies.Right.Generation,"new body owner publication");
+    Seed(left,a,ar,0,new Vector3(-7,0,3));Seed(right,b,br,1,new Vector3(7,0,3));
+    await Wait(()=>writer.Snapshot.Bodies.Left.Motion.Feet==new Vector3(-7,0,3)&&writer.Snapshot.Bodies.Right.Motion.Feet==new Vector3(7,0,3),"early new-round authoritative body pose",.8);
+    Debug.Log("[M3] NATIVE NGO PASS early new-round live body pose despite previous RoundEnd publication cursor +3s; injected cursor, NOT Cloud/GUI.");
     Debug.Log("[M3] NGO/UTP two-peer PASS: real pickup/throw/swept hit RPC, one HP/event, replicated protected phases, native collider disabled/restored, single player identities, resource/ball timers continue, three injected handoffs with body-aware ACK/root/joint velocity freeze, HP0 elimination and explicit next-round only. Auth/Lobby and final-HP fixture; NOT Cloud or GUI.");
    }finally{
     if(ast!=null)UnityEngine.Object.Destroy(ast);if(bst!=null)UnityEngine.Object.Destroy(bst);if(marker!=null)UnityEngine.Object.Destroy(marker);await Delay(.1);

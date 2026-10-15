@@ -3,10 +3,18 @@ using UnityEngine;
 using DodgeDislodge.M1;
 namespace DodgeDislodge.M3 {
  public static class M3Simulation {
-  public static void Advance(ref M3Body b,M3Parameters p,M1MovementSettings movement,ref M3PhysicsRig rig,float duration,float width,float depth,Material material,bool paused) {
+  public static void Advance(ref M3Body b,M3Parameters p,M1MovementSettings movement,ref M3PhysicsRig rig,float duration,float width,float depth,Material material,bool paused,DodgeDislodge.M4c.M4cSnapshot arena=default) {
    if(paused||b.Phase==M3Phase.Playing||b.Phase==M3Phase.Stopped||duration<=0)return;
    float remaining=duration;
    while(remaining>1e-7f) {
+    if(arena.Enabled)rig.SetFloor(arena.InitialWidth,arena.InitialDepth);
+    // Retarget only a replacement falling body after safe bounds change, before it lands.
+    // Preserve every vertical pose/velocity, generation and deadline; ragdoll stays physical.
+    if(arena.Enabled&&b.Phase==M3Phase.Falling&&!M4c.M4cFloor.Contains(arena,b.Torso.Position)){
+     Vector3 shift=b.SafeFeet-b.Torso.Position;shift.y=0;
+     for(int i=0;i<6;i++){var bone=b.Bone(i);bone.Position+=shift;b.SetBone(i,bone);}rig.Load(b);
+     Trace(b,"replacement safe landing retarget after zone shrink");
+    }
     float dt=Mathf.Min(p.PhysicsStep,remaining);
     if(b.Phase==M3Phase.Ragdoll||b.Phase==M3Phase.Falling||b.Phase==M3Phase.GettingUp)
      dt=(float)Math.Min(dt,Math.Max(1e-6,b.Deadline-b.SimulatedSeconds));

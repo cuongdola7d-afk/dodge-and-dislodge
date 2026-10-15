@@ -145,7 +145,7 @@ namespace DodgeDislodge.M0c
             if (!Ready) return;
             CacheMotion();
             Evaluate(); // Evaluate stale leases before accepting a pulse after takeover.
-            if (Time.realtimeSinceStartupAsDouble >= _nextPulse && NetworkManager.IsConnectedClient)
+            if (Time.realtimeSinceStartupAsDouble >= _nextPulse && NetworkManager.IsConnectedClient && Snapshot.Stage != M0cRecoveryStage.Finished)
             {
                 _nextPulse = Time.realtimeSinceStartupAsDouble + 0.25;
 #if UNITY_EDITOR
@@ -203,6 +203,7 @@ namespace DodgeDislodge.M0c
                         if(!movement.Restore(pose.Motion,s.RoomId.ToString(),Context.AuthenticationId,slot,s.Epoch))return false;
                     }
                     else obj.GetComponent<NetworkTransform>().Teleport(pose.Position, pose.Rotation, Vector3.one);
+                    if(_match.Snapshot.Arena.Enabled && DodgeDislodge.M4c.M4cPrototype.Instance?.RestoreBeforeAck(_match.Snapshot)!=true)return false;
                     if(_match.Snapshot.Bodies.Enabled && GetComponent<DodgeDislodge.M3.M3State>()?.RestoreBeforeAck(slot)!=true)return false;
                     if(_match.Snapshot.Utilities.Enabled && DodgeDislodge.M4b.M4bPrototype.Instance?.VisualsMatch(_match.Snapshot)!=true)return false;
                     _restoredEpoch = s.Epoch;
@@ -265,6 +266,7 @@ namespace DodgeDislodge.M0c
         {
             if (!Ready || !_match.CanWrite) return;
             var s = Snapshot;
+            if (s.Stage == M0cRecoveryStage.Finished && _match.Snapshot.Phase == M0bPhase.MatchEnd) return;
             double now = _match.ClockNow;
             var previousStage=s.Stage;
             // DA readers can receive disconnect before obtaining object ownership. Recheck

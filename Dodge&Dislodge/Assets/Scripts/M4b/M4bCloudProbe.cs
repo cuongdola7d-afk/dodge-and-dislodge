@@ -32,8 +32,9 @@ namespace DodgeDislodge.M4b {
  async Task Wait(Func<bool> predicate,string why){while(!predicate()){if(File.Exists(PathFor("CANCEL")))throw new OperationCanceledException("probe cancellation requested");if(Time.realtimeSinceStartupAsDouble>end)throw new TimeoutException(why);await Task.Yield();}}
  bool Ready(){m=M0bMatchState.FindFor(c?.Netcode);return m?.Ready==true&&m.GetComponent<M0cRecoveryState>()?.Ready==true&&m.Snapshot.Loop.Enabled;}
  void Capture(string name){if(!Application.isBatchMode&&Array.IndexOf(Environment.GetCommandLineArgs(),"-dd-m4b-gui-evidence")>=0)StartCoroutine(Frame(name));}
- System.Collections.IEnumerator Frame(string name){yield return new WaitForEndOfFrame();if(!Ready())yield break;
- var texture=ScreenCapture.CaptureScreenshotAsTexture();File.WriteAllBytes(PathFor(Role+"-"+name+".png"),texture.EncodeToPNG());Destroy(texture);Record("GUI RENDER captured "+name+" (scripted input, not manual)");
+ System.Collections.IEnumerator Frame(string name){yield return new WaitForEndOfFrame();if(scenario.StartsWith("m4c-"))yield return new WaitForEndOfFrame();if(!Ready())yield break;
+ if(scenario.StartsWith("m4c-")){DodgeDislodge.M4c.M4cRenderEvidence.Save(Camera.main,PathFor(Role+"-"+name+".png"));Record("OFFSCREEN camera rendered "+name+" (actual URP scene, excludes HUD; scripted, not manual GUI)");}
+ else {var texture=ScreenCapture.CaptureScreenshotAsTexture();File.WriteAllBytes(PathFor(Role+"-"+name+".png"),texture.EncodeToPNG());Destroy(texture);Record("GUI RENDER captured "+name+" (scripted input, not manual)");}
  }
  async void CaptureEndMid(){string room=m.Snapshot.RoomId.ToString();ulong generation=m.Snapshot.Loop.MatchGeneration;int round=m.Snapshot.Round;double at=Time.realtimeSinceStartupAsDouble+.6;
  await Wait(()=>Time.realtimeSinceStartupAsDouble>=at,"final ragdoll mid render");
@@ -44,11 +45,34 @@ namespace DodgeDislodge.M4b {
  async Task Barrier(string id){Publish(id+"-"+Role+".txt","ok");await Wait(()=>File.Exists(PathFor(id+"-"+(host?"guest":"host")+".txt")),"peer barrier "+id);}
  async Task Connect(){
  if(!host){await Wait(()=>File.Exists(PathFor("code.txt")),"code");typeof(M0aSessionController).GetField("_code",BindingFlags.NonPublic|BindingFlags.Instance).SetValue(c,File.ReadAllText(PathFor("code.txt")).Trim());}
+ if(!host&&scenario=="network-lifecycle"){
+ bool injected=false;
+ M0cScopedNetworkHandler.TestBeforeSdkConfigure=configuration=>{
+  if(injected)return;injected=true;
+  var field=typeof(Unity.Services.Multiplayer.NetworkConfiguration).GetField("<RelayServerData>k__BackingField",BindingFlags.Instance|BindingFlags.NonPublic);
+  var data=configuration.RelayServerData;
+  data.Endpoint=Unity.Networking.Transport.NetworkEndpoint.LoopbackIpv4.WithPort(1);
+  field.SetValue(configuration,data);
+  Record("FIXTURE divert ONLY this Join Relay endpoint to loopback:1; actual UTP BIND/NGO failure expected, NOT home-WiFi evidence");
+ };
+ bool rejected=false;try{await Invoke(c,"ConnectAsync",false);}catch(Exception e){rejected=true;Record("EXPECTED JOIN failure "+e.GetType().Name);}
+ finally{M0cScopedNetworkHandler.TestBeforeSdkConfigure=null;}
+ Check(injected&&rejected&&!c.Netcode.IsListening&&!c.Netcode.ShutdownInProgress&&c.Session==null,"failed Join not fully cleaned");
+ var room=File.ReadAllText(PathFor("room-id.txt")).Trim();
+ // Cleanup has already queried service membership for this exact failed code and awaited removal ACK.
+ // A second immediate GetJoined would exceed Lobby's endpoint limit and tests the fixture, not cleanup.
+ Check(c.LastFailedJoinMembershipReconciled,"failed Join backend membership not reconciled");
+ Record("JOIN failure local stopped, backend membership absent; retry same room without restart");
+ }
  var connecting=Invoke(c,"ConnectAsync",host);await Wait(()=>connecting.IsCompleted,"MPS initial connect");await connecting;
  await Wait(()=>Ready()&&c.GameReadyCount>0,"snapshot/player ready");
  if(host){Check(c.GameReadyCount==1,"creator count");Loop.RequestReady(true);await Wait(()=>m.Snapshot.Loop.LeftReady,"solo ready");
- Check(m.Snapshot.Phase==M0bPhase.Waiting&&m.Snapshot.Round==0,"one ready started");Record("one ready remains Waiting");Publish("code.txt",c.Session.Code);}
- await Wait(()=>Ready()&&c.GameReadyCount==2&&Recovery.Snapshot.Armed,"both real clients ready");
+ Check(m.Snapshot.Phase==M0bPhase.Waiting&&m.Snapshot.Round==0,"one ready started");Record("one ready remains Waiting");Publish("code.txt",c.Session.Code);Publish("room-id.txt",c.Session.Id);}
+ string readiness="";
+ await Wait(()=>{if(scenario.StartsWith("m4c-")&&Ready()){var snap=m.Snapshot;var r=Recovery.Snapshot;var motion=Local()?.Snapshot??default;
+ string key=$"{c.GameReadyCount}/{snap.FindSlot(c.PlayerId)}/{snap.Left.Present}/{snap.Right.Present}/{r.Armed}/{r.Left.HasPose}/{r.Right.HasPose}/{motion.Enabled}/{motion.BodyGeneration}/{snap.Bodies.Left.Generation}/{snap.Bodies.Right.Generation}";
+ if(readiness!=key){readiness=key;Record("M4c initial readiness ready/slot/present/armed/pose/local-motion/body-gen="+key);}}
+ return Ready()&&c.GameReadyCount==2&&Recovery.Snapshot.Armed;},"both real clients ready");
  Record($"CONNECTED auth={c.PlayerId} slot={c.LocalSide} lobby={c.Session.PlayerCount} ready={c.GameReadyCount} room={m.Snapshot.RoomId}");
  }
  async Task BeginProbeMatch(int game){
@@ -183,7 +207,7 @@ namespace DodgeDislodge.M4b {
  M4bState Utilities=>m.GetComponent<M4bState>();
  async Task OwnerAt(Vector3 point){var move=Local();var motion=move.Snapshot;point.y=0;motion.Feet=point;motion.Velocity=Vector3.zero;motion.Aim=c.LocalSide==0?Vector3.right:Vector3.left;
  Check(move.Restore(motion,m.Context.RoomId,c.PlayerId,c.LocalSide,Recovery.Snapshot.Epoch),"scripted owner placement");double at=Time.realtimeSinceStartupAsDouble+.3;
- await Wait(()=>Time.realtimeSinceStartupAsDouble>=at&&m.GetComponent<M0dBallState>().MotionFor(c.Netcode.LocalClientId).Enabled,"native owner pose publication");}
+ await Wait(()=>Time.realtimeSinceStartupAsDouble>=at&&m.GetComponent<M0dBallState>().MotionFor(c.Netcode.LocalClientId).Enabled,"native owner pose publication");if(scenario.StartsWith("m4c-"))Record($"M4c OWNER POSE slot={c.LocalSide} requested={point} local={move.Snapshot.Feet} settings={move.Settings.CourtHalfWidth}/{move.Settings.CourtHalfDepth} body={move.Snapshot.BodyGeneration} epoch={move.Snapshot.Epoch}/{Recovery.Snapshot.Epoch}");}
  async Task UtilitySet(M4bKind first,M4bKind second){await Barrier("setup-"+first+"-"+second);
  if(m.CanWrite){for(int slot=0;slot<2;slot++){Check(Utilities.TestGrant(slot,first),"fixture grant Q");if(second!=M4bKind.None)Check(Utilities.TestGrant(slot,second),"fixture grant E");}}
  await Wait(()=>Ready()&&m.Snapshot.Utilities.Left.Q.Kind==first&&m.Snapshot.Utilities.Right.Q.Kind==first&&(second==M4bKind.None||m.Snapshot.Utilities.Left.E.Kind==second&&m.Snapshot.Utilities.Right.E.Kind==second),"fixture inventory replicated");
@@ -422,14 +446,129 @@ namespace DodgeDislodge.M4b {
  await UtilitySet(M4bKind.Heal,M4bKind.None);await AuditDropPick("new-round");
  Record("PICKUP AUDIT Cloud single requests both peers PASS. Scripted poses/keys/RPC, NOT physical F GUI.");
  }
+
+ void FloorCheck(int stage){
+ var snap=m.Snapshot;var a=snap.Arena;var view=DodgeDislodge.M4c.M4cPrototype.Instance;
+ Check(a.Stage==stage&&view.RestoreBeforeAck(snap)&&view.VisualsMatch(snap),"retained physical floor snapshot/renderer");
+ Check(M4bState.FloorExists(new Vector3(-11,0,7))&&M4bState.FloorExists(new Vector3(11,0,-7))&&M4bState.FloorExists(new Vector3(-3,0,3)),"safe AND dangerous physical floor rays");
+ float area=4*a.HalfWidth*a.HalfDepth;Check(Mathf.Abs(area-384*a.Area(stage))<.002f&&Players()==2,"safe initial area / two identities");
+ Record($"M4c DANGER FLOOR stage={stage} physical=24x16 safeArea={area:F3} clock={a.Clock:F3} next={a.NextAt}");Capture("m4c-danger-stage-"+stage);
+ }
+ async Task NearShrink(int milestone,string tag){
+ await Barrier("near-"+tag);if(m.CanWrite)Check(m.GetComponent<DodgeDislodge.M4c.M4cState>().TestNear(milestone),"TEST milestone -4");
+ await Wait(()=>Ready()&&m.Snapshot.Arena.Warning&&m.Snapshot.Arena.Stage==milestone,"warning "+tag);
+ Check(m.Snapshot.Arena.NextAt-m.Snapshot.Arena.Clock<=3.02,"production warning3");
+ Record($"M4c DANGER warning stage={milestone} next={m.Snapshot.Arena.NextAt} remaining={m.Snapshot.Arena.NextAt-m.Snapshot.Arena.Clock:F3} TEST started -4s");
+ Capture("m4c-danger-warning-"+milestone);await Barrier("warning-"+tag);
+ }
+ ulong ZoneCount(int slot)=>slot==0?m.Snapshot.Arena.LeftDamageCount:m.Snapshot.Arena.RightDamageCount;
+ void DangerBallFixture(){
+ var n=m.Snapshot;double now=n.MatchElapsed(m.ClockNow);var b=n.Ball;b.Mode=M0dBallMode.Free;b.Kind=M0dShotKind.None;b.CanDamage=false;b.Grounded=true;b.HasTouchedFloor=true;b.Position=new Vector3(-11,b.Loop.BallRadius,3);b.Velocity=Vector3.zero;b.SimulatedSeconds=now;
+ b.Loop.DangerActive=false;b.Loop.OutsideActive=false;b.Loop.ControlActive=false;b.Loop.HolderSlot=-1;b.Loop.HolderId=default;b.Loop.FreeSince=now;DodgeDislodge.M2.M2BallRules.DisturbRetrieval(ref b);n.Ball=b;Check(m.TryCommitBall(n,n.Revision),"Free danger fixture");
+ }
+ async Task DangerRecovery(int pass){
+ await Barrier("zone-recovery-"+pass);ulong recalls=m.Snapshot.Ball.Loop.Recalls;int receiver=m.Snapshot.Ball.Loop.ReceiverSlot;
+ await OwnerAt(new Vector3(c.LocalSide==0?-11:11,0,0));await Barrier("zone-enter-"+pass);
+ await Wait(()=>Ready()&&m.Snapshot.Arena.LeftDamageAt>m.Snapshot.Arena.Clock&&m.Snapshot.Arena.RightDamageAt>m.Snapshot.Arena.Clock,"independent zone cooldowns");
+ if(m.CanWrite)DangerBallFixture();await Wait(()=>Ready()&&m.Snapshot.Ball.Loop.DangerActive,"Free timer started before disconnect");
+ await Barrier("zone-free-confirmed-"+pass);
+ bool disconnecting=Role==disconnectRole,began=false,countdown=false;double deadline=0;M0bMatchSnapshot held=default;
+ await Wait(()=>{
+ if(disconnecting&&!began&&Ready()){began=true;Record($"M4c DANGER TEST shutdown6 pass={pass} writer={m.CanWrite} clock={m.Snapshot.Arena.Clock:F3} hp={m.Snapshot.Left.Hp}/{m.Snapshot.Right.Hp} ballRemaining={m.Snapshot.Ball.Loop.DangerRemaining(m.Snapshot.Ball.SimulatedSeconds):F3}");c.Recovery.BeginRecovery(6);return false;}
+ if(!Ready())return false;var snap=m.Snapshot;var r=Recovery.Snapshot;
+ if(r.Stage==M0cRecoveryStage.Reconnecting){
+ if(deadline==0){deadline=r.Deadline;Record($"M4c DANGER PAUSE pass={pass} deadline={deadline:F3} clock={snap.Arena.Clock:F3}");}
+ Check(deadline==r.Deadline,"15 deadline restarted");
+ if(!disconnecting&&!File.Exists(PathFor("danger-held-"+pass+".bin"))){using(var w=new FastBufferWriter(8192,Allocator.Temp)){w.WriteValueSafe(snap);File.WriteAllBytes(PathFor("danger-held-"+pass+".bin"),w.ToArray());}}
+ }
+ if(r.Stage==M0cRecoveryStage.ResumeCountdown){
+ if(!countdown){using(var reader=new FastBufferReader(File.ReadAllBytes(PathFor("danger-held-"+pass+".bin")),Allocator.Temp))reader.ReadValueSafe(out held);if(deadline==0)deadline=r.Deadline;Record($"M4c DANGER ACK countdown3 pass={pass} deadline={r.Deadline:F3} clock={snap.Arena.Clock:F3}");}
+ Check(deadline==r.Deadline&&snap.Arena.Equals(held.Arena)&&snap.Ball.Equals(held.Ball)&&snap.Bodies.Equals(held.Bodies)&&snap.Utilities.Equals(held.Utilities)&&snap.Left.Hp==held.Left.Hp&&snap.Right.Hp==held.Right.Hp,"zone cooldown/Free timer/HP/body changed during pause/countdown");
+ Check(DodgeDislodge.M4c.M4cPrototype.Instance.RestoreBeforeAck(snap),"floor/overlay before ACK");countdown=true;
+ }
+ Check(r.Stage!=M0cRecoveryStage.Finished&&!c.Recovery.LocalStopped,"real Cloud recovery expired");
+ return countdown&&r.Stage==M0cRecoveryStage.Running&&!c.Recovery.IsRecovering;
+ },"zone recovery resume");
+ Check(Players()==2&&m.Snapshot.Arena.LeftDamageCount==held.Arena.LeftDamageCount&&m.Snapshot.Arena.RightDamageCount==held.Arena.RightDamageCount,"duplicate zone hit/body on resume");
+ Record($"M4c DANGER RESUME pass={pass} clock={m.Snapshot.Arena.Clock:F3} hp={m.Snapshot.Left.Hp}/{m.Snapshot.Right.Hp} ballRemaining={m.Snapshot.Ball.Loop.DangerRemaining(m.Snapshot.Ball.SimulatedSeconds):F3}");
+ await OwnerAt(new Vector3(c.LocalSide==0?-6:6,0,0));await Barrier("zone-safe-"+pass);
+ await Wait(()=>Ready()&&m.Snapshot.Ball.Loop.Recalls==recalls+1,"resume remaining Free1 recall");Check(m.Snapshot.Ball.Loop.ReceiverSlot==receiver&&m.Snapshot.Ball.Loop.RecallReason==DodgeDislodge.M2.M2RecallReason.DangerZone&&DodgeDislodge.M4c.M4cFloor.Contains(m.Snapshot.Arena,m.Snapshot.Ball.Position),"one zone recall same receiver safe");
+ Record("M4c DANGER Cloud recovery PASS pass="+pass+" internet active TEST, NOT outage/GUI");
+ await Barrier("zone-recovery-complete-"+pass);
+ }
+
+ async Task NetworkLifecycle(){
+ await Barrier("network-first-join");Record("failed Join -> fresh Join same room both ready2 PASS");
+ string original=c.Session.Id;
+ // Recovery each direction, keeping the original 15s window and three-second ACK countdown.
+ if(m.CanWrite)Check(m.GetComponent<DodgeDislodge.M4c.M4cState>().TestNear(0),"near60");
+ await Wait(()=>Ready()&&m.Snapshot.Arena.Stage==1,"danger stage for recovery");
+ disconnectRole="guest";await DangerRecovery(0);disconnectRole="host";await DangerRecovery(1);
+ disconnectRole="guest";await Terminal();await Barrier("network-timeout-terminal");
+ await c.Recovery.WaitForRetirementAsync();await Invoke(c,"LeaveRoomAsync");
+ Check(c.Session==null&&!c.Netcode.IsListening&&!c.Netcode.ShutdownInProgress&&!c.Recovery.IsRetiring,"timeout cleanup not quiescent");
+ await Barrier("network-old-room-left");
+ if(!host){await Wait(()=>File.Exists(PathFor("network-code2.txt")),"new room code");typeof(M0aSessionController).GetField("_code",BindingFlags.NonPublic|BindingFlags.Instance).SetValue(c,File.ReadAllText(PathFor("network-code2.txt")).Trim());}
+ await Invoke(c,"ConnectAsync",host);
+ if(host)Publish("network-code2.txt",c.Session.Code);
+ await Wait(()=>Ready()&&c.GameReadyCount==2,"new room both NGO/snapshot ready");
+ Check(c.Session.Id!=original&&m.Snapshot.Round==0&&m.Snapshot.Phase==M0bPhase.Waiting&&!c.Recovery.LocalCancelled&&Players()==2,"old-room callback/state polluted new room");
+ await Barrier("network-new-room");Record("NETWORK LIFECYCLE Cloud scripted PASS failed real BIND fixture -> Join retry; recovery two directions; timeout15 -> cleanup -> new room2/2. NOT two-machine/outage/GUI.");
+ }
+ async Task DangerBodies(){
+ for(int pass=0;pass<2;pass++){
+ await Barrier("danger-body-setup-"+pass);if(m.CanWrite){var n=m.Snapshot;n.Left.Hp=n.Right.Hp=3;Check(m.TryCommitBall(n,n.Revision),"body HP fixture");}
+ await Wait(()=>m.Snapshot.Left.Hp==3&&m.Snapshot.Right.Hp==3,"body HP3 observed");await Barrier("danger-body-hp3-"+pass);
+ await Wait(()=>Ready()&&m.Snapshot.Ball.Mode==M0dBallMode.Free&&DodgeDislodge.M4c.M4cFloor.Contains(m.Snapshot.Arena,m.Snapshot.Ball.Position),"Free ready for body shot");
+ int shooter=m.Snapshot.Ball.Loop.ReceiverSlot,victim=1-shooter;ulong hits=m.Snapshot.Ball.HitCount;
+ if(c.LocalSide==victim)await OwnerAt(new Vector3(victim==0?-10.5f:10.5f,0,0));else await OwnerAt(new Vector3(shooter==0?-6:6,0,0));
+ await Barrier("danger-body-poses-"+pass);
+ await Wait(()=>Mathf.Abs(m.Snapshot.Bodies.Body(victim).Motion.Feet.x-(victim==0?-10.5f:10.5f))<.01f,"authoritative hit root");
+ ulong zones=ZoneCount(victim);
+ if(c.LocalSide==shooter){await OwnerAt(m.Snapshot.Ball.Position);m.GetComponent<M0dBallState>().RequestPickup();await Wait(()=>m.Snapshot.Ball.Mode==M0dBallMode.Held,"single body pickup");m.GetComponent<M0dBallState>().RequestThrow(shooter==0?Vector3.right:Vector3.left,M0dShotKind.Low,1);}
+ await Wait(()=>Ready()&&m.Snapshot.Ball.HitCount==hits+1&&m.Snapshot.Bodies.Body(victim).Phase==M3Phase.Ragdoll,"real body hit");
+ await Wait(()=>!DodgeDislodge.M4c.M4cFloor.Contains(m.Snapshot.Arena,m.Snapshot.Bodies.Body(victim).Torso.Position),"native ragdoll enters danger");
+ Check(m.Snapshot.Slot(victim).Hp==2&&ZoneCount(victim)==zones,"ragdoll dangerous floor protection");Capture("m4c-danger-ragdoll-"+victim);
+ Record($"M4c DANGER real swept hit protected victim={victim} root={m.Snapshot.Bodies.Body(victim).Motion.Feet} torso={m.Snapshot.Bodies.Body(victim).Torso.Position} HP2");
+ await Wait(()=>Ready()&&m.Snapshot.Bodies.Body(victim).Phase==M3Phase.Falling,"body Falling");Capture("m4c-danger-falling-"+victim);
+ await Wait(()=>Ready()&&m.Snapshot.Bodies.Body(victim).Phase==M3Phase.GettingUp,"body GettingUp");Capture("m4c-danger-getup-"+victim);
+ await Wait(()=>Ready()&&m.Snapshot.Bodies.Body(victim).Phase==M3Phase.Playing,"body control");Check(m.Snapshot.Slot(victim).Hp==2&&ZoneCount(victim)==zones&&DodgeDislodge.M4c.M4cFloor.Contains(m.Snapshot.Arena,m.Snapshot.Bodies.Body(victim).Motion.Feet),"protected respawn safe with no extra zone damage");await Barrier("danger-body-safe-"+pass);
+ }
+ Record("M4c DANGER both real shot directions protected ragdoll/Falling/GettingUp safe landing PASS");
+ }
+ async Task ShrinkProbe(){
+ await Wait(()=>Ready()&&m.Snapshot.Arena.Enabled,"danger state initialized");FloorCheck(0);
+ await UtilitySet(M4bKind.Glove,M4bKind.Heal);Utilities.Request(0,M4bAction.Use);await Wait(()=>m.Snapshot.Utilities.Peer(c.LocalSide).Glove,"glove");
+ await Barrier("danger-items");if(m.CanWrite){Check(Utilities.TestSpawn(0,M4bKind.Heal,new Vector3(-11,0,3)),"outer item");Check(Utilities.TestSpawn(1,M4bKind.Glue,new Vector3(3,0,3)),"inner item");}
+ await Wait(()=>m.Snapshot.Utilities.Drop(0).Item.Exists&&m.Snapshot.Utilities.Drop(3).Item.Exists,"items");ulong inner=m.Snapshot.Utilities.Drop(3).Item.Id;double expiry=m.Snapshot.Utilities.Drop(3).ExpiresAt;ulong inventory=m.Snapshot.Utilities.Peer(c.LocalSide).E.Id;
+ await NearShrink(0,"danger-first");await Wait(()=>Ready()&&m.Snapshot.Arena.Stage==1,"80%");FloorCheck(1);
+ Check(!m.Snapshot.Utilities.Drop(0).Item.Exists&&m.Snapshot.Utilities.Drop(3).Item.Id==inner&&m.Snapshot.Utilities.Drop(3).ExpiresAt==expiry&&m.Snapshot.Utilities.Peer(c.LocalSide).Glove&&m.Snapshot.Utilities.Peer(c.LocalSide).E.Id==inventory,"shrink kept inventory/buff/lifetime and removed only dangerous item");
+ disconnectRole="host";await DangerRecovery(0);disconnectRole="guest";await DangerRecovery(1);
+ await Barrier("danger-heal-fixture");if(m.CanWrite){var n=m.Snapshot;n.Left.Hp=n.Right.Hp=3;Check(m.TryCommitBall(n,n.Revision),"TEST HP3 fixture");}await Wait(()=>m.Snapshot.Left.Hp==3&&m.Snapshot.Right.Hp==3,"restore HP via TEST for independent case");await Barrier("danger-hp3-observed");
+ // Keep a full cooldown through quick safe re-entry. Local owner pose is scripted, not keyboard input.
+ ulong count=ZoneCount(c.LocalSide);await OwnerAt(new Vector3(c.LocalSide==0?-11:11,0,0));await Wait(()=>ZoneCount(c.LocalSide)==count+1,"instant damage on entry");double next=m.Snapshot.Arena.DamageAt(c.LocalSide);
+ await OwnerAt(new Vector3(c.LocalSide==0?-6:6,0,0));await OwnerAt(new Vector3(c.LocalSide==0?-11:11,0,0));
+ Check(ZoneCount(c.LocalSide)==count+1&&m.Snapshot.Arena.DamageAt(c.LocalSide)==next,"safe re-entry reset/bypassed cooldown");
+ await Wait(()=>ZoneCount(c.LocalSide)==count+2,"one second next zone tick");Check(m.Snapshot.Arena.DamageAt(c.LocalSide)>=next+1-1e-6&&m.Snapshot.Bodies.Body(c.LocalSide).Phase==M3Phase.Playing,"zone tick1/control");await OwnerAt(new Vector3(c.LocalSide==0?-6:6,0,0));await Barrier("danger-reentry-pass");Record("M4c DANGER rapid re-entry cooldown PASS; owner placements scripted");
+ await DangerBodies();
+ // Attack still sweeps and bounces on the full physical floor while outside safe bounds.
+ if(m.CanWrite){var n=m.Snapshot;var b=n.Ball;b.Mode=M0dBallMode.Attack;b.CanDamage=true;b.HasTouchedFloor=false;b.Grounded=false;b.Position=new Vector3(-11,.45f,3);b.Velocity=Vector3.forward*12;b.SimulatedSeconds=n.MatchElapsed(m.ClockNow);b.Loop.FreeSince=0;b.Loop.DangerActive=false;b.ShotId++;n.Ball=b;Check(m.TryCommitBall(n,n.Revision),"Attack fixture");}
+ await Wait(()=>Ready()&&m.Snapshot.Ball.Mode==M0dBallMode.Attack&&m.Snapshot.Ball.HasTouchedFloor&&m.Snapshot.Ball.CanDamage,"Attack actual dangerous floor contact still damaging");Check(!m.Snapshot.Ball.Loop.OutsideActive&&!m.Snapshot.Ball.Loop.DangerActive,"Attack recalled just for danger");Record("M4c DANGER Attack physics floor/damage PASS (fixture shot)");await Barrier("attack-contact");
+ await Wait(()=>Ready()&&m.Snapshot.Ball.Mode==M0dBallMode.Free&&DodgeDislodge.M4c.M4cFloor.Contains(m.Snapshot.Arena,m.Snapshot.Ball.Position),"spent fixture returned");
+ for(int stage=2;stage<=4;stage++){if(stage==4)await OwnerAt(new Vector3(c.LocalSide==0?-3:3,0,0));await NearShrink(stage-1,"danger-stage-"+stage);await Wait(()=>Ready()&&m.Snapshot.Arena.Stage==stage,"safe stage"+stage);FloorCheck(stage);}
+ await Barrier("danger-drop");var peer=m.Snapshot.Utilities.Peer(c.LocalSide);Utilities.Request(1,M4bAction.Drop);await Wait(()=>!m.Snapshot.Utilities.Peer(c.LocalSide).E.Exists,"real safe drop RPC");foreach(var d in new[]{m.Snapshot.Utilities.Drop(0),m.Snapshot.Utilities.Drop(1),m.Snapshot.Utilities.Drop(2),m.Snapshot.Utilities.Drop(3),m.Snapshot.Utilities.Drop(4),m.Snapshot.Utilities.Drop(5)})if(d.Item.Exists)Check(DodgeDislodge.M4c.M4cFloor.Contains(m.Snapshot.Arena,d.Position),"drop native safe point");Record("M4c DANGER drop RPC safe, inventory atomic");
+ await NearShrink(4,"danger-final");await Wait(()=>Ready()&&m.Snapshot.Phase==M0bPhase.RoundEnd,"180 final batch");FloorCheck(5);Check(m.Snapshot.Loop.RoundWinner==-1&&m.Snapshot.Loop.CompletedRounds==1&&m.Snapshot.Bodies.Left.Deadline==0&&m.Snapshot.Bodies.Right.Deadline==0,"one final draw/respawn cancelled");
+ for(int round=2;round<=5;round++){await Wait(()=>Ready()&&m.Snapshot.Round==round&&m.Snapshot.Phase==M0bPhase.Playing,"round reset"+round);Check(m.Snapshot.Arena.Stage==0&&m.Snapshot.Arena.LeftDamageAt==0&&m.Snapshot.Arena.RightDamageAt==0&&!m.Snapshot.Ball.Loop.DangerActive,"new round cooldown/state reset");await NearShrink(4,"danger-final-round"+round);await Wait(()=>Ready()&&m.Snapshot.Phase==M0bPhase.RoundEnd,"draw"+round);}
+ await Wait(()=>Ready()&&m.Snapshot.Phase==M0bPhase.MatchEnd,"five draws end");Check(m.Snapshot.Loop.ResultWinner==-1,"draw match");await Replay(0);await BeginProbeMatch(1);FloorCheck(0);Check(m.Snapshot.Loop.MatchGeneration==2&&m.Snapshot.Arena.LeftDamageAt==0&&m.Snapshot.Arena.RightDamageAt==0,"rematch reset");Record("M4c DANGER Cloud stages/cooldowns/recall/recovery/drop/final5/rematch PASS. Scripted fixtures/RPC/actual transport/renderer, NOT manual GUI.");
+ }
  async void Run(){
- end=Time.realtimeSinceStartupAsDouble+(scenario=="scores"?300:scenario=="inventory-glove"?180:130);
+ end=Time.realtimeSinceStartupAsDouble+(scenario.StartsWith("m4c-")?300:scenario=="scores"?300:scenario=="inventory-glove"?180:130);
  try{await Wait(()=>M0aSessionController.Instance!=null,"scene");c=M0aSessionController.Instance;Record("BEGIN real MPS/Auth/DA scripted; scenario="+scenario+"; NOT manual GUI or real outage");await Connect();await BeginProbeMatch(0);
- if(scenario=="pickup-audit")await PickupAudit();else if(scenario=="drop-heal")await DropHeal();else if(scenario=="inventory-glove")await InventoryGlove();else if(scenario=="glue-heal")await GlueHeal();else if(scenario=="glove-range")await GloveRange();else if(scenario.StartsWith("recovery-"))await UtilityRecovery();else if(scenario=="scores")await Scores();else if(scenario=="real-hits")await RealHits();else if(scenario=="forfeit"||scenario=="timeout")await Terminal();else await RecoverPhase();
+ if(scenario=="network-lifecycle")await NetworkLifecycle();else if(scenario.StartsWith("m4c-"))await ShrinkProbe();else if(scenario=="pickup-audit")await PickupAudit();else if(scenario=="drop-heal")await DropHeal();else if(scenario=="inventory-glove")await InventoryGlove();else if(scenario=="glue-heal")await GlueHeal();else if(scenario=="glove-range")await GloveRange();else if(scenario.StartsWith("recovery-"))await UtilityRecovery();else if(scenario=="scores")await Scores();else if(scenario=="real-hits")await RealHits();else if(scenario=="forfeit"||scenario=="timeout")await Terminal();else await RecoverPhase();
  await Barrier("finished");
  await Invoke(c,"LeaveRoomAsync");Record("cleanup");File.WriteAllText(PathFor(Role+".PASS"),"real Cloud scripted "+scenario);
  Quit(0);
- }catch(Exception e){Record("FAIL "+e);File.WriteAllText(PathFor(Role+".FAIL"),e.ToString());try{if(c!=null)await Invoke(c,"LeaveRoomAsync");}catch{}Quit(1);}
+ }catch(Exception e){Record("FAIL "+e);File.WriteAllText(PathFor(Role+".FAIL"),e.ToString());File.WriteAllText(PathFor("CANCEL"),"Owned test failed; preserve logs and stop the other probe.");try{if(c!=null)await Invoke(c,"LeaveRoomAsync");}catch{}Quit(1);}
  }
  void Quit(int code){
 #if UNITY_EDITOR

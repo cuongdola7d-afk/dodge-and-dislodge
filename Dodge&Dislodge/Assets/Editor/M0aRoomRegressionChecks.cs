@@ -167,7 +167,20 @@ namespace DodgeDislodge.Editor
                     var body = instance.GetComponent<NetworkObject>();
                     body.SpawnAsPlayerObject(manager.LocalClientId);
                     Require(body.IsSpawned, "Offline player object did not spawn.");
-                    await M0aNetworkShutdown.StopAsync(manager, new BrokenNetworkHandler());
+                    // Reproduce the exact installed NGO delayed-disconnect coroutine from the Cloud stack.
+                    // Hold FixedUpdate while shutdown disposes the old receive queue, then resume physics.
+                    bool staleDisconnectRan=false;
+                    float savedTimeScale=Time.timeScale;
+                    var disconnectType=typeof(NetworkManager).Assembly.GetType("Unity.Netcode.DisconnectReasonMessage",true);
+                    var callback=(System.Collections.IEnumerator)disconnectType.GetMethod("HandleDisconnectAfterReason",System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic)
+                        .Invoke(Activator.CreateInstance(disconnectType),new object[]{manager});
+                    Time.timeScale=0;
+                    manager.StartCoroutine(ObserveDisconnect(callback,()=>staleDisconnectRan=true));
+                    try{await M0aNetworkShutdown.StopAsync(manager, new BrokenNetworkHandler());}
+                    finally{Time.timeScale=savedTimeScale;}
+                    double afterStop=Time.realtimeSinceStartupAsDouble+.08;
+                    while(Time.realtimeSinceStartupAsDouble<afterStop)await Task.Yield();
+                    Require(!staleDisconnectRan,"Old SDK delayed disconnect resumed after NGO shutdown");
                     await Task.Yield();
                     Require(!manager.IsListening && !manager.ShutdownInProgress && body == null, "Shutdown retained NGO/player object.");
                 }
@@ -177,10 +190,17 @@ namespace DodgeDislodge.Editor
                 await M0aNetworkShutdown.StopAsync(manager, null);
                 manager.NetworkConfig = oldConfig;
             }
-            Debug.Log("[M0a] Regression passed: real NGO shutdown destroys player objects and allows restart (2 cycles).");
+            Debug.Log("[M0a] Regression passed: real NGO shutdown destroys player objects, cancels installed delayed-disconnect coroutine and allows restart (2 cycles).");
             Debug.Log("[M0a] All 9 offline room regression groups passed. Two-process online DA NOT tested.");
         }
 
+        private static System.Collections.IEnumerator ObserveDisconnect(System.Collections.IEnumerator sdk,Action resumed)
+        {
+            if(!sdk.MoveNext())yield break;
+            yield return sdk.Current;
+            resumed(); // Would enter DisconnectEventHandler with the old disposed message queue.
+            while(sdk.MoveNext())yield return sdk.Current;
+        }
         private static void Require(bool condition, string message)
         {
             if (!condition) throw new InvalidOperationException(message);

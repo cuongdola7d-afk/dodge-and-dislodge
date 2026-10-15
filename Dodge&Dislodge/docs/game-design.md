@@ -43,13 +43,13 @@ Tài liệu ghi lại quyết định từ cuộc trao đổi hiện tại. Chư
 | Nguồn utilities | Nhặt những món xuất hiện trên sân |
 | Utilities bản đầu | Găng trợ lực, glue bomb và hồi phục; clone/flash để giai đoạn sau |
 | Găng trợ lực | Bấm dùng để cường hóa lần ném tiếp theo: tăng tốc độ bóng và tích lực nhanh hơn |
-| Glue | Vùng tròn; bấm dùng mở vùng chọn có chuột làm tâm, bấm chuột đặt; chỉ tâm phải trên phần sân đối phương còn tồn tại, vùng được lấn vạch/mép; giảm tốc đi bộ/sprint, cấm dash và khóa bắt đầu jump khi grounded, ảnh hưởng mọi người |
+| Glue | Vùng tròn; bấm dùng mở vùng chọn có chuột làm tâm, bấm chuột đặt; chỉ tâm phải trên phần vùng an toàn sân đối phương, vùng được lấn vạch/mép; giảm tốc đi bộ/sprint, cấm dash và khóa bắt đầu jump khi grounded, ảnh hưởng mọi người |
 | Kho utility | Tối đa hai món; cho phép hai món cùng loại, mỗi món dùng riêng một lần; khi đầy không nhặt thêm đến khi dùng hoặc bỏ một món |
 | Xuất hiện utilities | Hai bên cùng lịch; đợt đầu 20 giây, mỗi 20 giây sinh 1 món/bên; loại/vị trí độc lập, ba loại xác suất bằng nhau; tối đa 3 món dưới sân/bên, tính chung spawn và đồ bỏ |
 | Nhận biết utilities | Thấy rõ loại món nằm trên sân trước khi nhặt |
 | Utility hồi phục | Bấm dùng để đứng yên và hồi 1 điểm, tối đa 3; di chuyển hoặc trúng bóng reset về 0 và dừng hồi, giữ món; phải bấm dùng lại để bắt đầu lại |
 | Hồi máu trong hiệp | Chỉ bằng nhặt và dùng utility hồi phục |
-| Thu hẹp sân | Tối đa ba lần; hai lần đầu sàn biến mất, người tự rơi bị loại. Ngoại lệ ragdoll bị hất khỏi sân còn HP vẫn trở lại; lần cuối loại mọi người còn sống |
+| Vùng nguy hiểm | Năm mốc, full floor24 ×16 giữ nguyên; safe80/60/40/20/0%; zone1HP/tối thiểu1s, jump vẫn chịu, M3 protected ngoại lệ, cuối180 batch hòa |
 | Hiệp hòa | Vẫn tính vào giới hạn năm hiệp |
 | Thắng trận | Thắng ba hiệp thì thắng trận; nếu hết năm hiệp, ai có nhiều hiệp thắng hơn thắng; bằng nhau hòa trận |
 
@@ -70,7 +70,7 @@ Bộ di chuyển, các mốc thử và các luật tương tác trong bảng rà
 | Thắng A, thắng B, hòa, hòa, hòa | Trận hòa 1–1 sau năm hiệp |
 | Năm hiệp đều hòa | Trận hòa 0–0 |
 
-Đã chốt cho prototype: hai bên bị loại cùng bước xử lý thì hòa hiệp; sự kiện cùng lúc xét bóng trúng → shrink → hồi máu và dừng khi hiệp kết thúc. Người thoát phòng hoặc mất kết nối cần thiết kế ở mục XVII.
+Đã chốt cho prototype: hai bên bị loại cùng bước xử lý thì hòa hiệp; sự kiện cùng lúc xét bóng trúng → shrink/sát thương vùng → hồi máu và dừng khi hiệp kết thúc. Người thoát phòng hoặc mất kết nối cần thiết kế ở mục XVII.
 
 ## V. Bóng — luật đã chốt cho prototype
 ### 1. Ném và tích lực
@@ -106,7 +106,7 @@ Bộ di chuyển, các mốc thử và các luật tương tác trong bảng rà
 - Hết 30 giây chưa ném: đổi quyền nhận đúng một lần, đưa Free không sát thương về phía đối phương, xóa holder/preparation, tăng generation để hủy charge và request release cũ. 30 giây mới chỉ bắt đầu sau F của bên nhận mới.
 - Không reset HP, điểm, stamina, cooldown hoặc đồng hồ trận khi đổi lượt/thu hồi. Pause/countdown dừng hạn nhặt, chuẩn bị, timer ngoài vùng, chờ chuyển và vật lý. Timeout chuẩn bị30 và ngoài vùng1 vẫn thu hồi ngay khi hết hạn, không yêu cầu dừng/chờ2; không có Free8.
 - Một authority quyết định nhặt/ném/hit/transfer/timeout/retrieval. Receiver, holder/Auth, lượt, shot ID, preparation deadline, pickup-window-started/running/deadline/remaining/config, cờ chờ chuyển/vị trí nằm yên/deadline và thông số dừng/chờ nằm trong MatchState snapshot. Remaining chờ chuyển = deadline − simulation cursor đã publish, không dùng realtime hoặc timestamp input chạy trước vật lý. Takeover/reconnect tiếp tục phần còn lại; không reset2, chuyển sớm hoặc chuyển hai lần. MatchEnd/Leave/phòng mới vô hiệu hóa chờ cũ.
-- Điểm nhặt an toàn trên sàn còn tồn tại; mốc cách vạch 4 m được clamp theo vùng hiện tại. Chưa triển khai shrink trong M2.
+- Điểm nhặt an toàn trên vùng an toàn; mốc cách vạch 4 m được clamp theo vùng hiện tại. Chưa triển khai shrink trong M2.
 
 ## VI. Di chuyển — đã chốt cho prototype
 | Cơ chế | Luật và mốc thử |
@@ -134,31 +134,31 @@ Bộ di chuyển, các mốc thử và các luật tương tác trong bảng rà
 - Đề xuất thu hồi bóng không làm mất buff; HUD/VFX thể hiện buff chờ. Các chi tiết này chưa riêng được duyệt trong bảng cuối.
 ### 3. Glue
 - Vùng tròn bán kính 2 m, tồn tại 5 giây. Q/E mở chọn theo tâm chuột; trái đặt, phải/Esc hủy. Đặt hợp lệ mới tiêu hao.
-- Chỉ tâm cần nằm trên sân đối phương còn tồn tại; vùng có thể lấn vạch/mép, ảnh hưởng mọi người kể cả người dùng/đồng đội.
+- Chỉ tâm cần nằm trên vùng an toàn sân đối phương; vùng có thể lấn vạch/mép, ảnh hưởng mọi người kể cả người dùng/đồng đội.
 - Được di chuyển khi chọn. Đề xuất trạng thái chọn chặn thao tác ném bóng bằng chuột và báo màu khi tâm không hợp lệ; không tiêu hao nếu chưa đặt hợp lệ.
 - Không gây sát thương; giảm 50% tốc đi bộ/sprint/crouch, cấm dash và khóa bắt đầu jump khi grounded trong vùng. Cú jump đã bắt đầu ngoài vùng vẫn hoàn thành; đáp xuống vùng mới khóa jump. Ra khỏi vùng/vùng hết hạn trả điều khiển, không lưu khóa vĩnh viễn.
-- Dash vào keo bị dừng, không hoàn hồi chiêu. Chồng vùng không tăng mức chậm; mỗi vùng có thời gian riêng, chỉ tác dụng trên sàn còn tồn tại.
+- Dash vào keo bị dừng, không hoàn hồi chiêu. Chồng vùng không tăng mức chậm; mỗi vùng có thời gian riêng, chỉ tác dụng trên vùng an toàn.
 ### 4. Hồi phục
 - Grounded đứng/crouch/đi/chạy bấm dùng hợp lệ tự dừng và hồi ngay, cả khi cầm bóng; 2,5 giây hồi 1 HP, tối đa 3. Đầy HP không bắt đầu/tiêu hao.
 - Input di chuyển đang giữ lúc bắt đầu hồi phải thả rồi nhấn lại mới hủy; hoàn tất không tự chạy lại theo phím cũ. Input di chuyển mới/trúng bóng reset về 0, dừng hồi và giữ món; trúng bóng vẫn trừ HP. Bấm dùng lại mới bắt đầu lại; hoàn thành mới tiêu hao.
 - Bắt đầu hồi hủy tích. Ném/jump/dash/dùng món khác hủy hồi trước rồi thực hiện hành động mới nếu hợp lệ; giữ món hồi.
 - HP về 0 hoặc hiệp kết thúc thì không tiếp tục hồi. Đây là nguồn hồi HP duy nhất trong hiệp.
 
-## VIII. Sân và shrink — đã chốt cho prototype
-- Sân ban đầu 20 × 12 m, hai nửa trái/phải; biên ban đầu chặn người, vạch giữa chặn người trong mọi tư thế. Bóng được qua vạch giữa.
-- Shrink lúc 60/100/140 giây, cảnh báo trước 3 giây. Hai lần đầu còn 70%/40% diện tích ban đầu, hai nửa thu đối xứng và giữ vạch giữa.
-- Thu từ biên ngoài về vạch giữa và chiều sâu về trung tâm; để giữ tỷ lệ hình, mỗi chiều nhân căn bậc hai tỷ lệ diện tích.
-- Sàn ngoài vùng mới biến mất; không tạo tường mới hoặc tự đẩy người vào. Người đang jump có thể quay về sàn còn lại; tự rơi xuống bị loại dù còn HP.
-- Ngoại lệ đã chốt: ragdoll sau trúng bóng bị hất khỏi sân còn HP vẫn trở lại theo mục XVI.
-- Đồ trên sàn mất bị xóa; glue chỉ tác dụng trên sàn còn lại; bóng đang bay tiếp tục bay, ra ngoài thì theo luật thu hồi.
-- Shrink cuối loại mọi người còn sống, hiệp hòa; hủy respawn đang chờ vì hiệp đã kết thúc.
+## VIII. Sân và shrink — vùng nguy hiểm đã chốt
+- Sân vật lý24 ×16m; biên ngoài/vạch giữa chặn người ở mọi tư thế, bóng được qua vạch.
+- Clock Playing từng hiệp60/90/120/150/180s, safe còn80/60/40/20/0% diện tích **ban đầu**; chiều rộng/sâu nhân sqrt(ratio), đối xứng x0/z0, warning3s.
+- Giữ full floor/collider, không tường shrink/clamp/teleport/đẩy người vào. Xét X/Z trong danger, jump thường vẫn damage.
+- Mỗi slot nhận ngay1HP rồi tối thiểu1 gameplay giây giữa hai lần. Ra/vào không reset/bỏ qua cooldown, về safe ngừng tick. Không ragdoll/knockback/khóa input, damage hủy heal; cooldown vùng không miễn bóng.
+- M3 ragdoll/Falling/GettingUp bảo vệ đến trả điều khiển, body mới đáp safe current half. HP0 loại một lần; cuối180 override bảo vệ/jump, batch hòa và hủy respawn.
+- Attack vẫn va chạm full floor; Free grounded trong danger liên tục1s mới recall đúng receiver/safe, không đổi deadline; Held/charge không zone recall.
+- Xóa floor item vùng mới danger, giữ inventory/buff/lifetime; glue/safe spawn/drop/return/respawn dùng safe query. Pause/countdown/recovery đóng băng, takeover giữ cooldown/timer; round/rematch reset đầy sân.
 
 ## IX. Máu và vòng đời hiệp — gameplay đã chốt, luồng màn hình cần thiết kế
 - Đầu hiệp HP 3, stamina đầy, hồi chiêu sẵn sàng, sân đầy; xóa utility/buff/glue từ hiệp trước.
 - Ngẫu nhiên bên nhận bóng hiệp 1; luân phiên qua mọi hiệp tiếp theo, gồm hiệp hòa. Nhân vật/ball theo điểm ở mục XIII.
 - Chuẩn bị 3 giây; sau đó mới cho điều khiển và chạy đồng hồ gameplay.
 - Trúng bóng hợp lệ trừ 1 HP và ragdoll; còn HP thì trở lại sau khoảng 4–5 giây với HP còn lại. 0 HP bị loại, chỉ trở lại hiệp sau.
-- Hai bên bị loại cùng bước xử lý thì hòa. Bóng trúng → shrink → hồi máu là thứ tự sự kiện cùng thời điểm; kết thúc hiệp thì không xử lý thêm.
+- Hai bên bị loại cùng bước xử lý thì hòa. Bóng trúng → shrink/sát thương vùng → hồi máu là thứ tự sự kiện cùng thời điểm; kết thúc hiệp thì không xử lý thêm.
 - Cần thiết kế đoạn kết hiệp/chuyển hiệp/màn kết quả, menu, thoát và mất kết nối; xem mục XVII.
 
 ## X. Những khối cần hoàn thiện trước khi triển khai toàn bộ
@@ -201,7 +201,7 @@ Người dùng đã duyệt toàn bộ bảng để dùng cho prototype và đi�
 | Glue | Walk/sprint/crouch chậm50%, vùng5 giây, radius2m; grounded khóa bắt đầu jump; airborne hoàn thành cú jump, cắt dash khi vào vùng |
 | Spawn utility | Đợt đầu sau 20 giây; mỗi 20 giây có một đợt mới; 1 món mỗi bên mỗi đợt |
 | Utility trên sân | Tối đa3 món mỗi bên tính chung; tự spawn30 gameplay, đồ bỏ ngân sách15 gameplay chỉ giảm dưới sân |
-| Shrink | Các mốc 60/100/140 giây; hai lần đầu còn 70%/40% diện tích sân ban đầu |
+| Shrink | 60/90/120/150/180 giây, safe80/60/40/20/0% diện tích ban đầu; toàn bộ sàn vẫn tồn tại |
 | Cảnh báo shrink | Báo trước 3 giây |
 
 Đã chốt M4b: expire trước spawn cùng thời điểm; cap3 xét độc lập mỗi bên, vị trí thử có giới hạn. Các giá trị tỷ lệ sân, tốc độ, khoảng nhặt và độ cao nằm ở mục XIII. Hai kiểu ném hiện tại không có quỹ đạo vòng cung.
@@ -211,7 +211,7 @@ Người dùng đã duyệt toàn bộ khối này cho prototype và điều ch�
 
 | Hạng mục | Đề xuất |
 |---|---|
-| Sân ban đầu | Hình chữ nhật 20 × 12 m; hai nửa trái/phải, mỗi bên 10 × 12 m |
+| Sân ban đầu | Hình chữ nhật24 ×16m, mỗi bên12 ×16m |
 | Điểm bắt đầu | Nhân vật cách vạch giữa 6 m, ở giữa chiều sâu sân; bóng đặt cách vạch giữa 4 m bên được nhận |
 | Camera | Cố định, nhìn đủ sân và đường bóng trên cao; nghiêng khoảng 60° so với mặt sân; khung nhìn không thay đổi khi shrink |
 | Di chuyển thường | 4,5 m/s |
@@ -268,13 +268,13 @@ Người dùng đã duyệt các nhóm luật trong bảng rà cuối sau khi th
 
 ### 5. Glue
 - **Đã chốt:** bấm sử dụng glue mở vùng chọn hình tròn có chuột làm tâm; bấm chuột để tạo vùng tại sân đối phương. Khi xác nhận hợp lệ, tạo vùng 5 giây. Bỏ phương án tự ném projectile bay 0,6 giây trước đây.
-- **Đã chốt:** chỉ tâm phải trên phần sân đối phương còn tồn tại; vòng tròn được lấn qua vạch giữa hoặc mép sân.
+- **Đã chốt:** chỉ tâm phải trên phần vùng an toàn sân đối phương; vòng tròn được lấn qua vạch giữa hoặc mép sân.
 - Đã chốt chuột trái xác nhận, chuột phải/Esc hủy; được di chuyển lúc chọn, chỉ đặt hợp lệ mới tiêu hao. M4b dùng màu cảnh báo tâm không hợp lệ và trạng thái chọn chặn ném bóng; xem mục XV.
 - Đã chốt glue không gây sát thương, giảm 50% tốc đi bộ/sprint/crouch.
 - Grounded trong vùng keo không bắt đầu jump. Người đã airborne vẫn hoàn thành cú jump; đáp xuống vùng mới khóa jump và áp giảm tốc. Ra khỏi vùng hoặc vùng hết hạn trả điều khiển; vùng chồng nhau không cộng dồn. Jump không miễn sát thương bóng.
 - Đang dash mà vào vùng keo: dừng dash; không hoàn lại hồi chiêu.
 - Nhiều vùng keo chồng nhau không làm chậm hơn 50%; mỗi vùng giữ thời gian tồn tại riêng.
-- Hiệu ứng chỉ tồn tại trên phần sàn còn lại sau shrink.
+- Hiệu ứng chỉ tồn tại trên phần vùng an toàn sau shrink.
 
 ### 6. Hồi phục và hành động khác
 - Cho hồi khi grounded đứng/crouch/đi/chạy: authority chấp nhận và dừng movement, không yêu cầu dừng trước; không bắt đầu airborne/dash/protected hoặc ngoài Playing. Phím di chuyển cũ bị chặn đến khi thả; nhấn mới hủy, hoàn tất không tự chạy theo phím cũ. Không reset stamina/cooldown hoặc đồng hồ chuẩn bị30.
@@ -283,17 +283,15 @@ Người dùng đã duyệt các nhóm luật trong bảng rà cuối sau khi th
 - Các luật reset/dừng khi di chuyển hoặc trúng bóng, bấm dùng lại và tiêu hao khi thành công theo phần đã chốt.
 
 ### 7. Sân và shrink
-- Ban đầu biên ngoài sân chặn di chuyển, vạch giữa chặn người trong mọi tư thế; bóng và đồ ném có thể đi qua vạch giữa.
-- Hai nửa thu đối xứng: thu chiều rộng từ biên ngoài về vạch giữa, thu chiều sâu về trung tâm; vẫn là hai hình chữ nhật giữ cùng vạch giữa.
-- Tỷ lệ 70%/40% là diện tích so với sân ban đầu; mỗi chiều của từng nửa nhân căn bậc hai của tỷ lệ tương ứng.
-- Không tạo tường tại biên mới hoặc tự đẩy người vào vùng còn sàn.
-- Đề xuất khi sàn mất, người đang jump có thể quay vào và tiếp đất trên sàn còn lại; tự rơi xuống thì bị loại. Đã chốt ngoại lệ: ragdoll bị hất khỏi sân khi còn HP vẫn được trở lại. Shrink 3 kết thúc hiệp, loại mọi người còn sống; đề xuất hủy mọi lượt respawn đang chờ để không tiếp tục hiệp.
-- Đồ nhặt nằm trên phần sàn mất bị xóa; vùng keo chỉ tác dụng trên sàn còn lại; bóng còn bay tiếp tục bay, nếu rơi khỏi sân thì theo luật thu hồi.
+- Dùng luật danger mục VIII/XXVIII: full floor24 ×16, safe query riêng; năm mốc60/90/120/150/180, safe area80/60/40/20/0% ban đầu, warning3s.
+- Đi/crouch/jump/dash trong danger nhận ngay1HP, tối thiểu1 gameplay giây theo slot; ra/vào không reset, pause/recovery/takeover giữ deadline, không ragdoll từ vùng.
+- M3 protected ragdoll/respawn không zone damage và đáp safe current half; jump thường vẫn nhận. Cuối180 batch hòa và hủy respawn.
+- Item floor danger xóa, inventory giữ; glue/spawn/drop/return safe-only. Full floor tương tác Attack, Free grounded danger1s mới recall.
 
 ### 8. Đợt utility
 - Ba loại có xác suất bằng nhau, mỗi bên random độc lập loại/vị trí; cùng lịch đã duyệt.
-- Sinh trong phần sân còn tồn tại, không chồng vật thể hay ngay dưới nhân vật.
-- Đồ hết hạn được xóa trước khi xét đợt sinh mới. Bên đã có đủ 2 món trên sân thì bỏ qua món mới của bên đó; bên kia vẫn được sinh nếu còn chỗ.
+- Sinh trong vùng an toàn của đúng bên, không chồng vật thể hay ngay dưới nhân vật; toàn bộ sàn vật lý vẫn tồn tại.
+- Đồ hết hạn được xóa trước khi xét đợt sinh mới. Bên đã có đủ 3 món dưới sân (spawn và đồ bỏ tính chung) thì bỏ qua món mới của bên đó; bên kia vẫn được sinh nếu còn chỗ.
 - Không sinh thêm khi hiệp đã kết thúc hoặc trong thời gian chuẩn bị.
 
 Quy tắc trên không quyết định phím điều khiển, UI/menu, networking, mất kết nối hoặc art. Các khối đó cần thiết kế tiếp sau khi chốt gameplay.
@@ -319,8 +317,8 @@ Glue dùng trạng thái chọn vị trí riêng; các quy tắc M4b đã chốt
 2. Đã chốt chuột trái xác nhận đặt; chuột phải/Esc hủy. Đã chốt không kích hoạt tích/ném bóng bằng chuột trong trạng thái chọn; release sau cancel/confirm cũng bị fence.
 3. Chưa xác nhận thì giữ món và ô vẫn bị chiếm. Đặt hợp lệ mới tiêu hao và giải phóng ô.
 4. Người chơi vẫn có thể di chuyển khi chọn; các đồng hồ tiếp tục chạy. Bị loại hoặc hết hiệp hủy chọn.
-5. Tâm phải trên sân đối phương còn tồn tại; không đặt hợp lệ thì không tiêu hao. Vòng chọn báo màu xanh/đỏ cho vị trí hợp lệ/không hợp lệ.
-6. Phần vòng tròn lấn sang sân mình ảnh hưởng cả người dùng/đồng đội theo luật glue đã chốt. Phần ngoài sàn không có người đứng để chịu hiệu ứng.
+5. Tâm phải trên vùng an toàn sân đối phương; không đặt hợp lệ thì không tiêu hao. Vòng chọn báo màu xanh/đỏ cho vị trí hợp lệ/không hợp lệ.
+6. Phần vòng tròn lấn sang sân mình ảnh hưởng cả người dùng/đồng đội theo luật glue đã chốt. Phần ngoài safe không chịu glue, dù physical floor/người vẫn tồn tại.
 
 Người dùng đã chọn bộ điều khiển, sửa hủy tích lực sang R và duyệt bảng rà cuối: cho di chuyển khi chọn glue, trái đặt/phải hoặc Esc hủy, chỉ đặt hợp lệ mới tiêu hao. Chặn ném trong trạng thái chọn và màu báo không hợp lệ là đề xuất phản hồi/input phụ.
 
@@ -333,7 +331,7 @@ Người dùng đã chọn bộ điều khiển, sửa hủy tích lực sang R 
 - Sau khi cơ thể mới chạm sàn thì đứng dậy; người chơi điều khiển trở lại để tiếp tục hiệp.
 - Xác cũ biến mất ngay khi cơ thể mới xuất hiện và bắt đầu rơi; không chờ đứng dậy.
 - HP về 0: bị loại, không có cơ thể thay thế trong hiệp đó; chỉ trở lại ở hiệp sau.
-- Còn HP nhưng ragdoll bị hất khỏi sân: vẫn respawn với HP còn lại. Đây là ngoại lệ của luật rơi khỏi sân, không tự bỏ luật người tự rơi do shrink bị loại.
+- Còn HP và ragdoll bị hất vào danger/khỏi sân: vẫn respawn tại safe current half. M3 protected không áp dụng cho jump thường; shrink không mất floor.
 - Tổng thời gian từ trúng bóng đến điều khiển lại khoảng 4–5 giây, gồm chờ xem ragdoll, cơ thể mới rơi và đứng dậy. Không chờ xác cũ dừng hẳn làm điều kiện bắt buộc.
 - Yêu cầu này thay thế đề xuất cũ không có knockback/stun. Sát thương bóng cố định 1 điểm không thay đổi; lực hất không làm tăng sát thương.
 - Được bảo vệ khỏi sát thương từ lúc bị trúng và chuyển ragdoll đến khi cơ thể mới đứng dậy và trả điều khiển. Không có thời gian bảo vệ bổ sung sau khi điều khiển lại.
@@ -357,7 +355,7 @@ Người dùng đã chọn bộ điều khiển, sửa hủy tích lực sang R 
 ### 3. Chi tiết bổ sung đã chốt cho prototype
 1. Xóa xác cũ ngay lúc tạo cơ thể mới bắt đầu rơi. Xác không nhặt đồ/dùng utility là đề xuất kỹ thuật phụ.
 2. Giữ utility/buff/stamina; hồi chiêu/đồng hồ tiếp tục chạy, không reset do thay cơ thể. Stamina tiếp tục theo luật hồi thường là cách áp dụng đề xuất.
-3. Trung tâm để thả lấy phần sân còn tồn tại. Nếu hiệp kết thúc (kể cả shrink cuối), hủy quá trình trở lại.
+3. Điểm thả ở vùng an toàn thuộc nửa sân của người đó; toàn bộ sàn vật lý vẫn tồn tại. Nếu hiệp kết thúc (kể cả shrink cuối), hủy quá trình trở lại.
 4. Đối phương tiếp tục chơi trong 4–5 giây. Bóng đi xuyên xác cũ và cơ thể mới đang được bảo vệ.
 5. Cơ thể mới rơi/nảy không mất HP. Nếu lệch khỏi sàn trước khi trả điều khiển, đưa về điểm an toàn trung tâm phần sân còn tồn tại rồi đứng dậy; không coi đây là một lần bị loại hoặc một chuỗi ragdoll mới. Cách giữ được mốc 4–5 giây cần thử với vật lý/animation.
 
@@ -404,7 +402,7 @@ Các nhóm luật của bảng rà cuối ở mục XIV đã được duyệt ri
 | Khi hồi phục | Thanh tiến trình 2,5 giây của mình; phản hồi khi bị ngắt, món vẫn còn |
 | Khi ragdoll/trở lại | Thông báo mình đang trở lại, thời gian còn lại; báo rõ kết thúc bảo vệ khi trả điều khiển |
 | Khi chọn glue | Vòng bán kính 2 m theo chuột, báo tâm hợp lệ/không hợp lệ; hướng dẫn trái đặt, phải/Esc hủy |
-| Khi sắp shrink | Đếm ngược 3 giây và phần sàn sắp mất được đánh dấu, có âm thanh cảnh báo |
+| Khi sắp shrink | Đếm ngược 3 giây và phần sàn sắp thành vùng nguy hiểm được đánh dấu; âm thanh cảnh báo là phần trình bày đề xuất |
 | Khi mất kết nối | Lớp thông báo tạm dừng, tên người mất kết nối, đếm ngược 15 giây; không nhận input gameplay |
 
 ### Nguyên tắc đề xuất
@@ -422,7 +420,7 @@ Các nhóm luật của bảng rà cuối ở mục XIV đã được duyệt ri
 ### 1. Đã chốt
 - Prototype ban đầu dùng các khối cơ bản; model và animation hoàn chỉnh làm sau. Không đổi thứ tự này vì câu hỏi về hướng art.
 - Hình dáng nhân vật về sau lấy nhân vật trong Fall Guys làm tham khảo; chi tiết thiết kế riêng của Dodge & Dislodge chưa được tạo.
-- Bối cảnh sân thể thao trong nhà. Kích thước sân, camera, sàn mất khi shrink và cơ thể rơi xuống respawn giữ nguyên các luật đã chốt.
+- Bối cảnh sân thể thao trong nhà. Sân 24 × 16 m và camera giữ khung; shrink đổi vùng an toàn thành vùng nguy hiểm, giữ toàn bộ sàn/collider. Cơ thể replacement đáp vào vùng an toàn theo luật đã chốt.
 - Ragdoll cần cảm giác vật lý, hài hước và dễ thương.
 
 ### 2. Cách thể hiện prototype đề xuất
@@ -432,7 +430,7 @@ Các nhóm luật của bảng rà cuối ở mục XIV đã được duyệt ri
 | Ragdoll | Khi đến milestone ragdoll, ghép thân/tay/chân bằng khối đơn giản có liên kết vật lý để thử lực và chuyển động |
 | Đứng dậy | Chuyển từ cơ thể vật lý sang trạng thái điều khiển bằng cách đơn giản; animation đứng dậy hoàn chỉnh để sau |
 | Bóng | Sphere, phân biệt hai loại khi đã ném bằng màu/hiệu ứng tạm |
-| Sàn | Các khối/tấm sàn có thể bỏ theo shrink; vạch giữa và biên rõ |
+| Sàn | Sàn vật lý luôn đầy 24 × 16 m; overlay danger/warning theo shrink, vạch giữa và biên rõ |
 | Nhà thi đấu | Chỉ bố trí tường/khung đơn giản khi cần đọc biên; chưa dựng môi trường chi tiết |
 | Utilities | Khối/icon khác nhau cho găng, glue và hồi phục |
 | HUD/VFX/SFX | Dùng hình/hiệu ứng/âm tạm đủ phân biệt trạng thái để thử gameplay |
@@ -440,7 +438,7 @@ Các nhóm luật của bảng rà cuối ở mục XIV đã được duyệt ri
 ### 3. Hướng art về sau — đề xuất
 - Hình khối tròn, dễ thương, tay/chân dễ đọc, màu rõ ở camera trên cao; mức độ giống phong cách tham khảo sẽ chọn khi bắt đầu thiết kế model.
 - Dùng một model nền/rig chung cho hai bên, khác màu trang phục/dấu hiệu đội; chưa làm hệ thống tùy biến ở bản đầu.
-- Nhà thi đấu cách điệu; đề xuất sàn đấu ghép tấm trên khoảng trống để việc sàn biến mất và rơi bị loại có hình ảnh rõ.
+- Nhà thi đấu cách điệu, sàn đầy cố định; màu vùng nguy hiểm/cảnh báo và đường biên phải dễ đọc, không dùng art sàn biến mất.
 - Hoàn thiện model/rig/animation/VFX/SFX sau khi thử ổn chuyển động, bóng và chuỗi ragdoll/respawn.
 - Danh sách tài nguyên và cách tạo/được cấp phép sẽ chốt trong kế hoạch sản xuất; chưa yêu cầu tạo model ngay.
 
@@ -516,7 +514,7 @@ Các nhóm luật của bảng rà cuối ở mục XIV đã được duyệt ri
 | M3 — Ragdoll/respawn | Cơ thể ghép khối văng theo lực, cơ thể mới rơi xuống | Còn HP trở lại 4–5 giây, giữ trạng thái; 0 HP bị loại; bảo vệ và ngoại lệ rơi khỏi sân đúng |
 | M4a — Vòng hiệp/trận | Ready, kết hiệp/trận, chơi lại | Reset, hòa/tối đa5 hiệp/3 thắng, recovery và rematch cùng phòng; xem mục XXVI |
 | M4b — Utilities | Hai ô, spawn, găng/glue/heal | Hook event/reset M4a, recovery và input; xem XXVII/test/progress |
-| Sau M4b — Shrink | Sân thu hẹp | Tích hợp query floor/reset/event; chưa triển khai |
+| M4c — Shrink | Vùng an toàn thu hẹp, giữ full floor | Physical/safe query riêng, cooldown damage, safe respawn/return và reset; bằng chứng tại docs/m4c-testing.md |
 | M5 — Online đầy đủ | Hai máy chơi cả trận với các khối | Kết quả/HP/ball/utility/shrink thống nhất; reconnect giữ cả trạng thái đang diễn ra |
 | M6 — HUD/menu/bản thử Windows | Có thể vào phòng, chơi, chơi lại và thoát | Luồng đã chốt hoạt động; thông báo đọc rõ, không lộ kiểu ném lúc tích |
 | M7 — Art và polish | Model theo hướng tham khảo và nhà thi đấu | Rig/animation/VFX/SFX thay đồ tạm mà không thay luật; kiểm tra lại cửa sổ né và hitbox |
@@ -645,7 +643,7 @@ Kho Q/E cố định, duplicate cùng loại, F authority ưu tiên ball Free h�
 Spawn20s đầu và mỗi20 Playing,1/bên, loại/vị trí random độc lập1/3; cap3/bên gồm cả đồ bỏ, tự spawn lifetime30; expire trước spawn, tối đa24 vị trí thử, reject/bỏ qua có counter. Query floor thực + rect snapshot chuẩn bị seam shrink, chưa shrink.
 Găng consume item khi kích hoạt, pending buff giữ qua cancel/ball retrieval/chuyển quyền/đổi M3 body; không stack, từ chối khi đang charge. Accepted throw mới consume buff atomic: full0,5s, speed×1,3 (15,6–28,6), damage1. Thông số shot đã áp buff được snapshot để takeover không áp lại/quay về22.
 Glue preview local radius2; L confirm valid opponent floor, R/Esc cancel giữ món, cancel/confirm fenced khỏi ball charge/release. Q/E cùng ô hủy preview; ô khác hủy cũ rồi chọn/dùng mới. Move được trong preview. Public region5 gameplay, cả hai grounded walk/sprint/crouch×0,5; grounded khóa jump, airborne vẫn hoàn thành cú jump và landing áp khóa; exit/expiry trả điều khiển, no stack; dash bị chặn lúc start trong region hoặc cắt segment tại entry khi đang dash, không refund cooldown.
-Heal2,5 gameplay tự dừng từ grounded đứng/crouch/đi/chạy, HP1/2; complete+1 tối đa3 mới tiêu ô. Movement/hit/action hủy giữ món và đưa progress/deadline về0, không auto restart. Recovery/countdown đóng băng tiến trình. Giữ ball30; không heal Protected/HP0/kết hiệp. Hit → utility maintenance → shrink hook (chưa có) → heal nếu hai bên còn sống → result resolver, không hồi sống lại ở cùng step lethal hit.
+Heal2,5 gameplay tự dừng từ grounded đứng/crouch/đi/chạy, HP1/2; complete+1 tối đa3 mới tiêu ô. Movement/hit/action hủy giữ món và đưa progress/deadline về0, không auto restart. Recovery/countdown đóng băng tiến trình. Giữ ball30; không heal Protected/HP0/kết hiệp. M4c tích hợp: hit → shrink → batch result resolver → utility maintenance/heal nếu hiệp còn Playing và hai bên còn sống, không hồi sống lại ở cùng step lethal hit.
 Utility state nằm persistent MatchState theo Auth/slot, đầy đủ IDs/lifetimes/waves/inventory/buff/regions/heal/current request sequence, không nằm trên body. Scope room/match/round/epoch/body/input/item và sender/lease; F dùng cùng ball ledger chống lặp, nhưng utility fallback không phụ thuộc ShotId/ResetGeneration còn khớp: token bóng cũ chỉ ngăn nhặt bóng cũ; utility vẫn phải đúng room/match/round/epoch/body/input/Auth và đủ tầm. Keyboard F không phụ thuộc hover/fence của chuột ném; menu/focus/recovery/protected/glue preview vẫn chặn rõ lý do. Pause/recovery/countdown freeze timers; cached view giữ lúc reconnect, ACK trước resume cần utility visuals đã dựng. Terminal vô hiệu hóa pending effects; new round/match xóa đồ/buff/glue và reset lịch20 Playing.
 HUD chỉ inventory/buff/heal của local, preview local; item dưới sân và vùng đã đặt public. Trusted DA replica vẫn giữ inventory trong snapshot để takeover, chưa bảo mật trước client sửa/debug. Không lộ kiểu ném trước release.
 Thông số Inspector `Assets/M4b/UtilitySettings.asset`; checkpoint ưu tiên kho/spawn/găng được build trước và giữ riêng `Builds/M4bPriorityCheckpoint`. Progress/source/log để tiếp tục tại `docs/m4b-progress.md`; kết quả offline/Cloud/fixture/native GUI/manual được phân biệt trong `docs/m4b-testing.md`. Chưa shrink/clone/flash/art/hoạt ảnh chuyển bóng mới; không nâng package/Cloud/billing/Git.
@@ -661,3 +659,26 @@ Lượt cập nhật đã compile/validate/build, regression offline toàn bộ 
 M4b bổ sung G+Q/E bỏ đúng một món theo fresh Q/E; không đồng thời dùng và không dồn ô. Authority đặt khoảng1m theo aim, thử điểm gần đó có giới hạn, trên sàn hợp lệ sân mình; floor full3/no valid point từ chối giữ món và báo HUD. Đồ dưới sân không collider/Rigidbody, nhặt F như cũ. Drop thành công mới xóa đúng ô và hủy heal/preview đang dùng item đó. Găng buff đã kích hoạt không phải inventory để bỏ.
 Item ID giữ `DropBudgetStarted`/`DropRemaining`; lần bỏ đầu giới hạn phần còn lại xuống tối đa15 gameplay, nhặt lưu phần còn lại, bỏ lại không cấp15 mới. Ngân sách chỉ giảm dưới sân (ExpiresAt theo clock gameplay); ở kho giữ nguyên và không tự expire. Tự spawn vẫn30 trước khi nhặt; pickup lưu phần còn lại, lần bỏ đầu giới hạn xuống tối đa15 (nếu vốn còn dưới15 thì giữ phần nhỏ đó), không cấp thời gian mới. Snapshot có6 drop slots/ID/type/position/expiry/budget, thay inventory/drop nguyên tử; pause/takeover/recovery giữ deadline/wave/ID. Chuyển hiệp/rematch dọn toàn bộ.
 Heal start chụp stop ID/motion trong persistent snapshot; authority collision/action/recovery cache dùng pose dừng ngay, owner xác nhận stop token trước tiếp tục motion. Chỉ dừng velocity/sprint, giữ pose/crouch/resources, không reset stamina/cooldown/ball30. Local fence từng phím W/A/S/D/Shift đang giữ, không mở lại khi heal complete/cancel; phím được thả rồi nhấn mới hủy. Hit/HP0/round terminal vẫn trước completion.
+
+## XXVIII. M4c — vùng nguy hiểm (12/10/2026)
+
+Scene `Assets/Scenes/M4cArenaShrinkPrototype.unity`, build `Builds/M4cWindows/DodgeDislodge.exe`. Luật này thay thế M4c mất sàn. Các scene M0–M4b giữ phạm vi checkpoint cũ; M4c kế thừa hai Ready, match loop M4a và utilities M4b mới nhất.
+
+- Physical floor24 ×16m luôn tồn tại, kể cả stage cuối và floor PhysX riêng của M3. Camera cùng góc60°/khung đủ sân, biên ngoài/vạch giữa M1 giữ. Safe rectangle thu đối xứng theo Playing **từng hiệp**60/90/120/150/180, còn80/60/40/20/0% diện tích ban đầu384m²; mỗi chiều nhân sqrt(ratio), không nối tiếp. Không tường shrink/teleport/clamp vào safe zone.
+- `M4cFloor.Physical/Support` là full floor; `Contains/Danger` là safe query/XZ projection. Danger đỏ, warning vàng phần sắp nguy hiểm3s, safe màu sàn. Publish20Hz, clock exact khi warning edge và pause.
+- Authority gây1HP ngay khi lần đầu vào danger, rồi tối thiểu1 gameplay giây giữa hai lần trên từng slot. Snapshot cooldown/count độc lập, ra/vào không reset, jump/crouch/dash vẫn damage. Không ragdoll/knockback/khóa input, không miễn sát thương bóng trong cooldown vùng; damage hủy heal. Không dồn tick khi resume.
+- M3 ragdoll/Falling/GettingUp bảo vệ tới trả điều khiển. Body mới đáp safe current half; shrink đổi safe target giữ generation/deadline/resources. ZoneHP0 hủy hành động và loại một lần, không tạo ragdoll/respawn. Cuối180 override jump/protected/respawn, batch loại tất cả còn sống và hòa qua M4a.
+- Bóng hit → stage/zone damage → batch resolve → utility maintenance/heal nếu còn Playing. Terminal không tiếp tục damage/heal/recall/spawn hoặc hiệp cũ. Round/rematch reset safe full24 ×16, clock/stage/cooldown/Free timer và kho/buff theo M4a; tối đa5hiệp/3wins.
+- Attack vẫn va chạm full floor/tường ở danger, giữ damage theo hit/floor≤8m/s, không zone recall. Free grounded trong danger liên tục1s mới safe return đúng receiver. Về safe trước hạn reset timer điều kiện; Held/charge không zone recall. `Loop.DangerActive/DangerSince/DangerSeconds` dùng cursor vật lý và luồng NextDeadline/Tick/Recall M2; priority prep/outside rồi danger, đặt một lần, không cấp lại pickup budget/đổi receiver. F vẫn nhặt Free ở sân mình kể cả danger nếu đúng receiver/đủ tầm; pickup nguyên tử hủy timer danger khi chuyển Held.
+- Item floor danger xóa khi shrink, giữ inventory/buff/lifetime/wave. Spawn/drop/ball return/respawn chọn safe đúng bên; glue clip safe-only và preview cùng bounds. Cap3/spawn20, F trace, heal tự dừng2,5, G+Q/E/drop lifetime, găng15,6–28,6/full0,5 và mỗi lượt một cú ném giữ nguyên.
+- Inspector `Assets/M4c/ShrinkSettings.asset`: mốc/ratio, DamageInterval1, FreeDangerSeconds1, warning3, publish0,05. Asset M4c MovementSettings/BallSettings riêng bounds12/8; không đổi asset checkpoint M1. Player áp movement setting scene khi spawn/reconnect. Snapshot giữ full/safe dims, stage/next/clock, cooldown/count từng slot và ball danger timer; floor/overlay/body dựng trước ACK.
+- Năm TEST near đặt riêng **round clock** tại milestone−4s, không đổi match/timer bóng/item/heal hay lịch production. Không coi TEST/scripted là GUI, mất mạng thật hoặc chờ tự nhiên đủ180s.
+
+Giữ sửa cursor publish M3 theo match/round/authority; không reset body/resources do clock trình bày RoundEnd. Bằng chứng/checklist: `docs/m4c-testing.md`. Báo cáo mất sàn cũ giữ tại `Logs/M4c-testing-before-danger.md`, không chứng minh luật danger mới.
+
+
+## M6a frontend checkpoint
+
+Scene Assets/Scenes/M6aFrontend.unity layers a separate Main Menu/Play/Lobby frontend over unchanged M4c gameplay. Logo appears only on Main; horizontal PLAY/CHARACTER/QUIT follow a connected curve, with10% hover/focus scale, rounded borderless selection and left triangle. Settings/info use bottom-right icons; CHARACTER is an explicit placeholder. Separate temporary court/character/icon assets replace missing final art; art-reference mockups are layout references, not whole-screen UI images.
+
+Play uses display name, private Create and code Join only, with validation/busy/error/Cancel guarded cleanup. Lobby uses two Auth-bound slots, names/YOU/ready/waiting, room code/Copy/Ready/Leave. Existing M4a two-ready ->3s preparation remains the only start path; no Quick Match or Start button. Frontend releases text focus/picking and hides on gameplay; existing gameplay/menu/recovery laws remain. Theme/layout and verification limits: docs/m6a-testing.md.

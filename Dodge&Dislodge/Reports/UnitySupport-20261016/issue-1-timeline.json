@@ -1,0 +1,426 @@
+[
+  {
+    "utc": "2026-10-15T06:58:41.2804346Z",
+    "process": "0e703225",
+    "attempt": "1",
+    "operation": "create",
+    "elapsedMs": "647.3",
+    "step": "Lobby-HTTP/create/begin/n=1/gapMs=0.0/timeoutSeconds=10"
+  },
+  {
+    "utc": "2026-10-15T06:58:41.7069984Z",
+    "process": "0e703225",
+    "attempt": "1",
+    "operation": "create",
+    "elapsedMs": "1074.4",
+    "step": "Lobby-HTTP/create/end/n=1/durationMs=426.2/status=201/networkError=False/x-request-id=c457e02a-bc27-424d-8126-f6d0b7c6cdba"
+  },
+  {
+    "utc": "2026-10-15T06:58:42.6002135Z",
+    "process": "0e703225",
+    "attempt": "1",
+    "operation": "create",
+    "elapsedMs": "1967.2",
+    "step": "Lobby-HTTP/read/begin/n=1/gapMs=0.0/timeoutSeconds=10"
+  },
+  {
+    "utc": "2026-10-15T06:58:42.8806167Z",
+    "process": "0e703225",
+    "attempt": "1",
+    "operation": "create",
+    "elapsedMs": "2247.4",
+    "step": "Lobby-HTTP/read/end/n=1/durationMs=280.2/status=304/networkError=False/x-request-id=81ecfa9c-d875-4b23-933b-03c9c2a60bff"
+  },
+  {
+    "utc": "2026-10-15T06:58:42.8942356Z",
+    "process": "0e703225",
+    "attempt": "1",
+    "operation": "create",
+    "elapsedMs": "2260.4",
+    "step": "DA-HTTP/create/begin/n=1/gapMs=0.0/timeoutSeconds=100"
+  },
+  {
+    "utc": "2026-10-15T06:58:43.3487852Z",
+    "process": "0e703225",
+    "attempt": "1",
+    "operation": "create",
+    "elapsedMs": "2715.4",
+    "step": "DA-HTTP/create/end/n=1/durationMs=454.7/status=200/networkError=False/x-request-id=35adef4f-18f0-4d24-aa8f-d3b498167ef9"
+  },
+  {
+    "utc": "2026-10-15T06:58:43.6549373Z",
+    "process": "0e703225",
+    "attempt": "1",
+    "operation": "create",
+    "elapsedMs": "3021.2",
+    "step": "DA-membership-poll/GetLobbyAsync/begin/n=1/gapMs=0.0"
+  },
+  {
+    "utc": "2026-10-15T06:58:43.6554450Z",
+    "process": "0e703225",
+    "attempt": "1",
+    "operation": "create",
+    "elapsedMs": "3022.0",
+    "step": "Lobby-HTTP/read/begin/n=2/gapMs=774.6/timeoutSeconds=10"
+  },
+  {
+    "utc": "2026-10-15T06:58:43.9316346Z",
+    "process": "0e703225",
+    "attempt": "1",
+    "operation": "create",
+    "elapsedMs": "3298.2",
+    "step": "Lobby-HTTP/read/end/n=2/durationMs=276.2/status=200/networkError=False/x-request-id=5e3196b7-9bf8-40b6-88bd-fc22a439303c"
+  },
+  {
+    "utc": "2026-10-15T06:58:43.9321432Z",
+    "process": "0e703225",
+    "attempt": "1",
+    "operation": "create",
+    "elapsedMs": "3298.4",
+    "step": "DA-membership-poll/GetLobbyAsync/end/n=1/durationMs=277.2/relayCodePresent=False/sameLobby=True/metadata=absent/version=1/updatedUtc=2026-10-15T06:58:43.4890000Z"
+  },
+  {
+    "utc": "2026-10-15T06:58:44.9487284Z",
+    "process": "0e703225",
+    "attempt": "1",
+    "operation": "create",
+    "elapsedMs": "4315.2",
+    "step": "DA-membership-poll/GetLobbyAsync/begin/n=2/gapMs=1016.7"
+  },
+  {
+    "utc": "2026-10-15T06:58:44.9487284Z",
+    "process": "0e703225",
+    "attempt": "1",
+    "operation": "create",
+    "elapsedMs": "4315.3",
+    "step": "Lobby-HTTP/read/begin/n=3/gapMs=1017.1/timeoutSeconds=10"
+  },
+  {
+    "utc": "2026-10-15T06:58:45.2152042Z",
+    "process": "0e703225",
+    "attempt": "1",
+    "operation": "create",
+    "elapsedMs": "4581.6",
+    "step": "Lobby-HTTP/read/end/n=3/durationMs=266.2/status=200/networkError=False/x-request-id=16de023e-92e1-46f9-a884-1bdb668d7829"
+  },
+  {
+    "utc": "2026-10-15T06:58:45.2152042Z",
+    "process": "0e703225",
+    "attempt": "1",
+    "operation": "create",
+    "elapsedMs": "4581.7",
+    "step": "DA-membership-poll/GetLobbyAsync/end/n=2/durationMs=266.5/relayCodePresent=False/sameLobby=True/metadata=absent/version=1/updatedUtc=2026-10-15T06:58:43.4890000Z"
+  },
+  {
+    "utc": "2026-10-15T06:58:47.2323154Z",
+    "process": "0e703225",
+    "attempt": "1",
+    "operation": "create",
+    "elapsedMs": "6598.5",
+    "step": "DA-membership-poll/GetLobbyAsync/begin/n=3/gapMs=2016.7"
+  },
+  {
+    "utc": "2026-10-15T06:58:47.4985758Z",
+    "process": "0e703225",
+    "attempt": "1",
+    "operation": "create",
+    "elapsedMs": "6865.0",
+    "step": "DA-membership-poll/GetLobbyAsync/end/n=3/durationMs=266.6/relayCodePresent=False/sameLobby=True/metadata=absent/version=1/updatedUtc=2026-10-15T06:58:43.4890000Z"
+  },
+  {
+    "utc": "2026-10-15T06:59:14.6164143Z",
+    "process": "0e703225",
+    "attempt": "1",
+    "operation": "create",
+    "elapsedMs": "33983.4",
+    "step": "Lobby-HTTP/read/begin/n=16/gapMs=2001.3/timeoutSeconds=10"
+  },
+  {
+    "utc": "2026-10-15T06:59:14.8990553Z",
+    "process": "0e703225",
+    "attempt": "1",
+    "operation": "create",
+    "elapsedMs": "34265.7",
+    "step": "Lobby-HTTP/read/end/n=16/durationMs=282.2/status=200/networkError=False/x-request-id=fdbd6a5d-3379-48ed-af42-ec2c0baccc10"
+  },
+  {
+    "utc": "2026-10-15T06:59:16.8993002Z",
+    "process": "0e703225",
+    "attempt": "1",
+    "operation": "create",
+    "elapsedMs": "36266.0",
+    "step": "DA-membership-poll/GetLobbyAsync/begin/n=16/gapMs=2000.1"
+  },
+  {
+    "utc": "2026-10-15T06:59:17.1826921Z",
+    "process": "0e703225",
+    "attempt": "1",
+    "operation": "create",
+    "elapsedMs": "36549.3",
+    "step": "DA-membership-poll/GetLobbyAsync/end/n=16/durationMs=283.3/relayCodePresent=False/sameLobby=True/metadata=absent/version=1/updatedUtc=2026-10-15T06:59:12.4370000Z"
+  },
+  {
+    "utc": "2026-10-15T06:59:51.2338277Z",
+    "process": "0e703225",
+    "attempt": "1",
+    "operation": "create",
+    "elapsedMs": "70600.1",
+    "step": "Lobby-HTTP/read/begin/n=32/gapMs=2000.3/timeoutSeconds=10"
+  },
+  {
+    "utc": "2026-10-15T06:59:51.5001071Z",
+    "process": "0e703225",
+    "attempt": "1",
+    "operation": "create",
+    "elapsedMs": "70866.6",
+    "step": "Lobby-HTTP/read/end/n=32/durationMs=266.4/status=200/networkError=False/x-request-id=01e305e2-b7cf-49a8-95d7-3a3b7ce02db5"
+  },
+  {
+    "utc": "2026-10-15T06:59:53.5007023Z",
+    "process": "0e703225",
+    "attempt": "1",
+    "operation": "create",
+    "elapsedMs": "72867.0",
+    "step": "DA-membership-poll/GetLobbyAsync/begin/n=32/gapMs=2000.3"
+  },
+  {
+    "utc": "2026-10-15T06:59:53.7841882Z",
+    "process": "0e703225",
+    "attempt": "1",
+    "operation": "create",
+    "elapsedMs": "73150.4",
+    "step": "DA-membership-poll/GetLobbyAsync/end/n=32/durationMs=283.3/relayCodePresent=False/sameLobby=True/metadata=absent/version=1/updatedUtc=2026-10-15T06:59:53.5530000Z"
+  },
+  {
+    "utc": "2026-10-15T07:00:27.9675355Z",
+    "process": "0e703225",
+    "attempt": "1",
+    "operation": "create",
+    "elapsedMs": "107334.2",
+    "step": "Lobby-HTTP/read/begin/n=48/gapMs=2000.2/timeoutSeconds=10"
+  },
+  {
+    "utc": "2026-10-15T07:00:28.2343821Z",
+    "process": "0e703225",
+    "attempt": "1",
+    "operation": "create",
+    "elapsedMs": "107600.7",
+    "step": "Lobby-HTTP/read/end/n=48/durationMs=266.4/status=200/networkError=False/x-request-id=cf2f0e58-69b3-49a5-a4e0-867d33aa7a9e"
+  },
+  {
+    "utc": "2026-10-15T07:00:30.2513044Z",
+    "process": "0e703225",
+    "attempt": "1",
+    "operation": "create",
+    "elapsedMs": "109617.5",
+    "step": "DA-membership-poll/GetLobbyAsync/begin/n=48/gapMs=2016.6"
+  },
+  {
+    "utc": "2026-10-15T07:00:30.5179695Z",
+    "process": "0e703225",
+    "attempt": "1",
+    "operation": "create",
+    "elapsedMs": "109884.2",
+    "step": "DA-membership-poll/GetLobbyAsync/end/n=48/durationMs=266.7/relayCodePresent=False/sameLobby=True/metadata=absent/version=1/updatedUtc=2026-10-15T07:00:24.3680000Z"
+  },
+  {
+    "utc": "2026-10-15T07:01:04.5468125Z",
+    "process": "0e703225",
+    "attempt": "1",
+    "operation": "create",
+    "elapsedMs": "143913.1",
+    "step": "Lobby-HTTP/read/begin/n=64/gapMs=2007.4/timeoutSeconds=10"
+  },
+  {
+    "utc": "2026-10-15T07:01:04.8295893Z",
+    "process": "0e703225",
+    "attempt": "1",
+    "operation": "create",
+    "elapsedMs": "144196.4",
+    "step": "Lobby-HTTP/read/end/n=64/durationMs=283.2/status=200/networkError=False/x-request-id=c1b6b11f-d47e-486f-9253-af129ea7bc04"
+  },
+  {
+    "utc": "2026-10-15T07:01:06.8300579Z",
+    "process": "0e703225",
+    "attempt": "1",
+    "operation": "create",
+    "elapsedMs": "146196.5",
+    "step": "DA-membership-poll/GetLobbyAsync/begin/n=64/gapMs=2000.0"
+  },
+  {
+    "utc": "2026-10-15T07:01:07.1128291Z",
+    "process": "0e703225",
+    "attempt": "1",
+    "operation": "create",
+    "elapsedMs": "146479.8",
+    "step": "DA-membership-poll/GetLobbyAsync/end/n=64/durationMs=283.3/relayCodePresent=False/sameLobby=True/metadata=absent/version=1/updatedUtc=2026-10-15T07:01:05.4990000Z"
+  },
+  {
+    "utc": "2026-10-15T07:01:41.1489908Z",
+    "process": "0e703225",
+    "attempt": "1",
+    "operation": "create",
+    "elapsedMs": "180515.3",
+    "step": "Lobby-HTTP/read/begin/n=80/gapMs=2016.9/timeoutSeconds=10"
+  },
+  {
+    "utc": "2026-10-15T07:01:41.4321705Z",
+    "process": "0e703225",
+    "attempt": "1",
+    "operation": "create",
+    "elapsedMs": "180798.4",
+    "step": "Lobby-HTTP/read/end/n=80/durationMs=283.2/status=200/networkError=False/x-request-id=80f16e04-6d2c-4926-9045-9fb849193a81"
+  },
+  {
+    "utc": "2026-10-15T07:01:43.4321809Z",
+    "process": "0e703225",
+    "attempt": "1",
+    "operation": "create",
+    "elapsedMs": "182798.7",
+    "step": "DA-membership-poll/GetLobbyAsync/begin/n=80/gapMs=2000.0"
+  },
+  {
+    "utc": "2026-10-15T07:01:43.6998576Z",
+    "process": "0e703225",
+    "attempt": "1",
+    "operation": "create",
+    "elapsedMs": "183067.0",
+    "step": "DA-membership-poll/GetLobbyAsync/end/n=80/durationMs=268.3/relayCodePresent=False/sameLobby=True/metadata=absent/version=1/updatedUtc=2026-10-15T07:01:36.3490000Z"
+  },
+  {
+    "utc": "2026-10-15T07:02:17.7372037Z",
+    "process": "0e703225",
+    "attempt": "1",
+    "operation": "create",
+    "elapsedMs": "217104.0",
+    "step": "Lobby-HTTP/read/begin/n=96/gapMs=2000.3/timeoutSeconds=10"
+  },
+  {
+    "utc": "2026-10-15T07:02:18.0203158Z",
+    "process": "0e703225",
+    "attempt": "1",
+    "operation": "create",
+    "elapsedMs": "217386.9",
+    "step": "Lobby-HTTP/read/end/n=96/durationMs=283.0/status=200/networkError=False/x-request-id=8d53eeaa-8778-4fd6-ae35-402dd4dbab09"
+  },
+  {
+    "utc": "2026-10-15T07:02:20.0370875Z",
+    "process": "0e703225",
+    "attempt": "1",
+    "operation": "create",
+    "elapsedMs": "219403.8",
+    "step": "DA-membership-poll/GetLobbyAsync/begin/n=96/gapMs=2016.7"
+  },
+  {
+    "utc": "2026-10-15T07:02:20.3042548Z",
+    "process": "0e703225",
+    "attempt": "1",
+    "operation": "create",
+    "elapsedMs": "219670.4",
+    "step": "DA-membership-poll/GetLobbyAsync/end/n=96/durationMs=266.6/relayCodePresent=False/sameLobby=True/metadata=absent/version=1/updatedUtc=2026-10-15T07:02:17.4910000Z"
+  },
+  {
+    "utc": "2026-10-15T07:02:54.6216756Z",
+    "process": "0e703225",
+    "attempt": "1",
+    "operation": "create",
+    "elapsedMs": "253987.9",
+    "step": "Lobby-HTTP/read/begin/n=112/gapMs=2016.9/timeoutSeconds=10"
+  },
+  {
+    "utc": "2026-10-15T07:02:54.9044909Z",
+    "process": "0e703225",
+    "attempt": "1",
+    "operation": "create",
+    "elapsedMs": "254271.0",
+    "step": "Lobby-HTTP/read/end/n=112/durationMs=283.1/status=200/networkError=False/x-request-id=612d8f87-d62f-40f5-a347-eed1cdf14262"
+  },
+  {
+    "utc": "2026-10-15T07:02:56.9048785Z",
+    "process": "0e703225",
+    "attempt": "1",
+    "operation": "create",
+    "elapsedMs": "256271.2",
+    "step": "DA-membership-poll/GetLobbyAsync/begin/n=112/gapMs=2000.0"
+  },
+  {
+    "utc": "2026-10-15T07:02:57.1715832Z",
+    "process": "0e703225",
+    "attempt": "1",
+    "operation": "create",
+    "elapsedMs": "256538.0",
+    "step": "DA-membership-poll/GetLobbyAsync/end/n=112/durationMs=266.8/relayCodePresent=False/sameLobby=True/metadata=absent/version=1/updatedUtc=2026-10-15T07:02:48.5440000Z"
+  },
+  {
+    "utc": "2026-10-15T07:03:31.2447017Z",
+    "process": "0e703225",
+    "attempt": "1",
+    "operation": "create",
+    "elapsedMs": "290611.0",
+    "step": "Lobby-HTTP/read/begin/n=128/gapMs=2000.5/timeoutSeconds=10"
+  },
+  {
+    "utc": "2026-10-15T07:03:31.5276007Z",
+    "process": "0e703225",
+    "attempt": "1",
+    "operation": "create",
+    "elapsedMs": "290893.9",
+    "step": "Lobby-HTTP/read/end/n=128/durationMs=282.9/status=200/networkError=False/x-request-id=8c4a569c-7234-4537-aca5-c594de88fdb6"
+  },
+  {
+    "utc": "2026-10-15T07:03:33.5280391Z",
+    "process": "0e703225",
+    "attempt": "1",
+    "operation": "create",
+    "elapsedMs": "292894.4",
+    "step": "DA-membership-poll/GetLobbyAsync/begin/n=128/gapMs=2000.2"
+  },
+  {
+    "utc": "2026-10-15T07:03:33.8277177Z",
+    "process": "0e703225",
+    "attempt": "1",
+    "operation": "create",
+    "elapsedMs": "293194.2",
+    "step": "DA-membership-poll/GetLobbyAsync/end/n=128/durationMs=299.8/relayCodePresent=False/sameLobby=True/metadata=absent/version=1/updatedUtc=2026-10-15T07:03:29.6870000Z"
+  },
+  {
+    "utc": "2026-10-15T07:03:59.8064479Z",
+    "process": "0e703225",
+    "attempt": "1",
+    "operation": "create",
+    "elapsedMs": "319173.4",
+    "step": "Lobby-HTTP/read/end/n=141/durationMs=264.2/status=404/networkError=False/x-request-id=0251ba84-8f1f-4cf9-9f42-7f3ba839f0f5"
+  },
+  {
+    "utc": "2026-10-15T07:03:59.8155055Z",
+    "process": "0e703225",
+    "attempt": "1",
+    "operation": "create",
+    "elapsedMs": "319181.9",
+    "step": "SDK-summary/Lobby-HTTP/create/calls=1/pending=0/busyMs=426.2/betweenCallsMs=0.0/success=1/rateLimited=0/networkErrors=0/missingCode=0/presentCode=0"
+  },
+  {
+    "utc": "2026-10-15T07:03:59.8155055Z",
+    "process": "0e703225",
+    "attempt": "1",
+    "operation": "create",
+    "elapsedMs": "319181.9",
+    "step": "SDK-summary/Lobby-HTTP/read/calls=141/pending=0/busyMs=39739.6/betweenCallsMs=277466.6/success=140/rateLimited=0/networkErrors=0/missingCode=0/presentCode=0"
+  },
+  {
+    "utc": "2026-10-15T07:03:59.8155055Z",
+    "process": "0e703225",
+    "attempt": "1",
+    "operation": "create",
+    "elapsedMs": "319182.0",
+    "step": "SDK-summary/DA-HTTP/create/calls=1/pending=0/busyMs=454.7/betweenCallsMs=0.0/success=1/rateLimited=0/networkErrors=0/missingCode=0/presentCode=0"
+  },
+  {
+    "utc": "2026-10-15T07:03:59.8155055Z",
+    "process": "0e703225",
+    "attempt": "1",
+    "operation": "create",
+    "elapsedMs": "319182.0",
+    "step": "SDK-summary/DA-membership-poll/GetLobbyAsync/calls=139/pending=0/busyMs=39226.6/betweenCallsMs=276073.0/success=0/rateLimited=0/networkErrors=0/missingCode=139/presentCode=0"
+  }
+]

@@ -1,0 +1,562 @@
+{
+  "version": "Female_v001",
+  "source_saved": "F:\\Dodge&Dislodge\\DodgeDislodge_Art\\Blender\\DD_RoundAthlete_v003.blend",
+  "source_height_m": 2.0,
+  "dimensions_xyz_m": [
+    1.4412,
+    1.4038,
+    2.0
+  ],
+  "mesh_objects": 32,
+  "curve_objects": 2,
+  "material_count": 9,
+  "triangles_evaluated": 246318,
+  "bones": 0,
+  "pleats": 12,
+  "preserved_source_meshes": [
+    "DD_Body_HeadTorso",
+    "DD_Face_PeachPanel",
+    "DD_Face_Eye_L",
+    "DD_Face_Ear_L",
+    "DD_Face_EarInset_L",
+    "DD_Face_Eye_R",
+    "DD_Face_Ear_R",
+    "DD_Face_EarInset_R",
+    "DD_Face_Nose",
+    "DD_Arm_L",
+    "DD_Hand_L",
+    "DD_Hand_Thumb_L",
+    "DD_Leg_L",
+    "DD_Foot_L",
+    "DD_Arm_R",
+    "DD_Hand_R",
+    "DD_Hand_Thumb_R",
+    "DD_Leg_R",
+    "DD_Foot_R",
+    "DD_Shorts_Shell",
+    "DD_Shorts_Waistband",
+    "DD_Shorts_Hem_R",
+    "DD_Shorts_Hem_L",
+    "DD_Headband_Coral"
+  ],
+  "clearance_checks": [
+    {
+      "part": "DD_Female_Skirt_Pleats",
+      "against": "DD_Body_HeadTorso",
+      "surface_intersections": 0
+    },
+    {
+      "part": "DD_Female_Skirt_Pleats",
+      "against": "DD_Arm_L",
+      "surface_intersections": 0
+    },
+    {
+      "part": "DD_Female_Skirt_Pleats",
+      "against": "DD_Arm_R",
+      "surface_intersections": 0
+    },
+    {
+      "part": "DD_Female_Skirt_Pleats",
+      "against": "DD_Hand_L",
+      "surface_intersections": 0
+    },
+    {
+      "part": "DD_Female_Skirt_Pleats",
+      "against": "DD_Hand_R",
+      "surface_intersections": 0
+    },
+    {
+      "part": "DD_Female_Skirt_Pleats",
+      "against": "DD_Hand_Thumb_L",
+      "surface_intersections": 0
+    },
+    {
+      "part": "DD_Female_Skirt_Pleats",
+      "against": "DD_Hand_Thumb_R",
+      "surface_intersections": 0
+    },
+    {
+      "part": "DD_Female_Skirt_HemCream",
+      "against": "DD_Body_HeadTorso",
+      "surface_intersections": 0
+    },
+    {
+      "part": "DD_Female_Skirt_HemCream",
+      "against": "DD_Arm_L",
+      "surface_intersections": 0
+    },
+    {
+      "part": "DD_Female_Skirt_HemCream",
+      "against": "DD_Arm_R",
+      "surface_intersections": 0
+    },
+    {
+      "part": "DD_Female_Skirt_HemCream",
+      "against": "DD_Hand_L",
+      "surface_intersections": 0
+    },
+    {
+      "part": "DD_Female_Skirt_HemCream",
+      "against": "DD_Hand_R",
+      "surface_intersections": 0
+    },
+    {
+      "part": "DD_Female_Skirt_HemCream",
+      "against": "DD_Hand_Thumb_L",
+      "surface_intersections": 0
+    },
+    {
+      "part": "DD_Female_Skirt_HemCream",
+      "against": "DD_Hand_Thumb_R",
+      "surface_intersections": 0
+    }
+  ],
+  "hair_vs_arm_checks_passed": 24,
+  "objects": [
+    {
+      "name": "DD_Body_HeadTorso",
+      "type": "MESH",
+      "dimensions_m": [
+        1.0837,
+        1.0097,
+        1.0534
+      ],
+      "triangles_evaluated": 12956,
+      "materials": [
+        "DD_MAT_Turquoise"
+      ]
+    },
+    {
+      "name": "DD_Face_PeachPanel",
+      "type": "MESH",
+      "dimensions_m": [
+        0.7907,
+        0.2862,
+        0.4722
+      ],
+      "triangles_evaluated": 23040,
+      "materials": [
+        "DD_MAT_FacePeach"
+      ]
+    },
+    {
+      "name": "DD_Face_Eye_L",
+      "type": "MESH",
+      "dimensions_m": [
+        0.0621,
+        0.0448,
+        0.1204
+      ],
+      "triangles_evaluated": 1840,
+      "materials": [
+        "DD_MAT_EyeInk"
+      ]
+    },
+    {
+      "name": "DD_Face_Ear_L",
+      "type": "MESH",
+      "dimensions_m": [
+        0.1494,
+        0.1218,
+        0.1961
+      ],
+      "triangles_evaluated": 1840,
+      "materials": [
+        "DD_MAT_FacePeach"
+      ]
+    },
+    {
+      "name": "DD_Face_EarInset_L",
+      "type": "MESH",
+      "dimensions_m": [
+        0.0726,
+        0.0355,
+        0.1184
+      ],
+      "triangles_evaluated": 1840,
+      "materials": [
+        "DD_MAT_NoseWarmPeach"
+      ]
+    },
+    {
+      "name": "DD_Face_Eye_R",
+      "type": "MESH",
+      "dimensions_m": [
+        0.0621,
+        0.0448,
+        0.1204
+      ],
+      "triangles_evaluated": 1840,
+      "materials": [
+        "DD_MAT_EyeInk"
+      ]
+    },
+    {
+      "name": "DD_Face_Ear_R",
+      "type": "MESH",
+      "dimensions_m": [
+        0.1494,
+        0.1218,
+        0.1961
+      ],
+      "triangles_evaluated": 1840,
+      "materials": [
+        "DD_MAT_FacePeach"
+      ]
+    },
+    {
+      "name": "DD_Face_EarInset_R",
+      "type": "MESH",
+      "dimensions_m": [
+        0.0726,
+        0.0355,
+        0.1184
+      ],
+      "triangles_evaluated": 1840,
+      "materials": [
+        "DD_MAT_NoseWarmPeach"
+      ]
+    },
+    {
+      "name": "DD_Face_Nose",
+      "type": "MESH",
+      "dimensions_m": [
+        0.1029,
+        0.1213,
+        0.199
+      ],
+      "triangles_evaluated": 476,
+      "materials": [
+        "DD_MAT_NoseWarmPeach"
+      ]
+    },
+    {
+      "name": "DD_Arm_L",
+      "type": "MESH",
+      "dimensions_m": [
+        0.1626,
+        0.1179,
+        0.5317
+      ],
+      "triangles_evaluated": 1172,
+      "materials": [
+        "DD_MAT_Turquoise"
+      ]
+    },
+    {
+      "name": "DD_Hand_L",
+      "type": "MESH",
+      "dimensions_m": [
+        0.1597,
+        0.136,
+        0.2058
+      ],
+      "triangles_evaluated": 2976,
+      "materials": [
+        "DD_MAT_Turquoise"
+      ]
+    },
+    {
+      "name": "DD_Hand_Thumb_L",
+      "type": "MESH",
+      "dimensions_m": [
+        0.0743,
+        0.0778,
+        0.1065
+      ],
+      "triangles_evaluated": 2976,
+      "materials": [
+        "DD_MAT_Turquoise"
+      ]
+    },
+    {
+      "name": "DD_Leg_L",
+      "type": "MESH",
+      "dimensions_m": [
+        0.1477,
+        0.0717,
+        0.5692
+      ],
+      "triangles_evaluated": 788,
+      "materials": [
+        "DD_MAT_Turquoise"
+      ]
+    },
+    {
+      "name": "DD_Foot_L",
+      "type": "MESH",
+      "dimensions_m": [
+        0.1282,
+        0.2718,
+        0.0874
+      ],
+      "triangles_evaluated": 2976,
+      "materials": [
+        "DD_MAT_Turquoise"
+      ]
+    },
+    {
+      "name": "DD_Arm_R",
+      "type": "MESH",
+      "dimensions_m": [
+        0.1626,
+        0.1179,
+        0.5317
+      ],
+      "triangles_evaluated": 1172,
+      "materials": [
+        "DD_MAT_Turquoise"
+      ]
+    },
+    {
+      "name": "DD_Hand_R",
+      "type": "MESH",
+      "dimensions_m": [
+        0.1597,
+        0.136,
+        0.2058
+      ],
+      "triangles_evaluated": 2976,
+      "materials": [
+        "DD_MAT_Turquoise"
+      ]
+    },
+    {
+      "name": "DD_Hand_Thumb_R",
+      "type": "MESH",
+      "dimensions_m": [
+        0.0743,
+        0.0778,
+        0.1065
+      ],
+      "triangles_evaluated": 2976,
+      "materials": [
+        "DD_MAT_Turquoise"
+      ]
+    },
+    {
+      "name": "DD_Leg_R",
+      "type": "MESH",
+      "dimensions_m": [
+        0.1477,
+        0.0717,
+        0.5692
+      ],
+      "triangles_evaluated": 788,
+      "materials": [
+        "DD_MAT_Turquoise"
+      ]
+    },
+    {
+      "name": "DD_Foot_R",
+      "type": "MESH",
+      "dimensions_m": [
+        0.1282,
+        0.2718,
+        0.0874
+      ],
+      "triangles_evaluated": 2976,
+      "materials": [
+        "DD_MAT_Turquoise"
+      ]
+    },
+    {
+      "name": "DD_Shorts_Waistband",
+      "type": "MESH",
+      "dimensions_m": [
+        1.0272,
+        0.9565,
+        0.0641
+      ],
+      "triangles_evaluated": 4096,
+      "materials": [
+        "DD_MAT_WaistbandNavy"
+      ]
+    },
+    {
+      "name": "DD_Headband_Coral",
+      "type": "MESH",
+      "dimensions_m": [
+        0.8711,
+        0.9034,
+        0.1592
+      ],
+      "triangles_evaluated": 4096,
+      "materials": [
+        "DD_MAT_HeadbandCoral"
+      ]
+    },
+    {
+      "name": "DD_Female_Hair_CrownCap",
+      "type": "MESH",
+      "dimensions_m": [
+        0.7744,
+        0.7776,
+        0.2034
+      ],
+      "triangles_evaluated": 2478,
+      "materials": [
+        "DD_MAT_HairBrown"
+      ]
+    },
+    {
+      "name": "DD_Female_Hair_Bang_01",
+      "type": "MESH",
+      "dimensions_m": [
+        0.3377,
+        0.2506,
+        0.2678
+      ],
+      "triangles_evaluated": 16320,
+      "materials": [
+        "DD_MAT_HairBrown"
+      ]
+    },
+    {
+      "name": "DD_Female_Hair_Bang_02",
+      "type": "MESH",
+      "dimensions_m": [
+        0.316,
+        0.2451,
+        0.2387
+      ],
+      "triangles_evaluated": 14372,
+      "materials": [
+        "DD_MAT_HairBrown"
+      ]
+    },
+    {
+      "name": "DD_Female_Hair_Bang_03",
+      "type": "MESH",
+      "dimensions_m": [
+        0.2037,
+        0.1938,
+        0.1821
+      ],
+      "triangles_evaluated": 7964,
+      "materials": [
+        "DD_MAT_HairBrown"
+      ]
+    },
+    {
+      "name": "DD_Female_Hair_Tie_Coral",
+      "type": "MESH",
+      "dimensions_m": [
+        0.2619,
+        0.0958,
+        0.2579
+      ],
+      "triangles_evaluated": 2304,
+      "materials": [
+        "DD_MAT_HeadbandCoral"
+      ]
+    },
+    {
+      "name": "DD_Female_Hair_HighPonytail",
+      "type": "MESH",
+      "dimensions_m": [
+        0.2889,
+        0.6551,
+        0.4386
+      ],
+      "triangles_evaluated": 42900,
+      "materials": [
+        "DD_MAT_HairBrown"
+      ]
+    },
+    {
+      "name": "DD_Female_Skirt_Pleats",
+      "type": "MESH",
+      "dimensions_m": [
+        1.1157,
+        1.104,
+        0.2623
+      ],
+      "triangles_evaluated": 4224,
+      "materials": [
+        "DD_MAT_ShortsNavy"
+      ]
+    },
+    {
+      "name": "DD_Female_Skirt_HemCream",
+      "type": "MESH",
+      "dimensions_m": [
+        1.1196,
+        1.108,
+        0.0203
+      ],
+      "triangles_evaluated": 768,
+      "materials": [
+        "DD_MAT_HemCream"
+      ]
+    },
+    {
+      "name": "DD_Female_Lashes_L",
+      "type": "CURVE",
+      "dimensions_m": [
+        0.0383,
+        0.0086,
+        0.0439
+      ],
+      "triangles_evaluated": 1312,
+      "materials": [
+        "DD_MAT_EyeInk"
+      ]
+    },
+    {
+      "name": "DD_Female_Lashes_R",
+      "type": "CURVE",
+      "dimensions_m": [
+        0.0383,
+        0.0086,
+        0.0439
+      ],
+      "triangles_evaluated": 1312,
+      "materials": [
+        "DD_MAT_EyeInk"
+      ]
+    },
+    {
+      "name": "DD_Shorts_Shell",
+      "type": "MESH",
+      "dimensions_m": [
+        0.9961,
+        0.9223,
+        0.3009
+      ],
+      "triangles_evaluated": 13444,
+      "materials": [
+        "DD_MAT_ShortsNavy"
+      ]
+    },
+    {
+      "name": "DD_Shorts_Hem_L",
+      "type": "MESH",
+      "dimensions_m": [
+        0.3761,
+        0.6065,
+        0.0886
+      ],
+      "triangles_evaluated": 30720,
+      "materials": [
+        "DD_MAT_HemCream"
+      ]
+    },
+    {
+      "name": "DD_Shorts_Hem_R",
+      "type": "MESH",
+      "dimensions_m": [
+        0.3768,
+        0.6064,
+        0.0886
+      ],
+      "triangles_evaluated": 30720,
+      "materials": [
+        "DD_MAT_HemCream"
+      ]
+    }
+  ],
+  "skirt_length_m": 0.26,
+  "skirt_hem_raised_m": 0.065,
+  "inner_shorts_visibility": "Kept unchanged; slight exposure below shorter skirt explicitly requested by user."
+}

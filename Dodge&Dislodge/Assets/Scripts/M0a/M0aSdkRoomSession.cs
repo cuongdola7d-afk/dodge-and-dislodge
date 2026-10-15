@@ -1,6 +1,8 @@
 using System;
 using System.Threading.Tasks;
 using Unity.Netcode;
+using Unity.Netcode.Transports.UTP;
+using Unity.Networking.Transport.Relay;
 using Unity.Services.Multiplayer;
 using UnityEngine;
 
@@ -62,6 +64,7 @@ namespace DodgeDislodge.M0a
             {
                 if (networkHandler != null)
                 {
+                    netcode?.GetComponent<M0aNetworkTrace>()?.Step("game-stop-intent/cleanup-SDK-StopAsync");
                     stopping = networkHandler.StopAsync();
                     // MPS documents that NGO StopAsync is not guaranteed to finish. Bound this stage.
                     if (await Task.WhenAny(stopping, Task.Delay(5000)) == stopping) await stopping;
@@ -72,7 +75,7 @@ namespace DodgeDislodge.M0a
             finally
             {
                 // Ordinary exits go through MPS first. Fallback handles exceptions/already-deleted backend state.
-                if (netcode != null && netcode.IsListening && !netcode.ShutdownInProgress) netcode.Shutdown();
+                if (netcode != null && netcode.IsListening && !netcode.ShutdownInProgress) { netcode.GetComponent<M0aNetworkTrace>()?.Step("game-shutdown-intent/cleanup-fallback"); netcode.Shutdown(); }
                 var deadline = Time.realtimeSinceStartupAsDouble + 5;
                 while (netcode != null && (netcode.IsListening || netcode.ShutdownInProgress))
                 {
@@ -80,9 +83,38 @@ namespace DodgeDislodge.M0a
                         throw new TimeoutException("NGO shutdown did not finish. New room connection remains disabled until networking stops.");
                     await Task.Yield();
                 }
+                // NGO 2.13.3 DisconnectReasonMessage schedules a FixedUpdate coroutine on this manager.
+                // After shutdown it can access the disposed receive queue, or target the next room.
+                // Retire only the NetworkManager's own coroutines after it is fully stopped.
+                if (netcode != null) netcode.StopAllCoroutines();
                 // NGO's stopped callbacks dispose the old MPS manager binding before a new room may start.
                 if (stopping != null) _ = ObserveStopAsync(stopping);
             }
+        }
+
+        // UTP 6.6 SimpleConnectionLayer first defers OUDP Disconnect, then disconnects the
+        // underlying Relay connection on the next receive pass. Relay receives that transition
+        // on the third pass and sends its own DISCONNECT. UnityTransport.Shutdown pumps only
+        // once before Dispose: the service can retain the old slot until its TTL. Complete these
+        // protocol passes before SDK/NGO shutdown disposes the driver. No delay/timeout change.
+        public static bool FlushDaDisconnect(NetworkManager netcode)
+        {
+            if (netcode == null || !netcode.IsClient || !netcode.IsListening
+                || !netcode.DistributedAuthorityMode || !netcode.CMBServiceConnection
+                || !(netcode.NetworkConfig.NetworkTransport is UnityTransport transport)) return false;
+            ref var driver = ref transport.GetNetworkDriver();
+            if (!driver.IsCreated || transport.ServerClientId == 0
+                || driver.GetRelayConnectionStatus() != RelayConnectionStatus.Established) return false;
+            var trace = netcode.GetComponent<M0aNetworkTrace>();
+            trace?.Step("graceful-DA-disconnect-begin");
+            transport.DisconnectLocalClient(); // Queues disconnect; NGO shutdown remains on its normal path.
+            if (driver.IsCreated)
+            {
+                for (int pass = 0; pass < 3; pass++) driver.ScheduleUpdate().Complete();
+                driver.ScheduleFlushSend(default).Complete();
+            }
+            trace?.Step("graceful-DA-disconnect-protocol-drained/passes=3");
+            return true;
         }
 
         private static async Task ObserveStopAsync(Task stopping)

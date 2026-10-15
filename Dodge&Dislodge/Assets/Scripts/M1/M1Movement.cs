@@ -68,6 +68,7 @@ namespace DodgeDislodge.M1
         }
         public override void OnNetworkSpawn()
         {
+            if(DodgeDislodge.M4c.M4cPrototype.Instance!=null)Settings=M1Prototype.Instance.Settings;
             _collider=GetComponent<CapsuleCollider>();_motion.OnValueChanged+=Changed;_inputArmed=false;
             if (Snapshot.Enabled) Apply(Snapshot,true);
             SyncKnownBody();
@@ -102,6 +103,7 @@ namespace DodgeDislodge.M1
             var match=M0bMatchState.FindFor(NetworkManager);var recovery=match?.GetComponent<M0cRecoveryState>();
             if(match?.Ready!=true || recovery?.Ready!=true){_inputArmed=false;return;}
             int slot=match.FindSlot(local.PlayerId);if(slot<0)return;
+            if(match.Snapshot.Arena.Enabled&&M1Prototype.Instance!=null&&Settings!=M1Prototype.Instance.Settings){Debug.Log($"[M4c movement] late scene settings bind slot={slot} old={Settings.CourtHalfWidth}/{Settings.CourtHalfDepth} new={M1Prototype.Instance.Settings.CourtHalfWidth}/{M1Prototype.Instance.Settings.CourtHalfDepth}");Settings=M1Prototype.Instance.Settings;}
             var s=Snapshot;
             if(!s.Enabled)
             {
@@ -155,7 +157,7 @@ namespace DodgeDislodge.M1
                 frame.JumpPressed=JumpGate.Consume(match.Snapshot,recovery.Snapshot.Epoch,match.OwnerClientId,Time.realtimeSinceStartupAsDouble,s,input,match.Snapshot.MatchElapsed(match.ClockNow));
             }
             _inputArmed=input; // menu/focus/pause edges are discarded, never buffered
-            M1MovementRules.Step(ref s,Settings,frame,Time.deltaTime,slot,false,match.Snapshot.Utilities,match.Snapshot.MatchElapsed(match.ClockNow));
+            M1MovementRules.Step(ref s,Settings,frame,Time.deltaTime,slot,false,match.Snapshot.Utilities,match.Snapshot.MatchElapsed(match.ClockNow),match.Snapshot.Arena);
             _motion.Value=s;Apply(s,false);
         }
         private void LateUpdate()

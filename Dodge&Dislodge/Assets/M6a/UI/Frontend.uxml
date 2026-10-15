@@ -1,0 +1,105 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:Template name="ActionButton" src="ActionButton.uxml" />
+    <ui:Style src="Frontend.uss" />
+    <ui:VisualElement name="frontend" class="frontend">
+        <ui:VisualElement name="background-a" class="background" picking-mode="Ignore" />
+        <ui:VisualElement name="background-b" class="background" picking-mode="Ignore" />
+        <ui:VisualElement class="wash" picking-mode="Ignore" />
+        <ui:VisualElement name="main" class="screen">
+            <ui:VisualElement name="logo" class="logo">
+                <ui:VisualElement name="logo-ball" class="logo-ball" picking-mode="Ignore" />
+                <ui:Label text="Dodge" class="logo-blue" />
+                <ui:Label text="&amp; Dislodge" class="logo-orange" />
+                <ui:Label text="ONE BALL. TWO SIDES." class="logo-tag" />
+            </ui:VisualElement>
+            <ui:VisualElement name="connector" class="connector" picking-mode="Ignore" />
+            <ui:Button name="play" text="PLAY" class="main-item play-item"><ui:VisualElement class="triangle" picking-mode="Ignore" /></ui:Button>
+            <ui:Button name="character" text="CHARACTER" class="main-item character-item"><ui:VisualElement class="triangle" picking-mode="Ignore" /></ui:Button>
+            <ui:Button name="quit" text="QUIT" class="main-item quit-item"><ui:VisualElement class="triangle" picking-mode="Ignore" /></ui:Button>
+            <ui:VisualElement name="hero" class="hero" picking-mode="Ignore" />
+            <ui:Label text="PRIVATE 1v1 / ONLINE PROTOTYPE" class="edition" />
+            <ui:VisualElement class="corner-icons">
+                <ui:Button name="settings" class="icon-button" tooltip="Settings"><ui:VisualElement name="settings-image" class="icon-image" picking-mode="Ignore" /></ui:Button>
+                <ui:Button name="help" class="icon-button" tooltip="Information and controls"><ui:VisualElement name="help-image" class="icon-image" picking-mode="Ignore" /></ui:Button>
+            </ui:VisualElement>
+        </ui:VisualElement>
+        <ui:VisualElement name="play-screen" class="screen play-screen">
+            <ui:Label text="PLAY" class="page-heading" />
+            <ui:VisualElement class="name-entry">
+                <ui:Label text="PLAYER NAME" class="eyebrow" />
+                <ui:TextField name="player-name" max-length="24" class="entry" tooltip="Display name; separate from your anonymous identity" />
+            </ui:VisualElement>
+            <ui:VisualElement class="room-options">
+                <ui:VisualElement class="card room-option">
+                    <ui:Label text="CREATE ROOM" class="card-heading" />
+                    <ui:VisualElement name="create-image" class="option-image" picking-mode="Ignore" />
+                    <ui:Label text="Start a private match for two." class="subtitle" />
+                    <ui:Instance template="ActionButton" name="create-action" />
+                </ui:VisualElement>
+                <ui:VisualElement class="card room-option">
+                    <ui:Label text="JOIN ROOM" class="card-heading" />
+                    <ui:VisualElement name="join-image" class="option-image" picking-mode="Ignore" />
+                    <ui:Label text="ROOM CODE" class="eyebrow" />
+                    <ui:TextField name="room-code" max-length="20" class="entry code-entry" />
+                    <ui:Instance template="ActionButton" name="join-action" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:Label name="play-status" class="status" />
+            <ui:Button name="back" text="BACK" class="back" />
+        </ui:VisualElement>
+        <ui:VisualElement name="lobby" class="screen lobby-screen">
+            <ui:Label text="ROOM LOBBY" class="page-heading" />
+            <ui:Label text="PRIVATE ROOM" class="private-tag" />
+            <ui:VisualElement class="room-code-card card">
+                <ui:Label text="ROOM CODE" class="eyebrow" />
+                <ui:VisualElement class="code-row">
+                    <ui:Label name="lobby-code" class="code-value" />
+                    <ui:Button name="copy" class="icon-button" tooltip="Copy room code"><ui:VisualElement name="copy-image" class="icon-image" picking-mode="Ignore" /></ui:Button>
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:VisualElement class="players">
+                <ui:VisualElement name="left-card" class="card player-card">
+                    <ui:Label name="left-name" class="player-name blue-header" />
+                    <ui:Label name="left-you" text="YOU" class="you" />
+                    <ui:VisualElement name="left-portrait" class="portrait" picking-mode="Ignore" />
+                    <ui:Label name="left-ready" class="ready-state" />
+                </ui:VisualElement>
+                <ui:Label text="VS" class="versus" />
+                <ui:VisualElement name="right-card" class="card player-card">
+                    <ui:Label name="right-name" class="player-name orange-header" />
+                    <ui:Label name="right-you" text="YOU" class="you" />
+                    <ui:VisualElement name="right-portrait" class="portrait" picking-mode="Ignore" />
+                    <ui:Label name="right-ready" class="ready-state" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:VisualElement class="lobby-actions">
+                <ui:Label name="lobby-status" class="subtitle" />
+                <ui:Instance template="ActionButton" name="ready-action" />
+            </ui:VisualElement>
+            <ui:Button name="leave" text="LEAVE ROOM" class="back" />
+            <ui:Label name="copy-status" class="copy-status" />
+        </ui:VisualElement>
+        <ui:VisualElement name="character-screen" class="screen placeholder-screen">
+            <ui:Label text="CHARACTER" class="page-heading" />
+            <ui:VisualElement class="card placeholder-card">
+                <ui:VisualElement name="character-portrait" class="portrait" picking-mode="Ignore" />
+                <ui:Label text="CHARACTER SELECTION / COMING LATER" class="card-heading" />
+                <ui:Label text="Prototype characters only. No selection or gameplay changes in M6a." class="subtitle" />
+            </ui:VisualElement>
+            <ui:Button name="character-back" text="BACK" class="back" />
+        </ui:VisualElement>
+        <ui:Label text="M6a / TEMPORARY COURT ART / PLACEHOLDER CHARACTERS" class="art-note" picking-mode="Ignore" />
+        <ui:VisualElement name="modal" class="modal-shade">
+            <ui:VisualElement class="card modal-card">
+                <ui:Label name="modal-title" class="card-heading" />
+                <ui:Label name="modal-message" class="modal-message" />
+                <ui:VisualElement name="settings-controls">
+                    <ui:Slider name="volume" label="MASTER VOLUME" low-value="0" high-value="1" />
+                    <ui:Toggle name="slideshow" label="Background slideshow" />
+                </ui:VisualElement>
+                <ui:Instance template="ActionButton" name="modal-confirm" />
+                <ui:Button name="modal-close" text="BACK" class="secondary" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

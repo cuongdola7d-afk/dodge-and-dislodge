@@ -1,0 +1,15 @@
+{
+  "Unity": "6000.6.5f1 (3ff58d469c8a)",
+  "NGO": "2.13.3",
+  "MultiplayerServices": "2.3.3",
+  "UTP": "6.6.0",
+  "topology": "Distributed Authority",
+  "region": "asia-southeast1",
+  "environment": "production",
+  "client": "Windows Development Mono",
+  "fresh_connect_ms": 1000,
+  "fresh_max_attempts": 4,
+  "disconnect_ms": 4000,
+  "recovery_seconds": 15,
+  "resume_countdown_seconds": 3
+}

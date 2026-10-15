@@ -1,7 +1,24 @@
 <linker>
   <assembly fullname="Unity.Services.Multiplayer">
+    <type fullname="Unity.Services.Multiplayer.GameObjectsNetcodeNetworkHandler" preserve="all" />
     <type fullname="Unity.Services.Multiplayer.NetworkModule" preserve="all" />
     <type fullname="Unity.Services.Multiplayer.SessionHandler" preserve="all" />
     <type fullname="Unity.Services.Multiplayer.NetworkMetadata" preserve="all" />
+    <!-- Optional M6a diagnostic reflection only: preserve installed service/client shapes. -->
+    <type fullname="Unity.Services.DistributedAuthority.DistributedAuthorityService" preserve="all" />
+    <type fullname="Unity.Services.DistributedAuthority.WrappedDistributedAuthorityService" preserve="all" />
+    <type fullname="Unity.Services.DistributedAuthority.Apis.DistributedAuthority.DistributedAuthorityApiClient" preserve="all" />
+    <type fullname="Unity.Services.DistributedAuthority.Http.BaseApiClient" preserve="all" />
+    <type fullname="Unity.Services.DistributedAuthority.Http.HttpClientResponse" preserve="all" />
+    <type fullname="Unity.Services.Lobbies.Internal.WrappedLobbyService" preserve="all" />
+    <type fullname="Unity.Services.Lobbies.Apis.Lobby.LobbyApiClient" preserve="all" />
+    <type fullname="Unity.Services.Lobbies.Http.BaseApiClient" preserve="all" />
+    <type fullname="Unity.Services.Lobbies.Http.HttpClientResponse" preserve="all" />
+    <type fullname="Unity.Services.Relay.WrappedRelayService" preserve="all" />
+    <type fullname="Unity.Services.Relay.Apis.RelayAllocations.RelayAllocationsApiClient" preserve="all" />
+    <type fullname="Unity.Services.Relay.Http.BaseApiClient" preserve="all" />
+    <type fullname="Unity.Services.Relay.Http.HttpClientResponse" preserve="all" />
   </assembly>
+  <assembly fullname="Unity.Services.Core.Internal"><type fullname="Unity.Services.Core.Internal.CoreRegistry" preserve="all" /></assembly>
+
 </linker>

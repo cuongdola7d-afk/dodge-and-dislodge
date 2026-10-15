@@ -13,6 +13,66 @@ namespace DodgeDislodge.M0c
         private const BindingFlags Flags = BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public;
         // NGO shutdown is not Lobby departure. Do not subscribe a second Lobby handle while the
         // original connected membership/subscription is still alive (Wire 23000 on duplicate subscribe).
+        public static bool CanRetainMembership(ISession retained, string room, string authenticationId)
+        {
+            return retained != null && retained.Id == room && retained.IsMember
+                && retained.State == SessionState.Connected && retained.CurrentPlayer?.Id == authenticationId;
+        }
+        // Public Lobby APIs operate on the authenticated player, without starting NGO or subscribing Wire.
+        public static async Task RemoveOwnMembershipAsync(string room, string authenticationId)
+        {
+            if (string.IsNullOrEmpty(room) || string.IsNullOrEmpty(authenticationId)) return;
+            try { await Unity.Services.Lobbies.LobbyService.Instance.RemovePlayerAsync(room, authenticationId); }
+            catch (Unity.Services.Lobbies.LobbyServiceException e) when (
+                e.Reason == Unity.Services.Lobbies.LobbyExceptionReason.LobbyNotFound
+                || e.Reason == Unity.Services.Lobbies.LobbyExceptionReason.PlayerNotFound) { }
+        }
+        // Cancel cannot abort MPS 2.3.3 DA provisioning. Once that task drains, delete only the
+        // exact lobby observed for that Create attempt. A repeated cleanup is intentionally safe.
+        public static async Task CleanupCancelledCreateLobbyAsync(string lobbyId, string authenticationId, Action<string> trace)
+        {
+            if (string.IsNullOrEmpty(lobbyId) || string.IsNullOrEmpty(authenticationId)) return;
+            var service = Unity.Services.Lobbies.LobbyService.Instance;
+            Unity.Services.Lobbies.Models.Lobby lobby;
+            try { lobby = await service.GetLobbyAsync(lobbyId); }
+            catch (Unity.Services.Lobbies.LobbyServiceException e) when (
+                e.Reason == Unity.Services.Lobbies.LobbyExceptionReason.LobbyNotFound)
+            { trace?.Invoke("cancelled-create-lobby-already-gone"); return; }
+            if (lobby.HostId == authenticationId)
+            {
+                await service.DeleteLobbyAsync(lobbyId);
+                trace?.Invoke("cancelled-create-delete-service-ACK");
+                return;
+            }
+            if (lobby.Players != null && lobby.Players.Exists(p => p.Id == authenticationId))
+            {
+                await RemoveOwnMembershipAsync(lobbyId, authenticationId);
+                trace?.Invoke("cancelled-create-membership-remove-service-ACK");
+            }
+        }
+        // A Join can add membership and then fail in Wire BEFORE SessionManager constructs/returns a handle.
+        // Only remove our identity from the exact requested code. Never sweep unrelated joined rooms.
+        public static async Task CleanupFailedJoinByCodeAsync(string code, string authenticationId, Action<string> trace)
+        {
+            var service = Unity.Services.Lobbies.LobbyService.Instance;
+            var ids = await service.GetJoinedLobbiesAsync();
+            foreach (var id in ids)
+            {
+                Unity.Services.Lobbies.Models.Lobby lobby;
+                try { lobby = await service.GetLobbyAsync(id); }
+                catch (Unity.Services.Lobbies.LobbyServiceException e) when (
+                    e.Reason == Unity.Services.Lobbies.LobbyExceptionReason.LobbyNotFound) { continue; }
+                if (!MatchesFailedJoin(lobby, code, authenticationId)) continue;
+                trace?.Invoke("orphan-membership-found/room=" + id);
+                await RemoveOwnMembershipAsync(id, authenticationId);
+                trace?.Invoke("orphan-membership-remove-service-ACK/room=" + id);
+            }
+            trace?.Invoke("failed-join-membership-reconciliation-completed");
+        }
+        public static bool MatchesFailedJoin(Unity.Services.Lobbies.Models.Lobby lobby, string code, string authenticationId)
+            => lobby != null && string.Equals(lobby.LobbyCode, code, StringComparison.OrdinalIgnoreCase)
+                && lobby.Players != null && lobby.Players.Exists(p => p.Id == authenticationId);
+
         public static async Task<ISession> RestoreHandleAsync(bool member, string room, ISession retained,
             Func<bool> current, Func<Task<ISession>> reconnect, Func<Task<ISession>> join)
         {
@@ -43,6 +103,16 @@ namespace DodgeDislodge.M0c
             var joined = await join();
             if (!current()) { await CleanupRetiredHandleAsync(joined); CheckCurrent(); }
             return joined;
+        }
+        // Use the same installed NGO handler and scheduler, with a separate instance per new room.
+        public static INetworkHandler CreateNetworkHandler()
+        {
+            var type=typeof(ISession).Assembly.GetType("Unity.Services.Multiplayer.GameObjectsNetcodeNetworkHandler",true);
+            var registryType=Assembly.Load("Unity.Services.Core.Internal").GetType("Unity.Services.Core.Internal.CoreRegistry",true);
+            var schedulerType=type.GetConstructors(Flags)[0].GetParameters()[0].ParameterType;
+            var registry=registryType.GetProperty("Instance",BindingFlags.Static|BindingFlags.Public).GetValue(null);
+            var scheduler=registryType.GetMethod("GetServiceComponent").MakeGenericMethod(schedulerType).Invoke(registry,null);
+            return (INetworkHandler)Activator.CreateInstance(type, Flags, null, new object[]{scheduler}, null);
         }
         public static string DescribeSession(ISession session)
         {

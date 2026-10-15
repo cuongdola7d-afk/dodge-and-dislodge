@@ -193,7 +193,12 @@ namespace DodgeDislodge.M0d
                 float fraction = float.PositiveInfinity;
                 int victim = -1;
                 ContactKind kind = ContactKind.None;
-                if (!b.Grounded) Plane(b.Position, d, Vector3.up, settings.Radius, ContactKind.Floor, ref fraction, ref n, ref kind);
+                if(b.Grounded&&!DodgeDislodge.M4c.M4cFloor.Physical(m.Arena,b.Position)){b.Grounded=false;end=b;Advance(ref end,horizon);d=end.Position-b.Position;}
+                if (!b.Grounded) {
+                    float floorAt=float.PositiveInfinity;Vector3 floorNormal=default;ContactKind floorKind=ContactKind.None;
+                    if(!m.Arena.Enabled||b.Position.y>=settings.Radius-.0001f)Plane(b.Position,d,Vector3.up,settings.Radius,ContactKind.Floor,ref floorAt,ref floorNormal,ref floorKind);
+                    if(floorKind==ContactKind.Floor&&DodgeDislodge.M4c.M4cFloor.Physical(m.Arena,b.Position+d*floorAt)){fraction=floorAt;n=floorNormal;kind=floorKind;}
+                }
                 Plane(b.Position, d, Vector3.right, -settings.CourtHalfWidth + settings.Radius, ContactKind.Wall, ref fraction, ref n, ref kind);
                 Plane(b.Position, d, Vector3.left, -settings.CourtHalfWidth + settings.Radius, ContactKind.Wall, ref fraction, ref n, ref kind);
                 Plane(b.Position, d, Vector3.forward, -settings.CourtHalfDepth + settings.Radius, ContactKind.Wall, ref fraction, ref n, ref kind);

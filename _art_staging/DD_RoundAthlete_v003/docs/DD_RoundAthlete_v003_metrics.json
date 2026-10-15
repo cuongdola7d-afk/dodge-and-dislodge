@@ -1,0 +1,350 @@
+{
+  "version": "v003",
+  "stage": "blockout; balanced side profile and three hair locks",
+  "dimensions_xyz_m": [
+    1.4412,
+    1.1181,
+    2.0
+  ],
+  "bounds_min_m": [
+    -0.7206149697303772,
+    -0.6132937073707581,
+    0.0
+  ],
+  "bounds_max_m": [
+    0.7206149697303772,
+    0.504853367805481,
+    2.0
+  ],
+  "model_mesh_objects": 27,
+  "material_count": 9,
+  "triangles_evaluated": 164160,
+  "bones": 0,
+  "unchanged_limb_meshes_verified": 10,
+  "objects": [
+    {
+      "name": "DD_Body_HeadTorso",
+      "dimensions_m": [
+        1.0837,
+        1.0097,
+        1.0534
+      ],
+      "triangles_evaluated": 12956,
+      "materials": [
+        "DD_MAT_Turquoise"
+      ]
+    },
+    {
+      "name": "DD_Face_PeachPanel",
+      "dimensions_m": [
+        0.7907,
+        0.2862,
+        0.4722
+      ],
+      "triangles_evaluated": 23040,
+      "materials": [
+        "DD_MAT_FacePeach"
+      ]
+    },
+    {
+      "name": "DD_Face_Eye_L",
+      "dimensions_m": [
+        0.0621,
+        0.0448,
+        0.1204
+      ],
+      "triangles_evaluated": 1840,
+      "materials": [
+        "DD_MAT_EyeInk"
+      ]
+    },
+    {
+      "name": "DD_Face_Ear_L",
+      "dimensions_m": [
+        0.1494,
+        0.1218,
+        0.1961
+      ],
+      "triangles_evaluated": 1840,
+      "materials": [
+        "DD_MAT_FacePeach"
+      ]
+    },
+    {
+      "name": "DD_Face_EarInset_L",
+      "dimensions_m": [
+        0.0726,
+        0.0355,
+        0.1184
+      ],
+      "triangles_evaluated": 1840,
+      "materials": [
+        "DD_MAT_NoseWarmPeach"
+      ]
+    },
+    {
+      "name": "DD_Face_Eye_R",
+      "dimensions_m": [
+        0.0621,
+        0.0448,
+        0.1204
+      ],
+      "triangles_evaluated": 1840,
+      "materials": [
+        "DD_MAT_EyeInk"
+      ]
+    },
+    {
+      "name": "DD_Face_Ear_R",
+      "dimensions_m": [
+        0.1494,
+        0.1218,
+        0.1961
+      ],
+      "triangles_evaluated": 1840,
+      "materials": [
+        "DD_MAT_FacePeach"
+      ]
+    },
+    {
+      "name": "DD_Face_EarInset_R",
+      "dimensions_m": [
+        0.0726,
+        0.0355,
+        0.1184
+      ],
+      "triangles_evaluated": 1840,
+      "materials": [
+        "DD_MAT_NoseWarmPeach"
+      ]
+    },
+    {
+      "name": "DD_Face_Nose",
+      "dimensions_m": [
+        0.1029,
+        0.1213,
+        0.199
+      ],
+      "triangles_evaluated": 476,
+      "materials": [
+        "DD_MAT_NoseWarmPeach"
+      ]
+    },
+    {
+      "name": "DD_Arm_L",
+      "dimensions_m": [
+        0.1626,
+        0.1179,
+        0.5317
+      ],
+      "triangles_evaluated": 1172,
+      "materials": [
+        "DD_MAT_Turquoise"
+      ]
+    },
+    {
+      "name": "DD_Hand_L",
+      "dimensions_m": [
+        0.1597,
+        0.136,
+        0.2058
+      ],
+      "triangles_evaluated": 2976,
+      "materials": [
+        "DD_MAT_Turquoise"
+      ]
+    },
+    {
+      "name": "DD_Hand_Thumb_L",
+      "dimensions_m": [
+        0.0743,
+        0.0778,
+        0.1065
+      ],
+      "triangles_evaluated": 2976,
+      "materials": [
+        "DD_MAT_Turquoise"
+      ]
+    },
+    {
+      "name": "DD_Leg_L",
+      "dimensions_m": [
+        0.1477,
+        0.0717,
+        0.5692
+      ],
+      "triangles_evaluated": 788,
+      "materials": [
+        "DD_MAT_Turquoise"
+      ]
+    },
+    {
+      "name": "DD_Foot_L",
+      "dimensions_m": [
+        0.1282,
+        0.2718,
+        0.0874
+      ],
+      "triangles_evaluated": 2976,
+      "materials": [
+        "DD_MAT_Turquoise"
+      ]
+    },
+    {
+      "name": "DD_Arm_R",
+      "dimensions_m": [
+        0.1626,
+        0.1179,
+        0.5317
+      ],
+      "triangles_evaluated": 1172,
+      "materials": [
+        "DD_MAT_Turquoise"
+      ]
+    },
+    {
+      "name": "DD_Hand_R",
+      "dimensions_m": [
+        0.1597,
+        0.136,
+        0.2058
+      ],
+      "triangles_evaluated": 2976,
+      "materials": [
+        "DD_MAT_Turquoise"
+      ]
+    },
+    {
+      "name": "DD_Hand_Thumb_R",
+      "dimensions_m": [
+        0.0743,
+        0.0778,
+        0.1065
+      ],
+      "triangles_evaluated": 2976,
+      "materials": [
+        "DD_MAT_Turquoise"
+      ]
+    },
+    {
+      "name": "DD_Leg_R",
+      "dimensions_m": [
+        0.1477,
+        0.0717,
+        0.5692
+      ],
+      "triangles_evaluated": 788,
+      "materials": [
+        "DD_MAT_Turquoise"
+      ]
+    },
+    {
+      "name": "DD_Foot_R",
+      "dimensions_m": [
+        0.1282,
+        0.2718,
+        0.0874
+      ],
+      "triangles_evaluated": 2976,
+      "materials": [
+        "DD_MAT_Turquoise"
+      ]
+    },
+    {
+      "name": "DD_Shorts_Shell",
+      "dimensions_m": [
+        0.9961,
+        0.9223,
+        0.3009
+      ],
+      "triangles_evaluated": 13444,
+      "materials": [
+        "DD_MAT_ShortsNavy"
+      ]
+    },
+    {
+      "name": "DD_Shorts_Waistband",
+      "dimensions_m": [
+        1.0272,
+        0.9565,
+        0.0641
+      ],
+      "triangles_evaluated": 4096,
+      "materials": [
+        "DD_MAT_WaistbandNavy"
+      ]
+    },
+    {
+      "name": "DD_Shorts_Hem_R",
+      "dimensions_m": [
+        0.3768,
+        0.6064,
+        0.0886
+      ],
+      "triangles_evaluated": 30720,
+      "materials": [
+        "DD_MAT_HemCream"
+      ]
+    },
+    {
+      "name": "DD_Shorts_Hem_L",
+      "dimensions_m": [
+        0.3761,
+        0.6065,
+        0.0886
+      ],
+      "triangles_evaluated": 30720,
+      "materials": [
+        "DD_MAT_HemCream"
+      ]
+    },
+    {
+      "name": "DD_Headband_Coral",
+      "dimensions_m": [
+        0.8711,
+        0.9034,
+        0.1592
+      ],
+      "triangles_evaluated": 4096,
+      "materials": [
+        "DD_MAT_HeadbandCoral"
+      ]
+    },
+    {
+      "name": "DD_Hair_Tuft_01",
+      "dimensions_m": [
+        0.1943,
+        0.1726,
+        0.335
+      ],
+      "triangles_evaluated": 3932,
+      "materials": [
+        "DD_MAT_HairBrown"
+      ]
+    },
+    {
+      "name": "DD_Hair_Tuft_02",
+      "dimensions_m": [
+        0.2004,
+        0.1649,
+        0.2816
+      ],
+      "triangles_evaluated": 3932,
+      "materials": [
+        "DD_MAT_HairBrown"
+      ]
+    },
+    {
+      "name": "DD_Hair_Tuft_03",
+      "dimensions_m": [
+        0.1801,
+        0.1574,
+        0.2282
+      ],
+      "triangles_evaluated": 3932,
+      "materials": [
+        "DD_MAT_HairBrown"
+      ]
+    }
+  ]
+}

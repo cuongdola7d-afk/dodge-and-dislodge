@@ -22,6 +22,9 @@ namespace DodgeDislodge.Editor
             var module = assembly.GetType("Unity.Services.Multiplayer.NetworkModule", true);
             var flags = BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public;
             Require(module.GetMethod("ResetAsync", flags) != null && module.GetMethod("JoinNetworkAsync", flags) != null, "Installed SDK bridge methods missing.");
+            var handlerType=assembly.GetType("Unity.Services.Multiplayer.GameObjectsNetcodeNetworkHandler",true);
+            var schedulerType=handlerType.GetConstructors(flags)[0].GetParameters()[0].ParameterType;
+            Require(schedulerType.FullName=="Unity.Services.Core.Scheduler.Internal.IActionScheduler"&&schedulerType.Assembly.GetName().Name=="Unity.Services.Core.Internal","Installed default handler scheduler bridge changed");
             var metadata = assembly.GetType("Unity.Services.Multiplayer.NetworkMetadata", true);
             Require(metadata.GetMethod("Deserialize", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic) != null, "Installed SDK metadata parser missing.");
         }
@@ -93,6 +96,14 @@ namespace DodgeDislodge.Editor
                 reconnects++; return Task.FromResult(old);
             };
             Func<Task<Unity.Services.Multiplayer.ISession>> join = () => { joins++; return Task.FromResult(old); };
+            Require(M0cSdkNetworkBridge.CanRetainMembership(old, old.Id, "sdk-auth-A"), "Valid retained identity should avoid redundant membership HTTP.");
+            Require(!M0cSdkNetworkBridge.CanRetainMembership(old, "wrong-room", "sdk-auth-A")
+                && !M0cSdkNetworkBridge.CanRetainMembership(old, old.Id, "other-auth"), "Retained membership must validate exact room/Auth.");
+            var orphan = new Unity.Services.Lobbies.Models.Lobby(id:"orphan-room",lobbyCode:"ABC123",
+                players:new List<Unity.Services.Lobbies.Models.Player>{new Unity.Services.Lobbies.Models.Player(id:"sdk-auth-A")});
+            Require(M0cSdkNetworkBridge.MatchesFailedJoin(orphan,"abc123","sdk-auth-A")
+                && !M0cSdkNetworkBridge.MatchesFailedJoin(orphan,"OTHER","sdk-auth-A")
+                && !M0cSdkNetworkBridge.MatchesFailedJoin(orphan,"ABC123","other-auth"), "Failed Join cleanup targeted another code/player.");
             var restored = await M0cSdkNetworkBridge.RestoreHandleAsync(true, old.Id, old, () => true, reconnect, join);
             Require(ReferenceEquals(restored, old) && reconnects == 0 && joins == 0 && events.Unsubscribes == 0,
                 "Connected membership should retain the same Lobby subscription.");
@@ -131,6 +142,28 @@ namespace DodgeDislodge.Editor
             await scope.StopAsync();
             Require(next.Stops == 1, "Expired room callback stopped the next connection.");
 
+            var go=new GameObject("M4c network lifecycle fixture");
+            try {
+                var manager=go.AddComponent<NetworkManager>();var transport=go.AddComponent<UnityTransport>();manager.NetworkConfig=new NetworkConfig{NetworkTransport=transport};
+                transport.ConnectTimeoutMS=1234;transport.DisconnectTimeoutMS=9876;transport.MaxConnectAttempts=17;
+                var fake=new Handler();var recoveryScope=new M0cScopedNetworkHandler(fake,manager,()=>true);
+                await recoveryScope.StartAsync(null);
+                Require(transport.MaxConnectAttempts==2&&transport.DisconnectTimeoutMS==4000,"Recovery settings not exercised");
+                await recoveryScope.StopAsync();
+                Require(transport.ConnectTimeoutMS==1234&&transport.DisconnectTimeoutMS==9876&&transport.MaxConnectAttempts==17,"New-room transport inherited recovery overrides");
+                var newRoom=new M0cScopedNetworkHandler(new Handler(),manager,()=>true,false);await newRoom.StartAsync(null);
+                int freshAttempts=M0cScopedNetworkHandler.FreshConnectAttempts(M0aLocalSettings.Argument(Environment.GetCommandLineArgs(),"-dd-fresh-connect-attempts","4"));
+                Require(transport.MaxConnectAttempts==freshAttempts&&transport.ConnectTimeoutMS==1000&&transport.DisconnectTimeoutMS==4000,"Fresh policy not applied before start");
+                recoveryScope.Retire(true);await recoveryScope.StopAsync();
+                Require(transport.MaxConnectAttempts==freshAttempts,"Old stop changed new-room settings");
+                await newRoom.StopAsync();
+                Require(transport.MaxConnectAttempts==17&&transport.DisconnectTimeoutMS==9876,"Fresh policy not restored after stop");
+                var fail=new PendingHandler();var failedScope=new M0cScopedNetworkHandler(fail,manager,()=>true);var starting=failedScope.StartAsync(null);
+                fail.Completion.SetException(new InvalidOperationException("fixture BIND failure"));
+                bool rejected=false;try{await starting;}catch(InvalidOperationException){rejected=true;}
+                Require(rejected&&transport.MaxConnectAttempts==17&&transport.DisconnectTimeoutMS==9876,"Failed start leaked recovery settings");
+                Debug.Log("[DD NET regression] OFFLINE PASS recovery override restored on stop/failure; fresh policy independent and restored after stop; retired callbacks inert. NOT Cloud/BIND network evidence.");
+            }finally{UnityEngine.Object.Destroy(go);}
             // Installed Wire checks Channel BEFORE RetrieveTokenAsync: a new channel is still null,
             // so it misses the old subscription and sends another subscribe for the same channel.
             var wire = Assembly.Load("Unity.Services.Wire.Internal");
@@ -218,6 +251,12 @@ namespace DodgeDislodge.Editor
             var oldStatus = status.GetValue(M0aSessionController.Instance);
             try
             {
+                var pendingCleanup=new TaskCompletionSource<bool>();
+                typeof(M0cSessionRecovery).GetField("_terminalCleanup",flags).SetValue(recovery,pendingCleanup.Task);
+                recovery.ClearRoom();var waitCleanup=recovery.WaitForRetirementAsync();
+                Require(recovery.IsRetiring&&!waitCleanup.IsCompleted,"ClearRoom bypassed terminal retirement");
+                pendingCleanup.SetResult(true);await waitCleanup;
+                Require(!recovery.IsRetiring,"Completed retirement still blocked");
                 typeof(M0cSessionRecovery).GetField("_retrying", flags).SetValue(recovery, true);
                 typeof(M0cSessionRecovery).GetField("_intentional", flags).SetValue(recovery, false);
                 typeof(M0cSessionRecovery).GetField("_deadline", flags).SetValue(recovery, recovery.Now - 0.1);

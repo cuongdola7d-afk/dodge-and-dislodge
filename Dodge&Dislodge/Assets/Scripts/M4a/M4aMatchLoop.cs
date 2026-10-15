@@ -19,9 +19,9 @@ namespace DodgeDislodge.M4a {
  if(M4aRules.ReturnToLobby(ref next))r.ResetForLobby();
  }
  if(!r.GameplayPaused&&!next.GameplayPaused){
- if(next.Phase==M0bPhase.Waiting&&next.Loop.LeftReady&&next.Loop.RightReady&&M0aSessionController.Instance.GameReadyCount==2)
+ if(!DodgeDislodge.M6a.M6aJoinDiagnostic.BlocksMatch&&next.Phase==M0bPhase.Waiting&&next.Loop.LeftReady&&next.Loop.RightReady&&M0aSessionController.Instance.GameReadyCount==2)
  M4aRules.StartMatch(ref next,true,Random.Range(0,2),m.ClockNow,M1Prototype.Instance.Settings,M2Prototype.Instance.Settings,M0dArena.Instance.Settings,M3Prototype.Instance.Settings,r.Snapshot.Epoch);
- if(next.Phase==M0bPhase.Playing){UtilityStage?.Invoke(ref next,m.ClockNow);ShrinkStage?.Invoke(ref next,m.ClockNow);if(next.Left.Hp>0&&next.Right.Hp>0)HealingStage?.Invoke(ref next,m.ClockNow);}
+ if(next.Phase==M0bPhase.Playing){ShrinkStage?.Invoke(ref next,m.ClockNow);M4aRules.ResolveRound(ref next,m.ClockNow);if(next.Phase==M0bPhase.Playing){UtilityStage?.Invoke(ref next,m.ClockNow);if(next.Left.Hp>0&&next.Right.Hp>0)HealingStage?.Invoke(ref next,m.ClockNow);}}
  M4aRules.ResolveRound(ref next,m.ClockNow);
  M4aRules.Tick(ref next,m.ClockNow,M1Prototype.Instance.Settings,M2Prototype.Instance.Settings,M0dArena.Instance.Settings,M3Prototype.Instance.Settings,r.Snapshot.Epoch);
  }
@@ -38,6 +38,7 @@ namespace DodgeDislodge.M4a {
  public void RequestReady(bool value)=>Send(false,value);
  public void RequestRematch()=>Send(true,false);
  void Send(bool replay,bool ready){
+ if(DodgeDislodge.M6a.M6aJoinDiagnostic.BlocksMatch)return;
  if(m?.Ready!=true||!IsSpawned||!NetworkManager.IsConnectedClient||M0aSessionController.Instance?.Recovery.LocalStopped==true)return;
  var s=m.Snapshot;int slot=s.FindSlot(m.Context.AuthenticationId);if(slot<0)return;
  sequence=System.Math.Max(sequence,slot==0?s.Loop.LeftSequence:s.Loop.RightSequence);
@@ -45,6 +46,7 @@ namespace DodgeDislodge.M4a {
  }
  [Rpc(SendTo.Owner,InvokePermission=RpcInvokePermission.Everyone)]
  public void LobbyRequestRpc(FixedString64Bytes room,FixedString64Bytes auth,ulong match,ulong lobby,int round,ulong epoch,ulong seq,bool rematch,bool ready,RpcParams rpc=default){
+ if(DodgeDislodge.M6a.M6aJoinDiagnostic.BlocksMatch)return;
  if(m?.CanWrite!=true||!m.Ready||!r.Ready||epoch!=r.Snapshot.Epoch||!M4aRules.Scope(m.Snapshot,room.ToString(),match,lobby,round)
  ||!r.Context.TryResolvePeer(rpc.Receive.SenderClientId,out var bound,out _,out _)||bound!=auth.ToString())return;
  int slot=m.FindSlot(bound);if(slot<0||r.Snapshot.Peer(slot).ClientId!=rpc.Receive.SenderClientId)return;
@@ -60,9 +62,10 @@ namespace DodgeDislodge.M4a {
  Debug.Log($"[M4a TEST fixture] winner={winner} match={next.Loop.MatchGeneration} round={next.Round}");
  return m.TryCommitLoop(next,m.Snapshot.Revision);
  }
- public static float ColumnWidth(float preferred)=>M0aSessionController.Instance?.PrototypeLabel.StartsWith("M4")==true?Mathf.Min(preferred,Mathf.Max(160,(Screen.width-48)/3f)):preferred;
+ public static float ColumnWidth(float preferred)=>(M0aSessionController.Instance?.PrototypeLabel.StartsWith("M4")==true||M0aSessionController.Instance?.PrototypeLabel.StartsWith("M6a")==true)?Mathf.Min(preferred,Mathf.Max(160,(Screen.width-48)/3f)):preferred;
  public Rect Panel=>new Rect((Screen.width-ColumnWidth(380))*.5f,12,ColumnWidth(380),debug?266:160);
  void OnGUI(){
+            if (DodgeDislodge.M0a.M0aSessionController.Instance?.FrontendVisible == true) return;
  var c=M0aSessionController.Instance;var match=M0bMatchState.FindFor(c?.Netcode);
  var s=c?.Recovery?.LocalStopped==true?c.Recovery.CachedMatch:match?.Ready==true?match.Snapshot:c?.Recovery?.CachedMatch??default;
  if(c?.Session==null||!s.Loop.Enabled||s.RoomId.ToString()!=c.Recovery.RoomId)return;
@@ -73,7 +76,7 @@ namespace DodgeDislodge.M4a {
  GUILayout.Label($"Score {s.Left.Wins} - {s.Right.Wins} | round {s.Round}/5");GUILayout.Label($"HP A {s.Left.Hp}/3 | B {s.Right.Hp}/3");
  if(s.Phase==M0bPhase.Waiting){
  GUILayout.Label($"Ready A: {s.Loop.LeftReady} | B: {s.Loop.RightReady}");
- GUI.enabled=!paused&&c.GameReadyCount>=1;
+ GUI.enabled=!DodgeDislodge.M6a.M6aJoinDiagnostic.BlocksMatch&&!paused&&c.GameReadyCount>=1;
  if(GUILayout.Button(s.Loop.Ready(slot)?"Cancel ready":"Ready"))match.GetComponent<M4aMatchLoop>().RequestReady(!s.Loop.Ready(slot));GUI.enabled=true;
  }else if(s.Phase==M0bPhase.MatchEnd){
  string result=stopped&&!s.Loop.Sealed?"LOCAL STOP / authoritative result unavailable":s.Loop.ResultWinner<0?"DRAW":s.Loop.ResultWinner==slot?"YOU WIN":"YOU LOSE";

@@ -12,6 +12,8 @@ namespace DodgeDislodge.M3 {
  // Never enters the gameplay physics scene, so no layer matrix/Cloud/project settings mutation.
  public sealed class M3PhysicsRig:IDisposable {
   public readonly Rigidbody[] Parts=new Rigidbody[6];public readonly Scene Scene;
+  private BoxCollider _floor;
+  public void SetFloor(float width,float depth){_floor.size=new Vector3(Mathf.Max(.0001f,width*2),.2f,Mathf.Max(.0001f,depth*2));_floor.enabled=width>0&&depth>0;}
   private readonly PhysicsScene _physics;private readonly GameObject _root;private bool _dynamic;
   public ulong Generation {get;}
   public M3PhysicsRig(M3Body body,M3Parameters p,float width,float depth,Material material,bool authority) {
@@ -51,7 +53,7 @@ namespace DodgeDislodge.M3 {
   }
   void Box(string name,Vector3 at,Vector3 size) {
    var go=new GameObject("M3 private "+name);SceneManager.MoveGameObjectToScene(go,Scene);go.transform.SetParent(_root.transform);go.transform.position=at;
-   go.AddComponent<BoxCollider>().size=size;
+   var collider=go.AddComponent<BoxCollider>();collider.size=size;if(name=="floor")_floor=collider;
   }
   public void Load(M3Body b) {
    for(int i=0;i<6;i++){
