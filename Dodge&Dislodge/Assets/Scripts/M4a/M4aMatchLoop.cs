@@ -65,7 +65,7 @@ namespace DodgeDislodge.M4a {
  public static float ColumnWidth(float preferred)=>(M0aSessionController.Instance?.PrototypeLabel.StartsWith("M4")==true||M0aSessionController.Instance?.PrototypeLabel.StartsWith("M6a")==true)?Mathf.Min(preferred,Mathf.Max(160,(Screen.width-48)/3f)):preferred;
  public Rect Panel=>new Rect((Screen.width-ColumnWidth(380))*.5f,12,ColumnWidth(380),debug?266:160);
  void OnGUI(){
-            if (DodgeDislodge.M0a.M0aSessionController.Instance?.FrontendVisible == true) return;
+            if (DodgeDislodge.M0a.M0aSessionController.Instance?.HidePrototypeUi == true) return;
  var c=M0aSessionController.Instance;var match=M0bMatchState.FindFor(c?.Netcode);
  var s=c?.Recovery?.LocalStopped==true?c.Recovery.CachedMatch:match?.Ready==true?match.Snapshot:c?.Recovery?.CachedMatch??default;
  if(c?.Session==null||!s.Loop.Enabled||s.RoomId.ToString()!=c.Recovery.RoomId)return;

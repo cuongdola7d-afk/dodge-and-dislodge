@@ -32,7 +32,7 @@ namespace DodgeDislodge.M4b {
  if(item.Kind==M4bKind.Glue){
  CancelBall("Glue selection");state.Request(which,M4bAction.CancelHeal);preview=true;cell=which;previewItem=item.Id;localReason="Preview: L place, R/Esc cancel";Debug.Log("[M4b input] glue preview started");
  }
- else {if(item.Kind==M4bKind.Heal){if(s.Slot(slot).Hp>=3){localReason="HP full: item/charge kept";return;}
+ else {if(item.Kind==M4bKind.Heal){if(s.Slot(slot).Hp>=M0bMatchRules.MaximumHp){localReason="HP full: item/charge kept";return;}
  if(!M4bRules.HealEligible(LocalMotion(M0bMatchState.FindFor(M0aSessionController.Instance.Netcode)))){localReason="Heal: grounded, no jump/dash";return;}
  if(s.Utilities.Peer(slot).Healing){localReason="Heal already active";return;}
  CancelBall("Heal start");LocalPlayer()?.BeginHealInput();}state.Request(which,M4bAction.Use);localReason="Requested "+item.Kind;}
@@ -98,7 +98,7 @@ namespace DodgeDislodge.M4b {
  void Clear(){foreach(var o in drops.Values)if(o!=null){o.SetActive(false);Destroy(o);}foreach(var o in zones.Values)if(o!=null){o.SetActive(false);Destroy(o);}drops.Clear();zones.Clear();rendered=default;renderedRoom="";if(previewRing!=null)previewRing.gameObject.SetActive(false);}
  M1MovementSnapshot LocalMotion(M0bMatchState m)=>m?.Ready==true?m.GetComponent<M0dBallState>().MotionFor(m.NetworkManager.LocalClientId):default;
  void OnGUI(){
-            if (DodgeDislodge.M0a.M0aSessionController.Instance?.FrontendVisible == true) return;
+            if (DodgeDislodge.M0a.M0aSessionController.Instance?.HidePrototypeUi == true) return;
  if(!Read(out var s,out var m,out int slot,out var state))return;
  var p=s.Utilities.Peer(slot);double game=m?.Ready==true?s.MatchElapsed(Math.Min(m.ClockNow,m.GetComponent<M0cRecoveryState>()?.PredictedPauseAt??double.PositiveInfinity)):s.MatchSeconds;
  GUILayout.BeginArea(Panel,GUI.skin.box);

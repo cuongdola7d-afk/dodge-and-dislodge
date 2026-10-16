@@ -32,7 +32,7 @@ namespace DodgeDislodge.M4a {
  }
  // Hooks here will clean utilities/buffs/glue and restore the full court later.
  public static void ResetRound(ref M0bMatchSnapshot m,double now,M1MovementSettings move,M2BallSettings loop,M0dBallSettings physics,M3Settings settings,ulong epoch) {
- m.Round++;DodgeDislodge.M4c.M4cRules.Reset(ref m);if(m.Utilities.Enabled)DodgeDislodge.M4b.M4bRules.Reset(ref m.Utilities,m.Round,m.Loop.MatchGeneration,m.MatchSeconds,m.Utilities.Parameters);m.Left.Hp=m.Right.Hp=3;m.RoundSeconds=0;m.Phase=M0bPhase.Preparing;m.PhaseStartedAt=now;m.FrozenPhaseSeconds=0;m.GameplayPaused=false;
+ m.Round++;DodgeDislodge.M4c.M4cRules.Reset(ref m);if(m.Utilities.Enabled)DodgeDislodge.M4b.M4bRules.Reset(ref m.Utilities,m.Round,m.Loop.MatchGeneration,m.MatchSeconds,m.Utilities.Parameters);m.Left.Hp=m.Right.Hp=M0bMatchRules.MaximumHp;m.RoundSeconds=0;m.Phase=M0bPhase.Preparing;m.PhaseStartedAt=now;m.FrozenPhaseSeconds=0;m.GameplayPaused=false;
  var oldBall=m.Ball;
  m.Ball=new M0dBallSnapshot{ShotId=oldBall.ShotId,ResetGeneration=oldBall.ResetGeneration,LeftClient=oldBall.LeftClient,RightClient=oldBall.RightClient,LeftSequence=oldBall.LeftSequence,RightSequence=oldBall.RightSequence,ThrowerSlot=-1,LastHitSlot=-1};
  M2BallRules.Initialize(ref m,loop,physics,m.Loop.FirstSide,m.MatchSeconds);

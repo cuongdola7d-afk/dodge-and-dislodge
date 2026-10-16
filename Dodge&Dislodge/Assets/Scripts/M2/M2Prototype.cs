@@ -74,7 +74,7 @@ namespace DodgeDislodge.M2 {
   public static bool PointerInView(Vector2 p,int width,int height)
     =>p.x>=0&&p.x<width&&p.y>=0&&p.y<height;
   private void OnGUI() {
-            if (DodgeDislodge.M0a.M0aSessionController.Instance?.FrontendVisible == true) return;
+            if (DodgeDislodge.M0a.M0aSessionController.Instance?.HidePrototypeUi == true) return;
    bool ready=Read(out var c,out var m,out var s,out var r);int slot=ready?s.FindSlot(c.PlayerId):-1;
    var b=s.Ball;var l=b.Loop;var engine=m?.GetComponent<M0dBallState>();
    double game=m?.Ready==true?s.MatchElapsed(Math.Min(m.ClockNow,r?.PredictedPauseAt??double.PositiveInfinity)):s.MatchSeconds;

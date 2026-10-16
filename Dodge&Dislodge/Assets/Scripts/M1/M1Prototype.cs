@@ -46,7 +46,7 @@ namespace DodgeDislodge.M1
         }
         private void OnGUI()
         {
-            if (DodgeDislodge.M0a.M0aSessionController.Instance?.FrontendVisible == true) return;
+            if (DodgeDislodge.M0a.M0aSessionController.Instance?.HidePrototypeUi == true) return;
             var c=M0aSessionController.Instance;var m=M0bMatchState.FindFor(c?.Netcode);var r=m?.GetComponent<M0cRecoveryState>();
             M1Movement body=null;
             if(c?.Netcode?.SpawnManager!=null)foreach(var o in c.Netcode.SpawnManager.SpawnedObjects.Values)

@@ -1,0 +1,449 @@
+using System;
+using System.Collections.Generic;
+using System.Threading.Tasks;
+using DodgeDislodge.M0a;
+using DodgeDislodge.M0b;
+using DodgeDislodge.M0c;
+using DodgeDislodge.M0d;
+using DodgeDislodge.M1;
+using DodgeDislodge.M2;
+using DodgeDislodge.M4a;
+using DodgeDislodge.M4b;
+using DodgeDislodge.M4c;
+using DodgeDislodge.M6a;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.UIElements;
+
+namespace DodgeDislodge.M6b
+{
+    [DefaultExecutionOrder(-1000), RequireComponent(typeof(M6aFrontend), typeof(UIDocument))]
+    public sealed class M6bMatchUi : MonoBehaviour
+    {
+        public VisualTreeAsset MatchTree;
+        public static M6bMatchUi Instance { get; private set; }
+        public M6bScreen ScreenState { get; private set; } = M6bScreen.Hud;
+        public bool Ready => root != null;
+        public bool RetainGameplay => Ready && hadGameplay && !dismissed &&
+            (c?.Recovery?.IsRecovering == true || c?.Recovery?.LocalStopped == true || c?.Session == null);
+        public VisualElement Root => root;
+
+        M0aSessionController c;
+        M6aFrontend frontend;
+        VisualElement tree, root, hud, overlay, card;
+        Button primary, secondary, tertiary, menuButton;
+        Slider volume;
+        readonly Dictionary<string, Label> labels = new Dictionary<string, Label>();
+        readonly Dictionary<string, VisualElement> elements = new Dictionary<string, VisualElement>();
+        readonly M6bInputFence inputFence = new M6bInputFence();
+        readonly string[] names = { "Player", "Player" };
+        readonly string[] ids = { "", "" };
+        readonly Label[][] hearts = new Label[2][];
+        M0bMatchSnapshot snapshot;
+        M0cRecoverySnapshot recovery;
+        M0bMatchState live;
+        M0cRecoveryState liveRecovery;
+        M1MovementSnapshot motion;
+        bool hadGameplay, dismissed, menu, settings, confirm, leaving, active, alive;
+        bool subscribed, rematchPending;
+        string room = "", scope = "", actionMessage = "";
+        int localSlot = -1, lifetime;
+        double now, game, roundClock, recoveryRemaining;
+        float nextRefresh;
+
+        void OnEnable() { alive = true; Instance = this; if (root != null) Subscribe(); }
+        void Start()
+        {
+            c = M0aSessionController.Instance; frontend = GetComponent<M6aFrontend>();
+            if (c == null || frontend.Theme == null || MatchTree == null)
+            { Debug.LogError("[M6b] Missing controller/theme/tree. Run M6bProjectTools.Prepare."); enabled = false; return; }
+            tree = MatchTree.CloneTree();
+            tree.style.position = Position.Absolute; tree.style.left = tree.style.right = tree.style.top = tree.style.bottom = 0;
+            tree.pickingMode = PickingMode.Ignore;
+            GetComponent<UIDocument>().rootVisualElement.Add(tree);
+            root = tree.Q("match-ui"); hud = E("hud"); overlay = E("overlay"); card = E("overlay-card");
+            if (frontend.Theme.Font != null) root.style.unityFont = frontend.Theme.Font;
+            root.style.color = frontend.Theme.Ink;
+            root.Query<VisualElement>(className: "paper").ForEach(x => x.style.backgroundColor = frontend.Theme.Paper);
+            Image("left-avatar", frontend.Theme.BluePortrait); Image("right-avatar", frontend.Theme.OrangePortrait); Image("ball-icon", frontend.Theme.BallIcon);
+            // HUD is informational: only the menu button accepts UI events. Bounds still gate gameplay clicks.
+            hud.Query<VisualElement>().ForEach(x => x.pickingMode = PickingMode.Ignore);
+            menuButton = root.Q<Button>("match-menu"); menuButton.pickingMode = PickingMode.Position;
+            primary = root.Q<Button>("primary"); secondary = root.Q<Button>("secondary"); tertiary = root.Q<Button>("tertiary");
+            volume = root.Q<Slider>("match-volume"); volume.SetValueWithoutNotify(AudioListener.volume);
+            for (int side = 0; side < 2; side++)
+            {
+                hearts[side] = new Label[M0bMatchRules.MaximumHp];
+                var row = E(side == 0 ? "left-hp" : "right-hp");
+                for (int i = 0; i < hearts[side].Length; i++)
+                { var heart = new Label("♥") { pickingMode = PickingMode.Ignore }; heart.AddToClassList("heart"); row.Add(heart); hearts[side][i] = heart; }
+            }
+            root.style.display = DisplayStyle.None;
+            Subscribe();
+            Debug.Log("[M6b] Match presentation initialized; timers and results read from gameplay. No network policy changes.");
+        }
+
+        void Subscribe()
+        {
+            if (subscribed) return;
+            primary.clicked += Primary; secondary.clicked += Secondary; tertiary.clicked += Tertiary; menuButton.clicked += OpenMenu;
+            volume.RegisterValueChangedCallback(VolumeChanged);
+            root.RegisterCallback<PointerDownEvent>(PointerDown, TrickleDown.TrickleDown);
+            root.RegisterCallback<NavigationSubmitEvent>(Submit, TrickleDown.TrickleDown);
+            subscribed = true;
+        }
+        void Unsubscribe()
+        {
+            if (!subscribed) return;
+            primary.clicked -= Primary; secondary.clicked -= Secondary; tertiary.clicked -= Tertiary; menuButton.clicked -= OpenMenu;
+            volume.UnregisterValueChangedCallback(VolumeChanged);
+            root.UnregisterCallback<PointerDownEvent>(PointerDown, TrickleDown.TrickleDown);
+            root.UnregisterCallback<NavigationSubmitEvent>(Submit, TrickleDown.TrickleDown);
+            subscribed = false;
+        }
+        void VolumeChanged(ChangeEvent<float> e)
+        {
+            AudioListener.volume = e.newValue;
+            PlayerPrefs.SetFloat("dd.m6a.volume", e.newValue); // Same local setting as M6a.
+        }
+        void PointerDown(PointerDownEvent e) => FenceActions();
+        void Submit(NavigationSubmitEvent e) => FenceActions();
+        void Blur() { (root?.panel?.focusController?.focusedElement as VisualElement)?.Blur(); GUIUtility.keyboardControl = 0; }
+        void FenceActions()
+        {
+            inputFence.Fence();
+            // Let M2.Update cancel through its existing input gate, preserving ChargeStop notification.
+            var mouse = Mouse.current;
+            M2Prototype.Instance?.Charge.FenceHeldButtons(mouse?.leftButton.isPressed == true, mouse?.rightButton.isPressed == true);
+            if (c != null) c.ExternalUiBlocksInput = true;
+        }
+        void OnApplicationFocus(bool focus) { if (!focus) { Blur(); FenceActions(); } }
+        static bool ActionHeld()
+        {
+            var k = Keyboard.current; var m = Mouse.current;
+            return m?.leftButton.isPressed == true || m?.rightButton.isPressed == true ||
+                k != null && (k.qKey.isPressed || k.eKey.isPressed || k.fKey.isPressed || k.gKey.isPressed || k.rKey.isPressed ||
+                k.spaceKey.isPressed || k.leftAltKey.isPressed || k.rightAltKey.isPressed || k.enterKey.isPressed || k.escapeKey.isPressed);
+        }
+
+        void Read()
+        {
+            live = M0bMatchState.FindFor(c.Netcode); liveRecovery = live?.GetComponent<M0cRecoveryState>();
+            var held = c.Recovery.CachedMatch;
+            var current = c.Recovery.LocalStopped || c.Recovery.IsRecovering ? held : live?.Ready == true ? live.Snapshot : held;
+            string currentRoom = c.Session?.Id ?? c.Recovery.RoomId;
+            if (!string.IsNullOrEmpty(currentRoom) && currentRoom != room)
+            {
+                room = currentRoom; snapshot = default; hadGameplay = dismissed = menu = settings = confirm = rematchPending = false;
+                names[0] = names[1] = "Player"; ids[0] = ids[1] = ""; scope = ""; actionMessage = ""; FenceActions();
+            }
+            if (current.Initialized && current.RoomId.ToString() == room) snapshot = current;
+            if (!snapshot.Initialized) return;
+            localSlot = snapshot.FindSlot(c.PlayerId);
+            recovery = !c.Recovery.LocalStopped && !c.Recovery.IsRecovering && liveRecovery?.Ready == true ? liveRecovery.Snapshot : c.Recovery.CachedRecovery;
+            now = c.Recovery.Now;
+            double gameNow = Math.Min(now, liveRecovery?.PredictedPauseAt ?? double.PositiveInfinity);
+            bool frozen = c.Recovery.IsRecovering || c.Recovery.LocalStopped;
+            game = frozen ? c.Recovery.FrozenMatchSeconds : snapshot.MatchElapsed(gameNow);
+            roundClock = frozen ? c.Recovery.FrozenRoundSeconds : snapshot.RoundElapsed(gameNow);
+            recoveryRemaining = Math.Max(0, (c.Recovery.IsRecovering ? c.Recovery.ReconnectDeadline : recovery.Deadline) - now);
+            motion = live?.Ready == true && !frozen ? live.GetComponent<M0dBallState>()?.MotionFor(c.Netcode.LocalClientId) ?? default : default;
+            if (!motion.Enabled && localSlot >= 0) motion = recovery.Peer(localSlot).Motion;
+            if (!motion.Enabled && localSlot >= 0) motion = snapshot.Bodies.Body(localSlot).Motion;
+            for (int side = 0; side < 2; side++)
+            {
+                string id = snapshot.Slot(side).AuthenticationId.ToString();
+                if (id != ids[side]) { ids[side] = id; names[side] = "Player"; }
+                if (c.Session != null) foreach (var player in c.Session.Players)
+                    if (player.Id == id && player.Properties.TryGetValue(M0aLocalSettings.DisplayNameKey, out var value)) names[side] = value.Value;
+            }
+            string nextScope = snapshot.RoomId + "/" + snapshot.Loop.MatchGeneration + "/" + snapshot.Round + "/" + snapshot.Phase + "/" + recovery.Epoch;
+            if (scope != nextScope)
+            { scope = nextScope; menu = settings = confirm = rematchPending = false; actionMessage = ""; FenceActions(); nextRefresh = 0; }
+            if (M6bPresentation.RematchChosen(snapshot, localSlot)) rematchPending = false;
+        }
+
+        M0cRecoveryStage DisplayRecoveryStage => recovery.Stage == M0cRecoveryStage.Running && M4aRules.Active(snapshot)
+            && liveRecovery?.GameplayPaused == true ? M0cRecoveryStage.Reconnecting : recovery.Stage;
+        M6bScreen Resolve() => M6bPresentation.Resolve(snapshot, DisplayRecoveryStage, c.Recovery.IsRecovering,
+            c.Recovery.LocalStopped || hadGameplay && c.Session == null && !c.Recovery.IsRecovering,
+            leaving || c.UiConnectCleanupFailed, confirm, menu, settings);
+
+        void Update()
+        {
+            if (!Ready || !alive) return;
+            Read();
+            bool visible = frontend.Current == M6aFrontend.View.Gameplay && snapshot.Initialized && !dismissed;
+            if (visible != active)
+            {
+                active = visible; root.style.display = visible ? DisplayStyle.Flex : DisplayStyle.None;
+                Blur(); FenceActions(); nextRefresh = 0;
+                if (!visible) { menu = settings = confirm = false; hadGameplay = false; }
+            }
+            c.MatchUiOwnsOverlay = active;
+            if (!active) { if (frontend.Visible) c.ExternalUiBlocksInput = true; return; }
+            hadGameplay = true;
+            M6aPerformance.Instance?.SetCoveredWorld(false);
+            if (c.UiQuitConfirmationPending) confirm = true;
+            var next = Resolve();
+            if (Keyboard.current?.escapeKey.wasPressedThisFrame == true && !leaving && !c.UiBusy)
+            {
+                if (next == M6bScreen.Leave) { confirm = menu = settings = false; c.CancelUiQuitConfirmation(); }
+                else if (next == M6bScreen.Settings) { settings = false; menu = true; PlayerPrefs.Save(); }
+                else if (next == M6bScreen.Menu) menu = false;
+                else if (next == M6bScreen.Hud || next == M6bScreen.Preparing || next == M6bScreen.RoundEnd)
+                { M4bPrototype.Instance?.CancelPreview("Match menu"); menu = true; }
+                FenceActions(); next = Resolve();
+            }
+            if (next != ScreenState || nextRefresh == 0)
+            {
+                ScreenState = next; Blur(); FenceActions(); RenderOverlay(true); nextRefresh = 0;
+            }
+            bool blocks = ScreenState != M6bScreen.Hud || c.UiBusy || !c.CanControl;
+            bool pointer = Mouse.current != null && PointerOverUi(Mouse.current.position.ReadValue());
+            bool uiFocused = root.panel?.focusController?.focusedElement is VisualElement focused && root.Contains(focused);
+            if (uiFocused && ScreenState == M6bScreen.Hud && !pointer && Mouse.current?.leftButton.wasPressedThisFrame == true)
+            { Blur(); FenceActions(); uiFocused = false; }
+            c.ExternalUiBlocksInput = inputFence.Block(blocks || pointer || uiFocused, Application.isFocused, ActionHeld());
+            if (Time.unscaledTime >= nextRefresh)
+            { RenderHud(); RenderOverlay(false); nextRefresh = Time.unscaledTime + .05f; }
+            RenderCharge();
+        }
+
+        public bool PointerOverUi(Vector2 screenPosition)
+        {
+            if (!active || root?.panel == null) return false;
+            if (ScreenState != M6bScreen.Hud) return true;
+            var point = RuntimePanelUtils.ScreenToPanel(root.panel, new Vector2(screenPosition.x, Screen.height - screenPosition.y));
+            foreach (string id in HitRegions)
+            { var element = E(id); if (element.resolvedStyle.display != DisplayStyle.None && element.worldBound.Contains(point)) return true; }
+            return false;
+        }
+        static readonly string[] HitRegions = { "left-card", "right-card", "scoreboard", "local-kit", "utility-status", "ball-context", "match-menu" };
+        VisualElement E(string id)
+        { if (!elements.TryGetValue(id, out var value)) elements[id] = value = root.Q(id); return value; }
+        Label L(string id)
+        { if (!labels.TryGetValue(id, out var value)) labels[id] = value = root.Q<Label>(id); return value; }
+        void Text(string id, string value) { var label = L(id); if (label.text != value) label.text = value; }
+        void Show(string id, bool value) { var el = E(id); var display = value ? DisplayStyle.Flex : DisplayStyle.None; if (el.style.display.value != display) el.style.display = display; }
+        void Fill(string id, double fraction) => E(id).style.width = Length.Percent((float)Math.Max(0, Math.Min(1, fraction)) * 100);
+        void Image(string id, Texture2D texture) => E(id).style.backgroundImage = new StyleBackground(texture);
+
+        void RenderHud()
+        {
+            for (int side = 0; side < 2; side++)
+            {
+                string prefix = side == 0 ? "left" : "right";
+                Text(prefix + "-name", names[side]); Text(prefix + "-score", snapshot.Slot(side).Wins.ToString());
+                for (int i = 0; i < hearts[side].Length; i++)
+                {
+                    bool empty = i >= snapshot.Slot(side).Hp;
+                    hearts[side][i].EnableInClassList("empty", empty);
+                    string symbol = empty ? "♡" : "♥";
+                    if (hearts[side][i].text != symbol) hearts[side][i].text = symbol;
+                }
+                E(prefix + "-hp").tooltip = "HP " + snapshot.Slot(side).Hp + "/" + M0bMatchRules.MaximumHp;
+            }
+            Text("round", "ROUND " + snapshot.Round + "/" + M4aRules.MaximumRounds); Text("round-clock", M6bPresentation.Clock(roundClock));
+            bool danger = motion.Enabled && M4cFloor.Danger(snapshot.Arena, motion.Feet);
+            Show("shrink", snapshot.Arena.Enabled && snapshot.Phase == M0bPhase.Playing);
+            Text("shrink", danger ? "DANGER ZONE — MOVE IN!" : snapshot.Arena.NextAt > 0 ? "NEXT SHRINK " + M6bPresentation.Clock(Math.Max(0, snapshot.Arena.NextAt - roundClock)) : "FINAL SHRINK");
+            E("shrink").EnableInClassList("danger", danger || snapshot.Arena.Warning);
+            Show("local-kit", localSlot >= 0); Show("ball-context", localSlot >= 0);
+            if (localSlot < 0) return;
+            var peer = snapshot.Utilities.Peer(localSlot);
+            Item("q", peer.Q); Item("e", peer.E);
+            var moveSettings = M1Prototype.Instance?.Settings;
+            Fill("stamina-fill", motion.Enabled && moveSettings != null ? motion.Stamina / Math.Max(.001f, moveSettings.StaminaCapacity) : 0);
+            Text("dash-time", !motion.Enabled ? "—" : motion.DashCooldown > 0 ? motion.DashCooldown.ToString("F1") + "s" : "READY");
+            string utility = peer.Healing ? "HEALING " + Math.Max(0, peer.HealDeadline - game).ToString("F1") + "s" : "";
+            if (peer.Glove) utility += (utility.Length > 0 ? "  •  " : "") + "GLOVE READY";
+            if (motion.Enabled && M4bRules.InGlue(snapshot.Utilities, motion.Feet, game)) utility += (utility.Length > 0 ? "  •  " : "") + "IN GLUE";
+            Text("utility-status", utility); Show("utility-status", utility.Length > 0);
+            Text("ball-message", BallMessage());
+        }
+        void Item(string prefix, M4bItem item)
+        {
+            var kind = item.Exists ? item.Kind : M4bKind.None;
+            Text(prefix + "-item", kind == M4bKind.None ? "EMPTY" : kind.ToString().ToUpperInvariant());
+            Text(prefix + "-icon", kind == M4bKind.Heal ? "+" : kind == M4bKind.Glue ? "✳" : kind == M4bKind.Glove ? "◆" : "–");
+            foreach (string type in new[] { "heal", "glue", "glove" }) E(prefix + "-icon").EnableInClassList(type, kind.ToString().ToLowerInvariant() == type);
+        }
+        string BallMessage()
+        {
+            var ball = snapshot.Ball; var loop = ball.Loop;
+            if (snapshot.Phase != M0bPhase.Playing) return "GET READY";
+            if (M4bPrototype.Instance?.PickupInputBlocked == true) return "GLUE: LEFT CLICK TO PLACE • RIGHT CLICK TO CANCEL";
+            bool yours = loop.ReceiverSlot == localSlot;
+            if (ball.Mode == M0dBallMode.Held)
+                return loop.HolderSlot == localSlot ? "THROW IN " + M6bPresentation.Seconds(loop.PreparationRemaining(game)) + "s" : "OPPONENT HOLDING THE BALL";
+            if (motion.Enabled && M2BallRules.CanPickup(snapshot, localSlot, motion.Feet))
+                return "F  PICK UP" + (loop.PickupWindowStarted ? " • " + M6bPresentation.Seconds(loop.PickupRemaining(game)) + "s" : "");
+            if (loop.ControlActive) return (loop.ControlSlot == localSlot ? "YOUR CONTROL • " : "OPPONENT CONTROL • ") + M6bPresentation.Seconds(loop.PreparationRemaining(game)) + "s";
+            if (loop.PickupWindowStarted) return (yours ? "YOUR PICKUP • " : "OPPONENT PICKUP • ") + M6bPresentation.Seconds(loop.PickupRemaining(game)) + "s" + (loop.PickupTimerRunning ? "" : " • WAITING");
+            if (motion.Enabled && M4bRules.PickupReason(snapshot, localSlot, motion.Feet, game, out _) == null) return "F  PICK UP UTILITY";
+            return yours ? "YOUR BALL • WAIT FOR PICKUP" : "OPPONENT'S BALL";
+        }
+        void RenderCharge()
+        {
+            var charge = M2Prototype.Instance?.Charge;
+            bool visible = ScreenState == M6bScreen.Hud && charge?.Active == true && localSlot >= 0 && motion.Enabled && Camera.main != null;
+            Show("charge", visible);
+            if (!visible) return;
+            Fill("charge-fill", charge.Seconds / Math.Max(.01f, M4bRules.ChargeSeconds(snapshot, localSlot)));
+            var screen = Camera.main.WorldToScreenPoint(motion.Feet + Vector3.up * .15f);
+            if (screen.z <= 0) { Show("charge", false); return; }
+            var point = RuntimePanelUtils.ScreenToPanel(root.panel, new Vector2(screen.x, Screen.height - screen.y));
+            point = root.WorldToLocal(point);
+            E("charge").style.left = Mathf.Clamp(point.x - 61, 0, Mathf.Max(0, root.resolvedStyle.width - 122));
+            E("charge").style.top = Mathf.Clamp(point.y + 20, 0, Mathf.Max(0, root.resolvedStyle.height - 50));
+        }
+
+        void RenderOverlay(bool focus)
+        {
+            var state = ScreenState; bool result = state == M6bScreen.RoundEnd || state == M6bScreen.MatchEnd;
+            overlay.style.display = state == M6bScreen.Hud ? DisplayStyle.None : DisplayStyle.Flex;
+            hud.style.display = state == M6bScreen.MatchEnd || state == M6bScreen.Lost ? DisplayStyle.None : DisplayStyle.Flex;
+            hud.SetEnabled(state == M6bScreen.Hud); // Tab/Enter cannot reach a button behind a modal.
+            overlay.EnableInClassList("match-end", state == M6bScreen.MatchEnd);
+            foreach (string cls in new[] { "menu", "result", "resume", "lost", "leave", "preparing" }) overlay.EnableInClassList(cls,
+                cls == "menu" ? state == M6bScreen.Menu || state == M6bScreen.Settings : cls == "result" ? result : cls == "resume" ? state == M6bScreen.Resume : cls == "lost" ? state == M6bScreen.Lost : cls == "leave" ? state == M6bScreen.Leave : state == M6bScreen.Preparing);
+            Show("result-score", result); Show("match-settings", state == M6bScreen.Settings);
+            Show("recovery-meter", state == M6bScreen.Reconnecting); Show("resume-dots", state == M6bScreen.Resume);
+            string title = "", subtitle = "", message = "", icon = "", timer = "", footer = "", a = "", b = "", d = "";
+            switch (state)
+            {
+                case M6bScreen.Menu:
+                    title = "MATCH MENU"; subtitle = "The match is still live."; a = "KEEP PLAYING"; b = "SETTINGS"; d = "LEAVE MATCH"; footer = "ESC  Resume"; break;
+                case M6bScreen.Settings:
+                    title = "SETTINGS"; a = "BACK"; break;
+                case M6bScreen.Leave:
+                    icon = "!"; title = "LEAVE MATCH?"; subtitle = "You will forfeit this match.";
+                    message = "Leaving stops automatic recovery."; a = "KEEP PLAYING"; b = "FORFEIT & LEAVE"; footer = "ESC  Go back"; break;
+                case M6bScreen.Preparing:
+                    title = "GET READY"; subtitle = "Round " + snapshot.Round; timer = M6bPresentation.Seconds(snapshot.PhaseRemaining(now)).ToString(); footer = "Round starts in"; break;
+                case M6bScreen.RoundEnd:
+                    icon = "★"; title = M6bPresentation.Result(snapshot.Loop.RoundWinner, localSlot, true, true);
+                    subtitle = "Round " + snapshot.Round + " complete"; timer = "NEXT ROUND IN " + M6bPresentation.Seconds(snapshot.PhaseRemaining(now)); footer = "Get ready!"; break;
+                case M6bScreen.MatchEnd:
+                    icon = "★"; title = M6bPresentation.Result(snapshot.Loop.ResultWinner, localSlot, snapshot.Loop.Sealed);
+                    subtitle = snapshot.Loop.Reason == M4aEndReason.BothDisconnectedCancelled ? "MATCH CANCELLED" : "MATCH COMPLETE";
+                    message = ResultReason(snapshot.Loop.Reason); a = rematchPending ? "REQUEST SENT" : M6bPresentation.RematchChosen(snapshot, localSlot) ? "WAITING FOR OPPONENT" : "PLAY AGAIN";
+                    b = "LEAVE ROOM"; footer = "REMATCH " + M6bPresentation.RematchCount(snapshot.Loop.RematchMask) + "/" + ((snapshot.Left.Present ? 1 : 0) + (snapshot.Right.Present ? 1 : 0)) + " • Present players must confirm to return to Lobby."; break;
+                case M6bScreen.Reconnecting:
+                    bool localLoss = c.Recovery.IsRecovering || !c.Netcode.IsConnectedClient || localSlot >= 0 && (recovery.MissingMask & (1 << localSlot)) != 0;
+                    bool hasDeadline = c.Recovery.IsRecovering || recovery.Stage == M0cRecoveryStage.Reconnecting;
+                    icon = "!"; title = localLoss ? "RECONNECTING" : "WAITING FOR OPPONENT";
+                    subtitle = "The match is paused."; message = localLoss ? "Trying to restore your connection…" : "Waiting for the other player to reconnect…";
+                    timer = M6bPresentation.Seconds(recoveryRemaining) + "s"; a = "CANCEL & LEAVE"; footer = "TIME REMAINING • Leaving forfeits the match.";
+                    if (!hasDeadline) { timer = ""; message = "Synchronizing match state…"; footer = "Leaving forfeits the match."; }
+                    Show("recovery-meter", hasDeadline);
+                    Fill("recovery-fill", recoveryRemaining / M0cRecoveryRules.ReconnectSeconds); break;
+                case M6bScreen.Resume:
+                    icon = "✓"; title = "CONNECTION RESTORED"; subtitle = "Get ready to continue.";
+                    double remaining = Math.Max(0, recovery.ResumeAt - now); timer = M6bPresentation.Seconds(remaining).ToString(); footer = "MATCH RESUMES IN";
+                    for (int i = 0; i < 3; i++) E("dot-" + i).EnableInClassList("lit", i < Math.Max(1, M0cRecoveryRules.ResumeSeconds - remaining + 1)); break;
+                case M6bScreen.Lost:
+                    icon = "×"; title = "CONNECTION LOST"; subtitle = "The connection could not be restored.";
+                    message = "No confirmed match result is available.\nReturn to Play to create or join a room."; a = "BACK TO PLAY"; break;
+                case M6bScreen.Cleaning:
+                    title = "LEAVING ROOM"; subtitle = "Finishing cleanup…";
+                    message = c.UiConnectCleanupFailed ? "Cleanup is incomplete. Retry cleanup before another room operation." : "Please wait while the current room is released.";
+                    if (c.UiConnectCleanupFailed && !leaving) a = "RETRY CLEANUP"; break;
+            }
+            if (actionMessage.Length > 0) message = actionMessage;
+            Text("overlay-icon", icon); Show("overlay-icon", icon.Length > 0);
+            Text("overlay-title", title); Text("overlay-subtitle", subtitle); Text("overlay-message", message);
+            Show("overlay-message", message.Length > 0); Text("overlay-footer", footer);
+            Text("overlay-timer", timer); Show("overlay-timer", timer.Length > 0);
+            for (int side = 0; side < 2; side++)
+            {
+                string prefix = side == 0 ? "result-left" : "result-right";
+                Text(prefix + "-name", names[side]);
+                int score = state == M6bScreen.MatchEnd ? side == 0 ? snapshot.Loop.FinalLeftWins : snapshot.Loop.FinalRightWins : snapshot.Slot(side).Wins;
+                Text(prefix + "-score", score.ToString());
+            }
+            Button(primary, a); Button(secondary, b); Button(tertiary, d);
+            secondary.EnableInClassList("destructive", state == M6bScreen.Leave);
+            bool idle = !leaving && !c.UiBusy;
+            primary.SetEnabled(state == M6bScreen.Cleaning ? c.UiConnectCleanupFailed && !leaving && !c.UiConnectPending : idle && (state != M6bScreen.MatchEnd || CanRematch()));
+            secondary.SetEnabled(idle); tertiary.SetEnabled(idle); menuButton.SetEnabled(idle);
+            if (focus && primary.enabledSelf && a.Length > 0 && Application.isFocused) primary.Focus();
+        }
+        static string ResultReason(M4aEndReason reason) => reason == M4aEndReason.VoluntaryLeave ? "Match ended by forfeit."
+            : reason == M4aEndReason.ReconnectTimeout ? "The reconnect window expired."
+            : reason == M4aEndReason.BothDisconnectedCancelled ? "Both players disconnected." : "FINAL SCORE";
+        static void Button(Button button, string text) { if (button.text != text) button.text = text; button.style.display = text.Length > 0 ? DisplayStyle.Flex : DisplayStyle.None; }
+        bool CanRematch() => !rematchPending && localSlot >= 0 && !M6aJoinDiagnostic.BlocksMatch && !c.Recovery.LocalStopped &&
+            live?.Ready == true && c.Netcode.IsConnectedClient && snapshot.Phase == M0bPhase.MatchEnd && snapshot.Loop.Sealed && !M6bPresentation.RematchChosen(snapshot, localSlot);
+        bool CanAct()
+        {
+            if (!active || leaving) return false;
+            Read(); // Reject a queued click from a UI whose authoritative phase has already changed.
+            return Resolve() == ScreenState && (!c.UiBusy || ScreenState == M6bScreen.Cleaning);
+        }
+        void OpenMenu()
+        { if (!CanAct() || ScreenState != M6bScreen.Hud) return; M4bPrototype.Instance?.CancelPreview("Match menu"); menu = true; FenceActions(); nextRefresh = 0; }
+        void Primary()
+        {
+            if (!CanAct()) return; FenceActions();
+            switch (ScreenState)
+            {
+                case M6bScreen.Menu: menu = false; break;
+                case M6bScreen.Settings: settings = false; menu = true; PlayerPrefs.Save(); break;
+                case M6bScreen.Leave: confirm = menu = settings = false; c.CancelUiQuitConfirmation(); break;
+                case M6bScreen.Reconnecting: confirm = true; break;
+                case M6bScreen.MatchEnd:
+                    if (CanRematch()) { M4aMatchLoop.Find(c.Netcode)?.RequestRematch(); rematchPending = true; } break;
+                case M6bScreen.Lost: _ = Leave(); break;
+                case M6bScreen.Cleaning: _ = Leave(true); break;
+            }
+            nextRefresh = 0;
+        }
+        void Secondary()
+        {
+            if (!CanAct()) return; FenceActions();
+            if (ScreenState == M6bScreen.Menu) { settings = true; volume.SetValueWithoutNotify(AudioListener.volume); }
+            else if (ScreenState == M6bScreen.Leave || ScreenState == M6bScreen.MatchEnd) _ = Leave();
+            nextRefresh = 0;
+        }
+        void Tertiary() { if (CanAct() && ScreenState == M6bScreen.Menu) { confirm = true; FenceActions(); nextRefresh = 0; } }
+        async Task Leave(bool retryCleanup = false)
+        {
+            if (leaving || c == null || c.UiBusy && !retryCleanup) return;
+            bool quitAfterLeave = c.UiQuitConfirmationPending;
+            leaving = true; FenceActions(); int generation = lifetime; nextRefresh = 0; actionMessage = "";
+            try
+            {
+                if (retryCleanup) await c.CancelUiConnectAsync();
+                else await c.RequestUiLeaveAsync();
+                if (!alive || generation != lifetime) return;
+                if (c.Session == null && !c.UiBusy && !c.UiConnectPending && !c.UiConnectCleanupFailed)
+                {
+                    dismissed = true; hadGameplay = false; snapshot = default; room = scope = "";
+                    frontend.ReturnToPlayAfterMatch();
+                    if (quitAfterLeave)
+                    {
+#if UNITY_EDITOR
+                        UnityEditor.EditorApplication.isPlaying = false;
+#else
+                        Application.Quit();
+#endif
+                    }
+                }
+                else actionMessage = c.UiConnectCleanupFailed ? "Cleanup is incomplete. Use Retry cleanup." : "Room operation is still pending.";
+            }
+            catch (Exception e) { if (alive && generation == lifetime) actionMessage = "Could not finish leaving. Please retry."; Debug.LogWarning("[M6b] Leave intent: " + e.GetType().Name); }
+            finally { if (alive && generation == lifetime) { leaving = false; nextRefresh = 0; } }
+        }
+        void OnDisable()
+        {
+            alive = false; lifetime++; Unsubscribe(); Blur(); inputFence.Fence();
+            if (root != null) root.style.display = DisplayStyle.None;
+            if (c != null) { c.MatchUiOwnsOverlay = false; c.ExternalUiBlocksInput = frontend?.Visible == true; }
+            active = leaving = false; PlayerPrefs.Save();
+            if (Instance == this) Instance = null;
+        }
+        void OnDestroy() { tree?.RemoveFromHierarchy(); }
+    }
+}

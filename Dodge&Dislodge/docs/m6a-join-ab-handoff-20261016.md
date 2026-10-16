@@ -1,6 +1,22 @@
 # Join/rejoin A/B handoff — 2026-10-16
 
-Status: source changes only on laptop without Unity. No compile, Unity regression, Cloud run, GUI two-PC PASS or Windows build performed. Existing executable remains the old build and cannot test these changes.
+## Current status — investigation paused by user
+
+Join investigation and A/B testing are paused. Do not execute the historical build/test instructions below, request repeat tests, change timeouts or start another phase until the user explicitly requests it. Create-latency investigation remains paused too. Preserve current configuration, Cancel/cleanup fixes, original logs, correlation IDs and Unity support material.
+
+Accepted GUI evidence: 21 successful Join/Leave/rejoin cycles at the existing 4-second timeout: A1=5, B1=6, B2=5, A2=5. Each player log records SynchronizeComplete, local-snapshot-ready and completed Leave. A1 additionally records one SessionNotFound, confirmed by the user as a mistyped code; exclude it from failures with a correct code. No ProtocolTimeout or AllocationInvalid appears in these four player logs. This records successful real GUI use, not proof that the intermittent fault is completely eliminated.
+
+Evidence qualification: all four players used build GUID edf6927fc39b48a4a3bc3ee0eb102ea4 and logged disconnectMS=4000, including files named B1/B2-12000. Those player logs lack nativeDisconnectMS and driver-policy-observed; the Editor log contains the new markers. Thus this is accepted as the existing 4s configuration result, not a native-verified 4s-versus-12s comparison or runtime validation of the latest source changes. Input files: E:/EditorR.log, E:/A1-4000.log, E:/B1-12000.log, E:/B2-12000.log, E:/A2-4000.log. Original files remain untouched.
+
+Unresolved, parked: intermittent pre-synchronization ProtocolTimeout root cause; Relay slot retention/AllocationInvalid and lack of confirmed remote slot-release API; runtime validation of latest cleanup and late-callback guards; player/Editor build provenance mismatch; any benefit or gameplay/recovery impact of 12s. No production timeout change is justified by this sample. Do not infer that previous Cancel PASS validates all subsequent cleanup edits.
+
+Normal play source review: without `-dd-join-timeout-ms`, Enabled is false, default timeout is 4000ms and the local member advertises dd_join_diagnostic=0. Ready/Playing is not blocked by this diagnostic when all room members are in normal mode; ordinary readiness rules still apply. The build method does not force diagnostic mode. Launch the normal executable without that flag (even `-dd-join-timeout-ms 4000` explicitly enables the diagnostic lock). A diagnostic peer intentionally locks the whole room; restart that peer without the flag and leave its old diagnostic membership before normal play. Do not remove this safeguard or change a running driver's setter to claim a rollback. No runtime source edit was necessary for normal-mode unlocking.
+
+This pause update changes documentation only. No Unity compile, regression, build or further GUI test was run by the agent. No new executable was produced.
+
+## Historical handoff — inactive while paused
+
+Original handoff status: source changes only on laptop without Unity. No compile, Unity regression, Cloud run, GUI two-PC PASS or Windows build performed by the agent. The executable used in the subsequent GUI run predates these source changes.
 
 Laptop verification performed: `python scripts/Test-JoinABSource.py` passed 10 source-contract assertions; PowerShell AST parser accepted both command blocks below. These are textual/static checks, not C# type checking or behavioral tests. Manual source review covered Cancel before/after SDK start, attached/unattached failure cleanup, guest Leave, pending Stop and generation-retired callbacks. Runtime races remain to be verified on Unity.
 

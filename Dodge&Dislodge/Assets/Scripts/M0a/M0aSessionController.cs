@@ -39,19 +39,24 @@ namespace DodgeDislodge.M0a
                                   && Netcode != null && Netcode.IsConnectedClient && Recovery?.AllowsGameplay == true;
         // Only the room menu and its visible text entry fields own keyboard input.
         // A global IMGUI control ID is not a gameplay-input focus flag.
-        public bool InputBlocked => ExternalUiBlocksInput || BlocksGameplayInput(_menuOpen, Session == null, GUIUtility.keyboardControl);
+        public bool InputBlocked => ExternalUiBlocksInput || BlocksGameplayInput(!MatchUiOwnsOverlay && _menuOpen, Session == null, GUIUtility.keyboardControl);
         public static bool BlocksGameplayInput(bool menuOpen, bool textFieldsVisible, int keyboardControl)
             => menuOpen || (textFieldsVisible && keyboardControl != 0);
 
         // Presentation boundary: UI owns visibility/text focus; room lifetime still owns all network cleanup.
         public bool ExternalUiBlocksInput { get; set; }
         public bool FrontendVisible { get; set; }
+        // Presentation ownership only; input continues through ExternalUiBlocksInput.
+        public bool MatchUiOwnsOverlay { get; set; }
+        public bool HidePrototypeUi => FrontendVisible || MatchUiOwnsOverlay;
         public bool UiBusy => Busy;
         public string UiStatus => _status;
         public string UiPlayerName => _name;
         public bool UiConnectPending => _uiConnectTask != null && !_uiConnectTask.IsCompleted;
         public bool UiConnectCancellationPending => _cancelConnect && UiConnectPending;
         public bool UiConnectCleanupFailed => _connectCleanupFailed;
+        public bool UiQuitConfirmationPending => _quitting && _confirmLeave;
+        public void CancelUiQuitConfirmation() { _quitting = false; _confirmLeave = false; }
         private Task _uiConnectTask;
         private bool _cancelConnect;
         private bool _connectCleanupFailed;
@@ -112,7 +117,7 @@ namespace DodgeDislodge.M0a
         public Task RequestUiLeaveAsync() => RunAsync(LeaveRoomAsync);
 
         private string _prototypeSceneName = "";
-        public string PrototypeLabel => _prototypeSceneName.StartsWith("M6a") ? "M6a / M4c gameplay" : _prototypeSceneName.StartsWith("M4c") ? "M4c / Arena shrink" : _prototypeSceneName.StartsWith("M4b") ? "M4b / Utilities" : _prototypeSceneName.StartsWith("M4a") ? "M4a / Match loop" : _prototypeSceneName.StartsWith("M3") ? "M3 / Ragdoll / visual r2"
+        public string PrototypeLabel => _prototypeSceneName.StartsWith("M6b") ? "M6b / M4c gameplay" : _prototypeSceneName.StartsWith("M6a") ? "M6a / M4c gameplay" : _prototypeSceneName.StartsWith("M4c") ? "M4c / Arena shrink" : _prototypeSceneName.StartsWith("M4b") ? "M4b / Utilities" : _prototypeSceneName.StartsWith("M4a") ? "M4a / Match loop" : _prototypeSceneName.StartsWith("M3") ? "M3 / Ragdoll / visual r2"
             : _prototypeSceneName.StartsWith("M2") ? "M2 / Ball loop"
             : _prototypeSceneName.StartsWith("M1") ? "M1 / Movement"
             : _prototypeSceneName.StartsWith("M0d") ? "M0d / Ball spike" : "M0a-M0c / Distributed Authority";
@@ -250,7 +255,7 @@ namespace DodgeDislodge.M0a
                 if (state != _readinessLog) { _readinessLog = state; Debug.Log("[M0a readiness] " + state); }
             }
             var keyboard = UnityEngine.InputSystem.Keyboard.current;
-            if (!FrontendVisible && keyboard != null && keyboard.escapeKey.wasPressedThisFrame && !(DodgeDislodge.M4b.M4bPrototype.Instance?.ConsumeEscape()??false))
+            if (!HidePrototypeUi && keyboard != null && keyboard.escapeKey.wasPressedThisFrame && !(DodgeDislodge.M4b.M4bPrototype.Instance?.ConsumeEscape()??false))
             {
                 _menuOpen = !_menuOpen;
                 if(!_menuOpen)_confirmLeave=false;
@@ -594,7 +599,7 @@ namespace DodgeDislodge.M0a
 
         private void OnGUI()
         {
-            if (FrontendVisible) return;
+            if (HidePrototypeUi) return;
             // Clear hidden room text focus before the compact branch can return.
             if (Event.current.type == EventType.MouseDown && !UiRect.Contains(Event.current.mousePosition))
                 GUIUtility.keyboardControl = 0;

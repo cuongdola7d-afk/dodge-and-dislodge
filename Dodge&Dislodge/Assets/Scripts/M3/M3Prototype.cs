@@ -11,7 +11,7 @@ namespace DodgeDislodge.M3 {
   private void Awake(){Instance=this;}
   private void OnDestroy(){if(Instance==this)Instance=null;}
   private void OnGUI(){
-            if (DodgeDislodge.M0a.M0aSessionController.Instance?.FrontendVisible == true) return;
+            if (DodgeDislodge.M0a.M0aSessionController.Instance?.HidePrototypeUi == true) return;
    var c=M0aSessionController.Instance;var m=M0bMatchState.FindFor(c?.Netcode);
    var s=c?.Recovery?.LocalStopped==true?c.Recovery.CachedMatch:m?.Ready==true?m.Snapshot:c?.Recovery?.CachedMatch??default;
    string room=s.RoomId.ToString();if(room!=_room){_room=room;_expanded=false;}

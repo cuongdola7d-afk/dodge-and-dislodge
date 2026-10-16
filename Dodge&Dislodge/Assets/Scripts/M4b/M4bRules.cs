@@ -129,7 +129,7 @@ namespace DodgeDislodge.M4b {
  if(p.Charging)reason="Glove rejected while charging";else if(p.Glove)reason="Glove already pending";else{ClearHeal(ref p);p.Glove=true;p.Set(cell,default);reason="Glove queued for next accepted throw";accepted=true;}
  }
  else if(item.Kind==M4bKind.Heal){
- if(m.Slot(slot).Hp>=3)reason="HP full";else if(!HealEligible(motion)||!DodgeDislodge.M4c.M4cFloor.Support(m.Arena,motion.Feet))reason="Heal requires grounded, no jump/dash";
+ if(m.Slot(slot).Hp>=M0bMatchRules.MaximumHp)reason="HP full";else if(!HealEligible(motion)||!DodgeDislodge.M4c.M4cFloor.Support(m.Arena,motion.Feet))reason="Heal requires grounded, no jump/dash";
  else if(p.Healing)reason="Heal already active";
  else {p.Charging=false;p.Healing=true;p.HealCell=cell;p.HealItem=itemId;p.HealBody=m.Bodies.Body(slot).Generation;p.HealDeadline=game+u.Parameters.HealSeconds;p.HealStopId=++u.NextId;p.HealStopMotion=Stop(motion,p.HealStopId);var body=m.Bodies.Body(slot);body.Motion=p.HealStopMotion;m.Bodies.Set(slot,body);reason="Heal started: movement stopped";accepted=true;}
  }else reason="Select glue locally then confirm";
@@ -140,7 +140,7 @@ namespace DodgeDislodge.M4b {
  if(!Playing(m)||m.Left.Hp<=0||m.Right.Hp<=0)return;var u=m.Utilities;
  for(int slot=0;slot<2;slot++){var p=u.Peer(slot);if(!p.Healing)continue;var motion=slot==0?left:right;
  if(!M3Rules.Allows(m,slot)||(!Stationary(motion)||!DodgeDislodge.M4c.M4cFloor.Support(m.Arena,motion.Feet))||p.HealBody!=m.Bodies.Body(slot).Generation||p.Item(p.HealCell).Id!=p.HealItem){ClearHeal(ref p);p.LastReason=new FixedString64Bytes("Heal cancelled before completion");}
- else if(game>=p.HealDeadline-1e-7){int completedCell=p.HealCell;ClearHeal(ref p);if(m.Slot(slot).Hp<3){if(slot==0)m.Left.Hp++;else m.Right.Hp++;p.Set(completedCell,default);p.LastReason=new FixedString64Bytes("Heal completed: +1 HP");}else p.LastReason=new FixedString64Bytes("Heal stopped: HP full");}
+ else if(game>=p.HealDeadline-1e-7){int completedCell=p.HealCell;ClearHeal(ref p);if(m.Slot(slot).Hp<M0bMatchRules.MaximumHp){if(slot==0)m.Left.Hp++;else m.Right.Hp++;p.Set(completedCell,default);p.LastReason=new FixedString64Bytes("Heal completed: +1 HP");}else p.LastReason=new FixedString64Bytes("Heal stopped: HP full");}
  u.SetPeer(slot,p);
  }m.Utilities=u;
  }

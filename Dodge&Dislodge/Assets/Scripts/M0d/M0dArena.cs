@@ -27,6 +27,8 @@ namespace DodgeDislodge.M0d
         public Rect Panel => DodgeDislodge.M2.M2Prototype.Instance!=null?DodgeDislodge.M2.M2Prototype.Instance.Panel:new Rect(Screen.width - 300, 12, 288, _expanded ? 485 : 102);
         public bool MouseOverUi(Vector2 screenPosition)
         {
+            if (M0aSessionController.Instance?.MatchUiOwnsOverlay == true)
+                return DodgeDislodge.M6b.M6bMatchUi.Instance?.PointerOverUi(screenPosition) == true;
             Vector2 gui = new Vector2(screenPosition.x, Screen.height - screenPosition.y);
             return (DodgeDislodge.M4c.M4cPrototype.Instance?.Panel.Contains(gui)??false) || (DodgeDislodge.M4b.M4bPrototype.Instance?.Panel.Contains(gui)??false) || (DodgeDislodge.M4a.M4aMatchLoop.Find(M0aSessionController.Instance?.Netcode)?.Panel.Contains(gui)??false) || (DodgeDislodge.M1.M1Prototype.Instance?.HudRect.Contains(gui)??false) || (DodgeDislodge.M3.M3Prototype.Instance?.Panel.Contains(gui)??false) || Panel.Contains(gui) || (M0aSessionController.Instance?.UiRect.Contains(gui) ?? false);
         }
@@ -144,7 +146,7 @@ namespace DodgeDislodge.M0d
         }
         private void OnGUI()
         {
-            if (DodgeDislodge.M0a.M0aSessionController.Instance?.FrontendVisible == true) return;
+            if (DodgeDislodge.M0a.M0aSessionController.Instance?.HidePrototypeUi == true) return;
             if(DodgeDislodge.M2.M2Prototype.Instance!=null)return;
             Snapshot(out var s, out var match, out var recovery);
             GUILayout.BeginArea(Panel, GUI.skin.box);

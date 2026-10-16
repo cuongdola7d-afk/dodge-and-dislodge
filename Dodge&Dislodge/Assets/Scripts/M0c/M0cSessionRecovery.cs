@@ -122,6 +122,10 @@ namespace DodgeDislodge.M0c
         public M0bMatchSnapshot CachedMatch { get { var held=_savedMatch;if(!LocalStopped)return held;held.RoundSeconds=_frozenRound;held.MatchSeconds=_frozenMatch;return DodgeDislodge.M3.M3Rules.TerminalView(held); } }
         public bool LocalStopped => _intentional || LocalCancelled;
         public M0cRecoverySnapshot CachedRecovery => _savedRecovery;
+        // Read-only presentation access. The recovery lifecycle remains the sole clock/deadline owner.
+        public double ReconnectDeadline => _deadline;
+        public double FrozenRoundSeconds => _frozenRound;
+        public double FrozenMatchSeconds => _frozenMatch;
         public string RoomId { get; private set; } = "";
         public ISession ConnectingSession { get; private set; }
         public ISession DetachedSession => _detached;

@@ -39,7 +39,7 @@ namespace DodgeDislodge.M4c {
  public bool RestoreBeforeAck(M0bMatchSnapshot s){Render(s);return VisualsMatch(s);}
  public bool VisualsMatch(M0bMatchSnapshot s)=>room==s.RoomId.ToString()&&rendered.Equals(s.Arena)&&Surface!=null&&Surface.GetComponent<Collider>().enabled&&Mathf.Abs(Surface.localScale.x-s.Arena.InitialWidth*2)<.001f&&Mathf.Abs(Surface.localScale.z-s.Arena.InitialDepth*2)<.001f;
  void OnGUI(){
-            if (DodgeDislodge.M0a.M0aSessionController.Instance?.FrontendVisible == true) return;
+            if (DodgeDislodge.M0a.M0aSessionController.Instance?.HidePrototypeUi == true) return;
  if(!Read(out var s,out var m))return;var a=s.Arena;var l=s.Ball.Loop;
  GUILayout.BeginArea(Panel,GUI.skin.box);if(GUILayout.Button(expanded?"M4c DANGER / TEST [-]":"M4c DANGER [+]"))expanded=!expanded;
  GUILayout.Label($"Round {a.Clock:F1}s | stage {a.Stage}/5 | safe {a.HalfWidth*2:F2} x {a.HalfDepth*2:F2}m");

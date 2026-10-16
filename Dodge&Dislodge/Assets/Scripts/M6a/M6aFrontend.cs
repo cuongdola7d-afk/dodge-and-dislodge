@@ -16,6 +16,7 @@ namespace DodgeDislodge.M6a
         public VisualElement Root => root;
         M0aSessionController controller;
         M6aRoomPresenter rooms;
+        DodgeDislodge.M6b.M6bMatchUi matchUi;
         VisualElement root, modal;
         TextField playerName, roomCode;
         Button selectedMain, focusedMain;
@@ -37,6 +38,7 @@ namespace DodgeDislodge.M6a
             controller = M0aSessionController.Instance;
             if (controller == null || Theme == null) { Debug.LogError("[M6a] Missing room controller or UI theme."); enabled = false; return; }
             rooms = new M6aRoomPresenter(controller);
+            matchUi = GetComponent<DodgeDislodge.M6b.M6bMatchUi>();
             root = GetComponent<UIDocument>().rootVisualElement.Q("frontend");
             if (root == null) { Debug.LogError("[M6a] Missing frontend visual tree."); enabled = false; return; }
             GetComponent<UIDocument>().rootVisualElement.pickingMode = PickingMode.Ignore;
@@ -122,6 +124,11 @@ namespace DodgeDislodge.M6a
             });
         }
         void SetScreen(string name, bool shown) => root.Q(name).style.display = shown ? DisplayStyle.Flex : DisplayStyle.None;
+        public void ReturnToPlayAfterMatch()
+        {
+            if (controller.UiBusy || controller.UiConnectPending || controller.Session != null) return;
+            hadRoom = false; localMessage = ""; roomCode.SetValueWithoutNotify(""); Show(View.Play);
+        }
         async Task Connect(bool create)
         {
             if (navigating || rooms.Busy) return;
@@ -158,7 +165,7 @@ namespace DodgeDislodge.M6a
             modalKind = kind;
             root.Q("settings-controls").style.display = kind == "settings" ? DisplayStyle.Flex : DisplayStyle.None;
             string title, message;
-            if (kind == "settings") { title = "SETTINGS"; message = "Presentation settings are local to this device."; }
+            if (kind == "settings") { root.Q<Slider>("volume").SetValueWithoutNotify(AudioListener.volume); title = "SETTINGS"; message = "Presentation settings are local to this device."; }
             else if (kind == "help") { title = "HOW TO PLAY"; message = "Private online 1v1. Create a room and share its code. Both players Ready to begin.\n\nWASD move / Shift sprint / Ctrl crouch / Space jump / Alt dash\nF pickup / hold/release left/right mouse to throw / R cancel\nQ/E use utility / hold G + Q/E to drop / Esc room controls\n\nPrototype visuals. Phone hotspot Join reliability remains under investigation."; }
             else if (kind == "leave") { title = "LEAVE ROOM?"; message = "The creator closes this waiting room. A guest can leave without closing it."; }
             else { title = "QUIT GAME?"; message = "Close Dodge & Dislodge?"; }
@@ -213,10 +220,10 @@ namespace DodgeDislodge.M6a
             if (rooms.HasRoom)
             {
                 hadRoom = true;
-                if (rooms.Waiting && !rooms.Recovering && Current != View.Lobby) Show(View.Lobby);
-                else if (!rooms.Waiting && Current != View.Gameplay) Show(View.Gameplay);
+                if (rooms.Waiting && !rooms.Recovering && matchUi?.RetainGameplay != true && Current != View.Lobby) Show(View.Lobby);
+                else if ((!rooms.Waiting || matchUi?.RetainGameplay == true) && Current != View.Gameplay) Show(View.Gameplay);
             }
-            else if (hadRoom && !rooms.Busy && !rooms.Recovering)
+            else if (hadRoom && !rooms.Busy && !rooms.Recovering && matchUi?.RetainGameplay != true)
             {
                 hadRoom = false; localMessage = ""; roomCode.SetValueWithoutNotify(""); Show(View.Play);
             }

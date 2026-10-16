@@ -37,7 +37,8 @@ namespace DodgeDislodge.M6a
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Install()
         {
-            if (UnityEngine.SceneManagement.SceneManager.GetActiveScene().name != "M6aFrontend") return;
+            string scene = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
+            if (scene != "M6aFrontend" && scene != "M6bFrontend") return;
             new GameObject("M6a opt-in performance observer").AddComponent<M6aPerformance>();
         }
         void Awake()
