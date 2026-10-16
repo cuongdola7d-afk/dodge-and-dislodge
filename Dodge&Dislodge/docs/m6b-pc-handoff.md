@@ -1,5 +1,8 @@
 # M6b laptop → Unity PC handoff
 
+> **PC update 2026-10-17:** Unity compile/import, separate Play Mode regression, real Windows render fixtures at720p/1080p and two-process same-PC Cloud scripted UI checks have now passed. Full M6bWindows build delivered. Read [PC verification, build GUID and launch instructions](m6b-pc-verification-20261017.md) for evidence, fixes and remaining physical GUI/two-machine checks. The laptop-only status below is historical, not the current build status.
+
+
 Sync source **now, before import/build/render verification**, including all new `.meta` files and the eight reference PNGs at `Dodge&Dislodge/docs/art-reference/m6b` relative to repository root. The agent has not run Git. Suggested commit message: `feat(m6b): add match HUD, results, menu and recovery UI Toolkit flow`. If references are ignored/untracked, transfer them explicitly to that same relative path; do not create another reference folder.
 
 On PC use existing Unity6000.6.5f1; no package upgrade. Open this project, allow import, resolve compile/import failures within M6b scope. Menu `Dodge & Dislodge > M6b > Prepare scene` creates/binds `Assets/Scenes/M6bFrontend.unity` through Unity. The scene was deliberately not fabricated on the laptop. Save new scene/meta and any importer-generated metadata so the resulting source is reproducible.

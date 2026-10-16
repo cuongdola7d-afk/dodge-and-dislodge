@@ -69,7 +69,8 @@ namespace DodgeDislodge.Editor
         public static void RunChecks()
         {
             M6aProjectTools.RunChecks(); // Existing frontend, M4a/b/c and SDK compatibility checks.
-            M0bRegressionChecks.Run(); M1RegressionChecks.Run(); M2RegressionChecks.Run(); M3RegressionChecks.Run();
+            // M0b asynchronous network checks run separately via M0aOfflinePlayCheck.Run.
+            M1RegressionChecks.Run(); M2RegressionChecks.Run(); // M3 native physics requires the separate Play Mode suite.
             M6bPresentationChecks.Run();
             Prepare();
             Debug.Log("[M6b] Offline checks PASS. No Cloud, two-PC GUI or real network-loss claim.");
@@ -91,7 +92,7 @@ namespace DodgeDislodge.Editor
             using (var hash = System.Security.Cryptography.SHA256.Create())
             using (var stream = File.OpenRead(output))
                 File.WriteAllText("Builds/M6bWindows/M6b-build.txt", "M6b\nUTC=" + DateTime.UtcNow.ToString("O") + "\nScene=" + ScenePath +
-                    "\nExeSHA256=" + BitConverter.ToString(hash.ComputeHash(stream)).Replace("-", "").ToLowerInvariant() +
+                    "\nBuildGUID=" + report.summary.guid + "\nExeSHA256=" + BitConverter.ToString(hash.ComputeHash(stream)).Replace("-", "").ToLowerInvariant() +
                     "\nDefaultDisconnectMS=4000\nJoinDiagnosticDefault=off\nGUI acceptance remains separate.\n");
             Debug.Log("[M6b] Windows build PASS " + output);
         }

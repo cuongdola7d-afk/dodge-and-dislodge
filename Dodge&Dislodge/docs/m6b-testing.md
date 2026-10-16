@@ -1,10 +1,13 @@
 # M6b verification and two-machine checklist
 
+> **PC update 2026-10-17:** Unity compile/import, separate Play Mode regression, real Windows render fixtures at720p/1080p and two-process same-PC Cloud scripted UI checks have now passed. Full M6bWindows build delivered. Read [PC verification, build GUID and launch instructions](m6b-pc-verification-20261017.md) for evidence, fixes and remaining physical GUI/two-machine checks. The laptop-only status below is historical, not the current build status.
+
+
 Status: laptop source/asset checks only. No Unity compile, regression, render or build result is claimed. Run [PC handoff](m6b-pc-handoff.md) first. Existing M6a executables cannot exercise M6b. Both peers must use the M6b scene/player; mixing the old Editor scene with the new player is not an acceptance test.
 
 ## PC offline gates
 
-1. Import with existing Unity6000.6.5f1 and pinned packages. Run `DodgeDislodge.Editor.M6bProjectTools.RunChecks`. It runs existing M6a, M0b, M1, M2, M3, M4a/b/c checks and M6b presentation/input scenarios, then prepares/validates the separate M6b scene. Capture compiler/import/USS errors as failures. Do not call these checks GUI PASS.
+1. Import with existing Unity6000.6.5f1 and pinned packages. Run `DodgeDislodge.Editor.M6bProjectTools.RunChecks`. It runs the Edit Mode-safe M6a/M1/M2/M4a/b/c and M6b presentation/input checks, then prepares/validates the separate M6b scene. Run M0aOfflinePlayCheck.Run separately for async M0b/native M3 and NGO Play Mode checks. Capture compiler/import/USS errors as failures. Do not call these checks GUI PASS.
 2. In Play Mode verify Main/Play/Lobby still work and diagnostic mode is off. Keep existing Cancel/cleanup behavior; no Create-latency or JoinA/B test campaign.
 3. Inspect all eight views at 1280×720 and1920×1080 against `docs/art-reference/m6b`. Capture screenshots and check long24-character names, hearts and utility glyphs, widths, labels, safe margins, Tab focus outlines, unavailable controls and portrait/charge placement. No logo outside Main. Check scoreboard and ball remain readable. Main's camera coverage optimization must be undone before Preparing/gameplay; transparent overlays retain the court.
 4. Use existing Editor fixtures/probes only where needed to reach rare round/draw/recovery states. Record exact trigger and distinguish simulated/scripted same-PC results from actual two-machine play. Validate GUI input physically; a NavigationSubmitEvent alone cannot prove mouse ordering.

@@ -1,5 +1,8 @@
 # M6b progress — 2026-10-16
 
+> **PC update 2026-10-17:** Unity compile/import, separate Play Mode regression, real Windows render fixtures at720p/1080p and two-process same-PC Cloud scripted UI checks have now passed. Full M6bWindows build delivered. Read [PC verification, build GUID and launch instructions](m6b-pc-verification-20261017.md) for evidence, fixes and remaining physical GUI/two-machine checks. The laptop-only status below is historical, not the current build status.
+
+
 Implemented source and assets on the laptop without Unity. **Not compiled, imported in Unity, rendered, Unity-regression-tested or built here. No new executable exists from this work.** PC steps: [m6b-pc-handoff.md](m6b-pc-handoff.md). Acceptance: [m6b-testing.md](m6b-testing.md).
 
 ## References actually inspected

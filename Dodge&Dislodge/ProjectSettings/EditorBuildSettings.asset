@@ -6,6 +6,9 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
+    path: Assets/Scenes/M6bFrontend.unity
+    guid: d2b85d195d0aa974788ff6c0c8edc708
+  - enabled: 1
     path: Assets/Scenes/M6aFrontend.unity
     guid: 64a270031383b3a44a062e47a0399a4e
   - enabled: 1

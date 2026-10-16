@@ -29,7 +29,7 @@
 .meter { height: 22px; border-radius: 12px; border-width: 3px; border-color: rgb(9,39,70); background-color: rgb(9,39,70); overflow: hidden; }
 .fill { height: 100%; width: 0; background-color: rgb(0,215,239); border-radius: 10px; }
 .dash { width: 112px; height: 132px; padding: 12px; margin-left: 9px; align-items: center; border-radius: 22px; }
-.dash-time { font-size: 27px; margin-top: 14px; }
+.dash-time { font-size: 25px; margin-top: 4px; height: 32px; flex-shrink: 0; }
 .utility-status { position: absolute; left: 36px; bottom: 260px; font-size: 20px; }
 .ball-context { position: absolute; bottom: 120px; left: 35%; width: 30%; min-height: 64px; padding: 8px 15px; flex-direction: row; align-items: center; justify-content: center; border-radius: 22px; }
 #ball-message { white-space: normal; -unity-text-align: middle-center; flex-shrink: 1; font-size: 22px; }
@@ -70,3 +70,11 @@ Button:disabled { opacity: 0.55; }
 .overlay.preparing { background-color: rgba(9,25,49,0.15); }
 .overlay.preparing .overlay-card { width: 490px; }
 .match-settings { margin: 20px 0; } #match-volume { min-height: 55px; } #match-volume .unity-base-field__label { min-width: 175px; }
+
+/* M6a Lobby also defines .player-name. Keep in-match typography scoped and reset
+   its 77px white Lobby label, otherwise hearts overflow the 104px HUD card. */
+.match-ui .player-name { color: rgb(9,39,70); font-size: 24px; height: 30px; min-height: 0; padding: 0; margin: 0; max-width: 100%; flex-shrink: 1; }
+.match-ui .player-data { height: 78px; justify-content: center; }
+.match-ui .hp { height: 44px; flex-shrink: 0; }
+.match-ui .heart { height: 44px; padding: 0; margin-top: 0; margin-bottom: 0; }
+.match-ui .overlay.resume .overlay-title { font-size: 38px; }

@@ -70,4 +70,4 @@ for name in ('gameplay-hud','round-end','match-end','pause-menu','leave-confirma
     data = path.read_bytes()
     assert data[:8] == b'\x89PNG\r\n\x1a\n', path
     print('REFERENCE', path.relative_to(project), '%sx%s' % struct.unpack('>II', data[16:24]))
-print('DONE: source/assets only. Unity compile, import, checks, render, build and two-PC GUI remain NOT RUN.')
+print('DONE: source/assets only. This script does not run Unity compile/import, runtime checks, rendering, build or two-PC GUI; see the PC verification report for separately executed results.')
