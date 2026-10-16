@@ -107,3 +107,8 @@ InitTestScene*.unity*
 
 # Auto-generated cache in Assets folder
 /[Aa]ssets/[Ss]ceneDependencyCache*
+
+# Local Blender work, trial renders and archived art iterations.
+# Approved source assets live in the separate DodgeDislodge_Art folder.
+/_art_staging/
+/_art_archive/

@@ -146,12 +146,12 @@ namespace DodgeDislodge.Editor
             try {
                 var manager=go.AddComponent<NetworkManager>();var transport=go.AddComponent<UnityTransport>();manager.NetworkConfig=new NetworkConfig{NetworkTransport=transport};
                 transport.ConnectTimeoutMS=1234;transport.DisconnectTimeoutMS=9876;transport.MaxConnectAttempts=17;
-                var fake=new Handler();var recoveryScope=new M0cScopedNetworkHandler(fake,manager,()=>true);
+                var fake=new Handler(transport);var recoveryScope=new M0cScopedNetworkHandler(fake,manager,()=>true);
                 await recoveryScope.StartAsync(null);
                 Require(transport.MaxConnectAttempts==2&&transport.DisconnectTimeoutMS==4000,"Recovery settings not exercised");
                 await recoveryScope.StopAsync();
                 Require(transport.ConnectTimeoutMS==1234&&transport.DisconnectTimeoutMS==9876&&transport.MaxConnectAttempts==17,"New-room transport inherited recovery overrides");
-                var newRoom=new M0cScopedNetworkHandler(new Handler(),manager,()=>true,false);await newRoom.StartAsync(null);
+                var newRoom=new M0cScopedNetworkHandler(new Handler(transport),manager,()=>true,false);await newRoom.StartAsync(null);
                 int freshAttempts=M0cScopedNetworkHandler.FreshConnectAttempts(M0aLocalSettings.Argument(Environment.GetCommandLineArgs(),"-dd-fresh-connect-attempts","4"));
                 Require(transport.MaxConnectAttempts==freshAttempts&&transport.ConnectTimeoutMS==1000&&transport.DisconnectTimeoutMS==4000,"Fresh policy not applied before start");
                 recoveryScope.Retire(true);await recoveryScope.StopAsync();
@@ -292,8 +292,15 @@ namespace DodgeDislodge.Editor
         private sealed class Handler : Unity.Services.Multiplayer.INetworkHandler
         {
             public int Stops, Starts;
-            public Task StartAsync(Unity.Services.Multiplayer.NetworkConfiguration c) { Starts++; return Task.CompletedTask; }
-            public Task StopAsync() { Stops++; return Task.CompletedTask; }
+            private readonly UnityTransport transport;
+            public Handler(UnityTransport value=null) { transport=value; }
+            public Task StartAsync(Unity.Services.Multiplayer.NetworkConfiguration c) {
+                Starts++;
+                // Policy verification now requires a real native driver, not just changed setters.
+                if(transport!=null) { transport.SetConnectionData("127.0.0.1", 9); Require(transport.StartClient(),"Fixture native driver failed to start"); }
+                return Task.CompletedTask;
+            }
+            public Task StopAsync() { Stops++; if(transport!=null)transport.Shutdown(); return Task.CompletedTask; }
         }
         private sealed class Context : IM0bSessionContext, IM0cRecoveryContext
         {

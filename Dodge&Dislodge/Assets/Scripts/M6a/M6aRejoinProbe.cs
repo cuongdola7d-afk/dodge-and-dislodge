@@ -67,11 +67,20 @@ namespace DodgeDislodge.M6a {
  try {
  await Wait(()=>trace.Attempt>before&&c.Netcode.IsListening||!c.UiConnectPending,"Join transport start before cancel");
  Check(c.UiConnectPending,"Join ended before Cancel fixture");
- requested=true;await c.CancelUiConnectAsync();
+ requested=true;
+ M0aSessionController.TestBeforeCancelledConnectCleanup=()=>Task.FromException(new InvalidOperationException("fixture cleanup failure"));
+ await c.CancelUiConnectAsync();
  await pending;
+ Check(c.UiConnectCleanupFailed,"Injected cleanup failure did not lock lifecycle");
+ int retiredAttempt=trace.Attempt;await c.RequestUiConnectAsync("Blocked retry",code,false);
+ Check(trace.Attempt==retiredAttempt,"New Join started before cleanup was safe");
+ M0aSessionController.TestBeforeCancelledConnectCleanup=null;
+ await c.CancelUiConnectAsync(); // Explicit Retry cleanup drains this attempt only.
+ Check(!c.UiConnectCleanupFailed,"Explicit cleanup retry did not clear gate");
+ Record("PASS injected cleanup failure locks new Join; explicit cleanup Retry reconciles original attempt");
  Check(!c.UiBusy&&!c.UiConnectPending&&c.Session==null&&!c.Netcode.IsListening&&!c.Netcode.ShutdownInProgress&&c.LastFailedJoinMembershipReconciled,"Cancel Join not fully cleaned");
  Record("PASS Cancel Join after driver start; retired callback drained; membership reconciled; no room attached; explicit Retry next");
- }finally{M0cScopedNetworkHandler.TestBeforeSdkConfigure=null;if(!requested)await pending;}
+ }finally{M0aSessionController.TestBeforeCancelledConnectCleanup=null;M0cScopedNetworkHandler.TestBeforeSdkConfigure=null;if(!requested)await pending;}
  }
  async void Run(){int exit=1;try{
  until=Time.realtimeSinceStartupAsDouble+420;
