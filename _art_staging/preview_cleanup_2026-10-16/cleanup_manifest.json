@@ -1,0 +1,403 @@
+﻿{
+    "PreviewDirectory":  "F:\\Dodge\u0026Dislodge\\DodgeDislodge_Art\\Previews",
+    "ArchiveDirectory":  "F:\\Dodge\u0026Dislodge\\DodgeDislodge_Art\\Previews_Archive\\2026-10-16_Unselected",
+    "Operation":  "Move unselected PNGs into recoverable archive; no permanent deletion",
+    "MoveCount":  52,
+    "KeepCount":  28,
+    "Move":  [
+                 {
+                     "Source":  "F:\\Dodge\u0026Dislodge\\DodgeDislodge_Art\\Previews\\DD_RoundAthlete_v001_Back.png",
+                     "Target":  "F:\\Dodge\u0026Dislodge\\DodgeDislodge_Art\\Previews_Archive\\2026-10-16_Unselected\\DD_RoundAthlete_v001_Back.png",
+                     "Bytes":  922892,
+                     "Sha256":  "CD2F4BA21B48B89914AE923A039A3E72CCE1E746EC331E0748125307EDEB1AB5",
+                     "Reason":  "Superseded male model; v003 retained"
+                 },
+                 {
+                     "Source":  "F:\\Dodge\u0026Dislodge\\DodgeDislodge_Art\\Previews\\DD_RoundAthlete_v001_Front.png",
+                     "Target":  "F:\\Dodge\u0026Dislodge\\DodgeDislodge_Art\\Previews_Archive\\2026-10-16_Unselected\\DD_RoundAthlete_v001_Front.png",
+                     "Bytes":  928458,
+                     "Sha256":  "CDDD56D83FB51A9EEEFC36C9C3857221123FBF54C366F7C37B501CF8CD11E74A",
+                     "Reason":  "Superseded male model; v003 retained"
+                 },
+                 {
+                     "Source":  "F:\\Dodge\u0026Dislodge\\DodgeDislodge_Art\\Previews\\DD_RoundAthlete_v001_Side.png",
+                     "Target":  "F:\\Dodge\u0026Dislodge\\DodgeDislodge_Art\\Previews_Archive\\2026-10-16_Unselected\\DD_RoundAthlete_v001_Side.png",
+                     "Bytes":  912835,
+                     "Sha256":  "AFC1F0D71A16EE4072500632F8856E1128D4DBFE48E32DDC5B50B45F7FFDC478",
+                     "Reason":  "Superseded male model; v003 retained"
+                 },
+                 {
+                     "Source":  "F:\\Dodge\u0026Dislodge\\DodgeDislodge_Art\\Previews\\DD_RoundAthlete_v001_ThreeQuarter.png",
+                     "Target":  "F:\\Dodge\u0026Dislodge\\DodgeDislodge_Art\\Previews_Archive\\2026-10-16_Unselected\\DD_RoundAthlete_v001_ThreeQuarter.png",
+                     "Bytes":  917690,
+                     "Sha256":  "1782C0AB539195F40FE591125E3216BFA504637B378B40714E1D671B06D7582B",
+                     "Reason":  "Superseded male model; v003 retained"
+                 },
+                 {
+                     "Source":  "F:\\Dodge\u0026Dislodge\\DodgeDislodge_Art\\Previews\\DD_RoundAthlete_v002_Back.png",
+                     "Target":  "F:\\Dodge\u0026Dislodge\\DodgeDislodge_Art\\Previews_Archive\\2026-10-16_Unselected\\DD_RoundAthlete_v002_Back.png",
+                     "Bytes":  928484,
+                     "Sha256":  "14DD92F2EE991A44F50DBB20412C927B791EB2509C0A4496ABF50D54D429F42D",
+                     "Reason":  "Superseded male model; v003 retained"
+                 },
+                 {
+                     "Source":  "F:\\Dodge\u0026Dislodge\\DodgeDislodge_Art\\Previews\\DD_RoundAthlete_v002_Front.png",
+                     "Target":  "F:\\Dodge\u0026Dislodge\\DodgeDislodge_Art\\Previews_Archive\\2026-10-16_Unselected\\DD_RoundAthlete_v002_Front.png",
+                     "Bytes":  933208,
+                     "Sha256":  "5E7F31D824018136DAAD598DA2E2D2242BA4EC496D6BD0F83DAB2835C81ECC5D",
+                     "Reason":  "Superseded male model; v003 retained"
+                 },
+                 {
+                     "Source":  "F:\\Dodge\u0026Dislodge\\DodgeDislodge_Art\\Previews\\DD_RoundAthlete_v002_Side.png",
+                     "Target":  "F:\\Dodge\u0026Dislodge\\DodgeDislodge_Art\\Previews_Archive\\2026-10-16_Unselected\\DD_RoundAthlete_v002_Side.png",
+                     "Bytes":  919167,
+                     "Sha256":  "0F168E410550C010D57482DBAF3298B19002E79426B00A04DACC1930260EBFE6",
+                     "Reason":  "Superseded male model; v003 retained"
+                 },
+                 {
+                     "Source":  "F:\\Dodge\u0026Dislodge\\DodgeDislodge_Art\\Previews\\DD_RoundAthlete_v002_ThreeQuarter.png",
+                     "Target":  "F:\\Dodge\u0026Dislodge\\DodgeDislodge_Art\\Previews_Archive\\2026-10-16_Unselected\\DD_RoundAthlete_v002_ThreeQuarter.png",
+                     "Bytes":  929654,
+                     "Sha256":  "062DD782710CE1B74D15B133719F792984A617973A015C9D78091E4136C5D8FE",
+                     "Reason":  "Superseded male model; v003 retained"
+                 },
+                 {
+                     "Source":  "F:\\Dodge\u0026Dislodge\\DodgeDislodge_Art\\Previews\\Male_GameReady_v001_Back_Before.png",
+                     "Target":  "F:\\Dodge\u0026Dislodge\\DodgeDislodge_Art\\Previews_Archive\\2026-10-16_Unselected\\Male_GameReady_v001_Back_Before.png",
+                     "Bytes":  925544,
+                     "Sha256":  "B10142F4B28CAB39073FB8500229396600F9B48B4D9A2D658A94027EA411D1D6",
+                     "Reason":  "Optimization comparison; approved After retained"
+                 },
+                 {
+                     "Source":  "F:\\Dodge\u0026Dislodge\\DodgeDislodge_Art\\Previews\\Male_GameReady_v001_Back_Compare.png",
+                     "Target":  "F:\\Dodge\u0026Dislodge\\DodgeDislodge_Art\\Previews_Archive\\2026-10-16_Unselected\\Male_GameReady_v001_Back_Compare.png",
+                     "Bytes":  811638,
+                     "Sha256":  "BA95ABD0BAFCECEAE58F2DC2F02878D8E1AB86A16EC1E99B1FB318F1C0045B3B",
+                     "Reason":  "Optimization comparison; approved After retained"
+                 },
+                 {
+                     "Source":  "F:\\Dodge\u0026Dislodge\\DodgeDislodge_Art\\Previews\\Male_GameReady_v001_Front_Before.png",
+                     "Target":  "F:\\Dodge\u0026Dislodge\\DodgeDislodge_Art\\Previews_Archive\\2026-10-16_Unselected\\Male_GameReady_v001_Front_Before.png",
+                     "Bytes":  934787,
+                     "Sha256":  "209424C827BEE7216B1E493623D8CDB4F0750EAA55849CDC13AA701C78EE6690",
+                     "Reason":  "Optimization comparison; approved After retained"
+                 },
+                 {
+                     "Source":  "F:\\Dodge\u0026Dislodge\\DodgeDislodge_Art\\Previews\\Male_GameReady_v001_Front_Compare.png",
+                     "Target":  "F:\\Dodge\u0026Dislodge\\DodgeDislodge_Art\\Previews_Archive\\2026-10-16_Unselected\\Male_GameReady_v001_Front_Compare.png",
+                     "Bytes":  797335,
+                     "Sha256":  "76F52917173237AC78C7AFD1866032A529B06014F2C6FF0961BEB97C1FD74084",
+                     "Reason":  "Optimization comparison; approved After retained"
+                 },
+                 {
+                     "Source":  "F:\\Dodge\u0026Dislodge\\DodgeDislodge_Art\\Previews\\Male_GameReady_v001_Side_Before.png",
+                     "Target":  "F:\\Dodge\u0026Dislodge\\DodgeDislodge_Art\\Previews_Archive\\2026-10-16_Unselected\\Male_GameReady_v001_Side_Before.png",
+                     "Bytes":  917566,
+                     "Sha256":  "699D9BC71F4EAE998CDCAE30B96B292FBBB1EBAB2B15A1772C070B31F04066AE",
+                     "Reason":  "Optimization comparison; approved After retained"
+                 },
+                 {
+                     "Source":  "F:\\Dodge\u0026Dislodge\\DodgeDislodge_Art\\Previews\\Male_GameReady_v001_Side_Compare.png",
+                     "Target":  "F:\\Dodge\u0026Dislodge\\DodgeDislodge_Art\\Previews_Archive\\2026-10-16_Unselected\\Male_GameReady_v001_Side_Compare.png",
+                     "Bytes":  741560,
+                     "Sha256":  "C033B5B4D4363FD9B3826355EC07160C626223A9D327D2B3BA2B40952A17E857",
+                     "Reason":  "Optimization comparison; approved After retained"
+                 },
+                 {
+                     "Source":  "F:\\Dodge\u0026Dislodge\\DodgeDislodge_Art\\Previews\\Male_GameReady_v001_ThreeQuarter_Before.png",
+                     "Target":  "F:\\Dodge\u0026Dislodge\\DodgeDislodge_Art\\Previews_Archive\\2026-10-16_Unselected\\Male_GameReady_v001_ThreeQuarter_Before.png",
+                     "Bytes":  932209,
+                     "Sha256":  "C88CD3C08D3B3CA2D64AAB297C6F01FB2233D8E08A4DD0FBF7D98763E84A2488",
+                     "Reason":  "Optimization comparison; approved After retained"
+                 },
+                 {
+                     "Source":  "F:\\Dodge\u0026Dislodge\\DodgeDislodge_Art\\Previews\\Male_GameReady_v001_ThreeQuarter_Compare.png",
+                     "Target":  "F:\\Dodge\u0026Dislodge\\DodgeDislodge_Art\\Previews_Archive\\2026-10-16_Unselected\\Male_GameReady_v001_ThreeQuarter_Compare.png",
+                     "Bytes":  883457,
+                     "Sha256":  "7AE8FFCD36847DFC11E29D4899E6C838FC48F6932CD3AE4E7485EFE4D02CB88A",
+                     "Reason":  "Optimization comparison; approved After retained"
+                 },
+                 {
+                     "Source":  "F:\\Dodge\u0026Dislodge\\DodgeDislodge_Art\\Previews\\Male_Rig_v001_Crouch.png",
+                     "Target":  "F:\\Dodge\u0026Dislodge\\DodgeDislodge_Art\\Previews_Archive\\2026-10-16_Unselected\\Male_Rig_v001_Crouch.png",
+                     "Bytes":  947002,
+                     "Sha256":  "8CA605E89F01B718B49C3976681ED32A500A2C52A040C90BCBA32A237438903C",
+                     "Reason":  "Superseded initial rig previews"
+                 },
+                 {
+                     "Source":  "F:\\Dodge\u0026Dislodge\\DodgeDislodge_Art\\Previews\\Male_Rig_v001_Crouch_Front.png",
+                     "Target":  "F:\\Dodge\u0026Dislodge\\DodgeDislodge_Art\\Previews_Archive\\2026-10-16_Unselected\\Male_Rig_v001_Crouch_Front.png",
+                     "Bytes":  950684,
+                     "Sha256":  "B6FDF12605C3FF88CF9C2E07DFED910C7E83517996CF9E1017B776D980958E70",
+                     "Reason":  "Superseded initial rig previews"
+                 },
+                 {
+                     "Source":  "F:\\Dodge\u0026Dislodge\\DodgeDislodge_Art\\Previews\\Male_Rig_v001_Crouch_Side.png",
+                     "Target":  "F:\\Dodge\u0026Dislodge\\DodgeDislodge_Art\\Previews_Archive\\2026-10-16_Unselected\\Male_Rig_v001_Crouch_Side.png",
+                     "Bytes":  928759,
+                     "Sha256":  "B0BCF5EDDEDF0E3222607D844D5589CF8C1DB57395EAAC681D8202B7D79981C1",
+                     "Reason":  "Superseded initial rig previews"
+                 },
+                 {
+                     "Source":  "F:\\Dodge\u0026Dislodge\\DodgeDislodge_Art\\Previews\\Male_Rig_v001_Neutral.png",
+                     "Target":  "F:\\Dodge\u0026Dislodge\\DodgeDislodge_Art\\Previews_Archive\\2026-10-16_Unselected\\Male_Rig_v001_Neutral.png",
+                     "Bytes":  932201,
+                     "Sha256":  "E7148B8494C9648F1C99FA808CC37AE5BF076B20562E31382714D91626CE7188",
+                     "Reason":  "Superseded initial rig previews"
+                 },
+                 {
+                     "Source":  "F:\\Dodge\u0026Dislodge\\DodgeDislodge_Art\\Previews\\Male_Rig_v001_Step.png",
+                     "Target":  "F:\\Dodge\u0026Dislodge\\DodgeDislodge_Art\\Previews_Archive\\2026-10-16_Unselected\\Male_Rig_v001_Step.png",
+                     "Bytes":  939566,
+                     "Sha256":  "F114D543A4A7B21B1496D8675B218F95CE1725ADCEAF2896C9A2172044294742",
+                     "Reason":  "Superseded initial rig previews"
+                 },
+                 {
+                     "Source":  "F:\\Dodge\u0026Dislodge\\DodgeDislodge_Art\\Previews\\Male_Rig_v001_ThrowReady.png",
+                     "Target":  "F:\\Dodge\u0026Dislodge\\DodgeDislodge_Art\\Previews_Archive\\2026-10-16_Unselected\\Male_Rig_v001_ThrowReady.png",
+                     "Bytes":  943877,
+                     "Sha256":  "FC6F9354EEF8D9C54209CB2D5A2028E30B10464911D490D191816B0A63F9CBD1",
+                     "Reason":  "Superseded initial rig previews"
+                 },
+                 {
+                     "Source":  "F:\\Dodge\u0026Dislodge\\DodgeDislodge_Art\\Previews\\Male_Rig_v002_Crouch_Front.png",
+                     "Target":  "F:\\Dodge\u0026Dislodge\\DodgeDislodge_Art\\Previews_Archive\\2026-10-16_Unselected\\Male_Rig_v002_Crouch_Front.png",
+                     "Bytes":  892123,
+                     "Sha256":  "037050B51565716E15B245DC95783F9147FE3E6BC93EA5DDE7E8A13CC1D6811A",
+                     "Reason":  "Old crouch; final v006 retained"
+                 },
+                 {
+                     "Source":  "F:\\Dodge\u0026Dislodge\\DodgeDislodge_Art\\Previews\\Male_Rig_v002_Crouch_Side.png",
+                     "Target":  "F:\\Dodge\u0026Dislodge\\DodgeDislodge_Art\\Previews_Archive\\2026-10-16_Unselected\\Male_Rig_v002_Crouch_Side.png",
+                     "Bytes":  875831,
+                     "Sha256":  "C73F9A4FEACB454ED278F092E4E2A541583A7423284924DBC191B35C992E8021",
+                     "Reason":  "Old crouch; final v006 retained"
+                 },
+                 {
+                     "Source":  "F:\\Dodge\u0026Dislodge\\DodgeDislodge_Art\\Previews\\Male_Rig_v002_Crouch_ThreeQuarter.png",
+                     "Target":  "F:\\Dodge\u0026Dislodge\\DodgeDislodge_Art\\Previews_Archive\\2026-10-16_Unselected\\Male_Rig_v002_Crouch_ThreeQuarter.png",
+                     "Bytes":  901858,
+                     "Sha256":  "569FBD0979AF00E0386A9FA4F20A49E69B830D9339E53A7038D7A64BCBE9E497",
+                     "Reason":  "Old crouch; final v006 retained"
+                 },
+                 {
+                     "Source":  "F:\\Dodge\u0026Dislodge\\DodgeDislodge_Art\\Previews\\Male_Rig_v003_Crouch_After_Front.png",
+                     "Target":  "F:\\Dodge\u0026Dislodge\\DodgeDislodge_Art\\Previews_Archive\\2026-10-16_Unselected\\Male_Rig_v003_Crouch_After_Front.png",
+                     "Bytes":  910418,
+                     "Sha256":  "E97E4FBC25C6A11D21DC7E2378D5C2EE230395C25F2C54BC36C97FE3E29C9FC3",
+                     "Reason":  "Superseded crouch revisions and duplicate verification images"
+                 },
+                 {
+                     "Source":  "F:\\Dodge\u0026Dislodge\\DodgeDislodge_Art\\Previews\\Male_Rig_v003_Crouch_After_Side.png",
+                     "Target":  "F:\\Dodge\u0026Dislodge\\DodgeDislodge_Art\\Previews_Archive\\2026-10-16_Unselected\\Male_Rig_v003_Crouch_After_Side.png",
+                     "Bytes":  881661,
+                     "Sha256":  "E1B594F0903798E8206D489B6E331D1BC49DD946F9547225E23322DDA38A7A29",
+                     "Reason":  "Superseded crouch revisions and duplicate verification images"
+                 },
+                 {
+                     "Source":  "F:\\Dodge\u0026Dislodge\\DodgeDislodge_Art\\Previews\\Male_Rig_v003_Crouch_After_ThreeQuarter.png",
+                     "Target":  "F:\\Dodge\u0026Dislodge\\DodgeDislodge_Art\\Previews_Archive\\2026-10-16_Unselected\\Male_Rig_v003_Crouch_After_ThreeQuarter.png",
+                     "Bytes":  925294,
+                     "Sha256":  "C7A38817EB4102CB1FF66156BA8FAE6CBC13DC7D94342357482D5CADADBD08F7",
+                     "Reason":  "Superseded crouch revisions and duplicate verification images"
+                 },
+                 {
+                     "Source":  "F:\\Dodge\u0026Dislodge\\DodgeDislodge_Art\\Previews\\Male_Rig_v003_Crouch_Before_Front.png",
+                     "Target":  "F:\\Dodge\u0026Dislodge\\DodgeDislodge_Art\\Previews_Archive\\2026-10-16_Unselected\\Male_Rig_v003_Crouch_Before_Front.png",
+                     "Bytes":  920954,
+                     "Sha256":  "17019D8A1127928B79579B5AC6A3EE768C9E97D2D582F99BC3123018DD460BC5",
+                     "Reason":  "Superseded crouch revisions and duplicate verification images"
+                 },
+                 {
+                     "Source":  "F:\\Dodge\u0026Dislodge\\DodgeDislodge_Art\\Previews\\Male_Rig_v003_Crouch_Before_Side.png",
+                     "Target":  "F:\\Dodge\u0026Dislodge\\DodgeDislodge_Art\\Previews_Archive\\2026-10-16_Unselected\\Male_Rig_v003_Crouch_Before_Side.png",
+                     "Bytes":  886970,
+                     "Sha256":  "E4AC551F0F15280B1958C0E110812D2BCE5E8338226899E1091435B8BFBBA86D",
+                     "Reason":  "Superseded crouch revisions and duplicate verification images"
+                 },
+                 {
+                     "Source":  "F:\\Dodge\u0026Dislodge\\DodgeDislodge_Art\\Previews\\Male_Rig_v003_Crouch_Before_ThreeQuarter.png",
+                     "Target":  "F:\\Dodge\u0026Dislodge\\DodgeDislodge_Art\\Previews_Archive\\2026-10-16_Unselected\\Male_Rig_v003_Crouch_Before_ThreeQuarter.png",
+                     "Bytes":  923444,
+                     "Sha256":  "08E7A58FB3A41CDE44D7071686566D099C9E0C45F40ECF743A2013878B88904A",
+                     "Reason":  "Superseded crouch revisions and duplicate verification images"
+                 },
+                 {
+                     "Source":  "F:\\Dodge\u0026Dislodge\\DodgeDislodge_Art\\Previews\\Male_Rig_v003_Verify_Neutral.png",
+                     "Target":  "F:\\Dodge\u0026Dislodge\\DodgeDislodge_Art\\Previews_Archive\\2026-10-16_Unselected\\Male_Rig_v003_Verify_Neutral.png",
+                     "Bytes":  888794,
+                     "Sha256":  "0807F41FA9D52309EA6723319B08E059657322C4C50697DF7259830C3F8362E5",
+                     "Reason":  "Superseded crouch revisions and duplicate verification images"
+                 },
+                 {
+                     "Source":  "F:\\Dodge\u0026Dislodge\\DodgeDislodge_Art\\Previews\\Male_Rig_v003_Verify_ThrowReady.png",
+                     "Target":  "F:\\Dodge\u0026Dislodge\\DodgeDislodge_Art\\Previews_Archive\\2026-10-16_Unselected\\Male_Rig_v003_Verify_ThrowReady.png",
+                     "Bytes":  898289,
+                     "Sha256":  "0B3745CC551F2C542F83844F71E44A6BAA3F8F0585CF137808D0A349D7D7712B",
+                     "Reason":  "Superseded crouch revisions and duplicate verification images"
+                 },
+                 {
+                     "Source":  "F:\\Dodge\u0026Dislodge\\DodgeDislodge_Art\\Previews\\Male_Rig_v004_Crouch_After_Front.png",
+                     "Target":  "F:\\Dodge\u0026Dislodge\\DodgeDislodge_Art\\Previews_Archive\\2026-10-16_Unselected\\Male_Rig_v004_Crouch_After_Front.png",
+                     "Bytes":  925855,
+                     "Sha256":  "BD03EA0570AE83C1E44A0AF3DD7F3DF55F202CEFE07C8D9B4AB5BCB5C44086AD",
+                     "Reason":  "Superseded crouch revisions and duplicate verification images"
+                 },
+                 {
+                     "Source":  "F:\\Dodge\u0026Dislodge\\DodgeDislodge_Art\\Previews\\Male_Rig_v004_Crouch_After_Side.png",
+                     "Target":  "F:\\Dodge\u0026Dislodge\\DodgeDislodge_Art\\Previews_Archive\\2026-10-16_Unselected\\Male_Rig_v004_Crouch_After_Side.png",
+                     "Bytes":  892071,
+                     "Sha256":  "443F90D70CB6E107D3AC88705BC9AEE40E261B1F612F912173E3CE625CB5802C",
+                     "Reason":  "Superseded crouch revisions and duplicate verification images"
+                 },
+                 {
+                     "Source":  "F:\\Dodge\u0026Dislodge\\DodgeDislodge_Art\\Previews\\Male_Rig_v004_Crouch_After_ThreeQuarter.png",
+                     "Target":  "F:\\Dodge\u0026Dislodge\\DodgeDislodge_Art\\Previews_Archive\\2026-10-16_Unselected\\Male_Rig_v004_Crouch_After_ThreeQuarter.png",
+                     "Bytes":  928413,
+                     "Sha256":  "1936400201E60BE702275B3239B7E418DE2572B176B9B0829AA70F0FFDD13D46",
+                     "Reason":  "Superseded crouch revisions and duplicate verification images"
+                 },
+                 {
+                     "Source":  "F:\\Dodge\u0026Dislodge\\DodgeDislodge_Art\\Previews\\Male_Rig_v004_Crouch_Before_Front.png",
+                     "Target":  "F:\\Dodge\u0026Dislodge\\DodgeDislodge_Art\\Previews_Archive\\2026-10-16_Unselected\\Male_Rig_v004_Crouch_Before_Front.png",
+                     "Bytes":  925436,
+                     "Sha256":  "E946F8B844A5091123497DDD07E44F8400E7E01A52ADE2D6F7A34E80813467B0",
+                     "Reason":  "Superseded crouch revisions and duplicate verification images"
+                 },
+                 {
+                     "Source":  "F:\\Dodge\u0026Dislodge\\DodgeDislodge_Art\\Previews\\Male_Rig_v004_Crouch_Before_Side.png",
+                     "Target":  "F:\\Dodge\u0026Dislodge\\DodgeDislodge_Art\\Previews_Archive\\2026-10-16_Unselected\\Male_Rig_v004_Crouch_Before_Side.png",
+                     "Bytes":  893370,
+                     "Sha256":  "5DFCF0641C3382555D968DCF2D5B734F0393BA60B81A0652399E9BE011504160",
+                     "Reason":  "Superseded crouch revisions and duplicate verification images"
+                 },
+                 {
+                     "Source":  "F:\\Dodge\u0026Dislodge\\DodgeDislodge_Art\\Previews\\Male_Rig_v004_Crouch_Before_ThreeQuarter.png",
+                     "Target":  "F:\\Dodge\u0026Dislodge\\DodgeDislodge_Art\\Previews_Archive\\2026-10-16_Unselected\\Male_Rig_v004_Crouch_Before_ThreeQuarter.png",
+                     "Bytes":  943349,
+                     "Sha256":  "589C2AAE762D0395D8E46C589A334CA92C937F3AF460D1B102F137A5D0085E83",
+                     "Reason":  "Superseded crouch revisions and duplicate verification images"
+                 },
+                 {
+                     "Source":  "F:\\Dodge\u0026Dislodge\\DodgeDislodge_Art\\Previews\\Male_Rig_v004_Verify_Neutral.png",
+                     "Target":  "F:\\Dodge\u0026Dislodge\\DodgeDislodge_Art\\Previews_Archive\\2026-10-16_Unselected\\Male_Rig_v004_Verify_Neutral.png",
+                     "Bytes":  888371,
+                     "Sha256":  "A70349B140994938825462B98EDAD3C7EAB17F249EAE2E6F5397FFBD78F2AB33",
+                     "Reason":  "Superseded crouch revisions and duplicate verification images"
+                 },
+                 {
+                     "Source":  "F:\\Dodge\u0026Dislodge\\DodgeDislodge_Art\\Previews\\Male_Rig_v004_Verify_ThrowReady.png",
+                     "Target":  "F:\\Dodge\u0026Dislodge\\DodgeDislodge_Art\\Previews_Archive\\2026-10-16_Unselected\\Male_Rig_v004_Verify_ThrowReady.png",
+                     "Bytes":  897403,
+                     "Sha256":  "E12A9AF8686D8C3B6E9569E19845CE8DCF8DBFD2F762A69F159470014AA79893",
+                     "Reason":  "Superseded crouch revisions and duplicate verification images"
+                 },
+                 {
+                     "Source":  "F:\\Dodge\u0026Dislodge\\DodgeDislodge_Art\\Previews\\Male_Rig_v005_Crouch_After_Front.png",
+                     "Target":  "F:\\Dodge\u0026Dislodge\\DodgeDislodge_Art\\Previews_Archive\\2026-10-16_Unselected\\Male_Rig_v005_Crouch_After_Front.png",
+                     "Bytes":  911576,
+                     "Sha256":  "005951C6BABEA1FEC95836A697891AFCAB101E38A1C665166280FF9DF52D65CD",
+                     "Reason":  "Superseded crouch revisions and duplicate verification images"
+                 },
+                 {
+                     "Source":  "F:\\Dodge\u0026Dislodge\\DodgeDislodge_Art\\Previews\\Male_Rig_v005_Crouch_After_Side.png",
+                     "Target":  "F:\\Dodge\u0026Dislodge\\DodgeDislodge_Art\\Previews_Archive\\2026-10-16_Unselected\\Male_Rig_v005_Crouch_After_Side.png",
+                     "Bytes":  882034,
+                     "Sha256":  "86FDEAD5D1724926DFDCDB6C941AA6E104C6BE163368F109DCC5A0A7A276AE53",
+                     "Reason":  "Superseded crouch revisions and duplicate verification images"
+                 },
+                 {
+                     "Source":  "F:\\Dodge\u0026Dislodge\\DodgeDislodge_Art\\Previews\\Male_Rig_v005_Crouch_After_ThreeQuarter.png",
+                     "Target":  "F:\\Dodge\u0026Dislodge\\DodgeDislodge_Art\\Previews_Archive\\2026-10-16_Unselected\\Male_Rig_v005_Crouch_After_ThreeQuarter.png",
+                     "Bytes":  927425,
+                     "Sha256":  "65E1FE7F0F8E1DB106131205C49661B7D4F20E93486E2B8858F3B3D7EBF137D1",
+                     "Reason":  "Superseded crouch revisions and duplicate verification images"
+                 },
+                 {
+                     "Source":  "F:\\Dodge\u0026Dislodge\\DodgeDislodge_Art\\Previews\\Male_Rig_v005_Crouch_Before_v003_Front.png",
+                     "Target":  "F:\\Dodge\u0026Dislodge\\DodgeDislodge_Art\\Previews_Archive\\2026-10-16_Unselected\\Male_Rig_v005_Crouch_Before_v003_Front.png",
+                     "Bytes":  909621,
+                     "Sha256":  "88FE846D890A62E97983E7D607B329F5A07099B24AD0B764D82A28FFB478BE6E",
+                     "Reason":  "Superseded crouch revisions and duplicate verification images"
+                 },
+                 {
+                     "Source":  "F:\\Dodge\u0026Dislodge\\DodgeDislodge_Art\\Previews\\Male_Rig_v005_Crouch_Before_v003_Side.png",
+                     "Target":  "F:\\Dodge\u0026Dislodge\\DodgeDislodge_Art\\Previews_Archive\\2026-10-16_Unselected\\Male_Rig_v005_Crouch_Before_v003_Side.png",
+                     "Bytes":  885218,
+                     "Sha256":  "861B6DD9D6DAD0EB5A3EFD43E1BFFDE103E89031088953EB5D2CA375C8652C9C",
+                     "Reason":  "Superseded crouch revisions and duplicate verification images"
+                 },
+                 {
+                     "Source":  "F:\\Dodge\u0026Dislodge\\DodgeDislodge_Art\\Previews\\Male_Rig_v005_Crouch_Before_v003_ThreeQuarter.png",
+                     "Target":  "F:\\Dodge\u0026Dislodge\\DodgeDislodge_Art\\Previews_Archive\\2026-10-16_Unselected\\Male_Rig_v005_Crouch_Before_v003_ThreeQuarter.png",
+                     "Bytes":  929756,
+                     "Sha256":  "C01E5D163FFCD917069FF9B610FE8981B1DEB9E4412DF9A078EB31A17985C9D3",
+                     "Reason":  "Superseded crouch revisions and duplicate verification images"
+                 },
+                 {
+                     "Source":  "F:\\Dodge\u0026Dislodge\\DodgeDislodge_Art\\Previews\\Male_Rig_v005_Verify_Neutral.png",
+                     "Target":  "F:\\Dodge\u0026Dislodge\\DodgeDislodge_Art\\Previews_Archive\\2026-10-16_Unselected\\Male_Rig_v005_Verify_Neutral.png",
+                     "Bytes":  888327,
+                     "Sha256":  "88867D025858C8C2B51B9499E7C36B7D5DEE8BD1162F34F8A5C7684F486044E3",
+                     "Reason":  "Superseded crouch revisions and duplicate verification images"
+                 },
+                 {
+                     "Source":  "F:\\Dodge\u0026Dislodge\\DodgeDislodge_Art\\Previews\\Male_Rig_v005_Verify_ThrowReady.png",
+                     "Target":  "F:\\Dodge\u0026Dislodge\\DodgeDislodge_Art\\Previews_Archive\\2026-10-16_Unselected\\Male_Rig_v005_Verify_ThrowReady.png",
+                     "Bytes":  897359,
+                     "Sha256":  "91EF9C6F6D88681A83268580F2DC52B3A2C94C0A7621635B83EABFB3391E2D7B",
+                     "Reason":  "Superseded crouch revisions and duplicate verification images"
+                 },
+                 {
+                     "Source":  "F:\\Dodge\u0026Dislodge\\DodgeDislodge_Art\\Previews\\Male_Rig_v006_Crouch_Before_v005_Front.png",
+                     "Target":  "F:\\Dodge\u0026Dislodge\\DodgeDislodge_Art\\Previews_Archive\\2026-10-16_Unselected\\Male_Rig_v006_Crouch_Before_v005_Front.png",
+                     "Bytes":  911532,
+                     "Sha256":  "48DACE1B520FCB3E3E66CB666C0142CF7A5E3E58E37359AB5CA22FDB8ACE76AE",
+                     "Reason":  "Before comparison; final v006 After retained"
+                 },
+                 {
+                     "Source":  "F:\\Dodge\u0026Dislodge\\DodgeDislodge_Art\\Previews\\Male_Rig_v006_Crouch_Before_v005_Side.png",
+                     "Target":  "F:\\Dodge\u0026Dislodge\\DodgeDislodge_Art\\Previews_Archive\\2026-10-16_Unselected\\Male_Rig_v006_Crouch_Before_v005_Side.png",
+                     "Bytes":  881990,
+                     "Sha256":  "6AAFACB8DA5B2CF5F4977CF15D9A05017643B357F9D9FD6B1C5895FEFA2135EF",
+                     "Reason":  "Before comparison; final v006 After retained"
+                 },
+                 {
+                     "Source":  "F:\\Dodge\u0026Dislodge\\DodgeDislodge_Art\\Previews\\Male_Rig_v006_Crouch_Before_v005_ThreeQuarter.png",
+                     "Target":  "F:\\Dodge\u0026Dislodge\\DodgeDislodge_Art\\Previews_Archive\\2026-10-16_Unselected\\Male_Rig_v006_Crouch_Before_v005_ThreeQuarter.png",
+                     "Bytes":  927381,
+                     "Sha256":  "1E9E68D7CC33378129D442C5BA4B06F7AA04F34AAA67503373D44207E9DBFABB",
+                     "Reason":  "Before comparison; final v006 After retained"
+                 }
+             ],
+    "Keep":  [
+                 "DD_RoundAthlete_v003_Back.png",
+                 "DD_RoundAthlete_v003_Front.png",
+                 "DD_RoundAthlete_v003_Side.png",
+                 "DD_RoundAthlete_v003_ThreeQuarter.png",
+                 "Female_v001_Back.png",
+                 "Female_v001_Front.png",
+                 "Female_v001_Side.png",
+                 "Female_v001_ThreeQuarter.png",
+                 "Male_GameReady_v001_Back_After.png",
+                 "Male_GameReady_v001_Front_After.png",
+                 "Male_GameReady_v001_Side_After.png",
+                 "Male_GameReady_v001_ThreeQuarter_After.png",
+                 "Male_Rig_v002_NeutralToCrouch.mp4",
+                 "Male_Rig_v002_NeutralToThrowReady.mp4",
+                 "Male_Rig_v002_Neutral_Front.png",
+                 "Male_Rig_v002_Neutral_Side.png",
+                 "Male_Rig_v002_Neutral_ThreeQuarter.png",
+                 "Male_Rig_v002_Step_Front.png",
+                 "Male_Rig_v002_Step_Side.png",
+                 "Male_Rig_v002_Step_ThreeQuarter.png",
+                 "Male_Rig_v002_ThrowReady_Front.png",
+                 "Male_Rig_v002_ThrowReady_Side.png",
+                 "Male_Rig_v002_ThrowReady_ThreeQuarter.png",
+                 "Male_Rig_v006_Crouch_After_Front.png",
+                 "Male_Rig_v006_Crouch_After_Side.png",
+                 "Male_Rig_v006_Crouch_After_ThreeQuarter.png",
+                 "Male_Rig_v006_Verify_Neutral.png",
+                 "Male_Rig_v006_Verify_ThrowReady.png"
+             ]
+}

@@ -1,0 +1,281 @@
+{
+  "source": "F:\\Dodge&Dislodge\\DodgeDislodge_Art\\Blender\\DD_RoundAthlete_Male_Rig_v002.blend",
+  "source_hash": "b42a971d6ddeb56affb9ac7fc97ae92a8c277175a8e1437fe5adda3bdffcdbde",
+  "action": "DD_Rig_TestPoses_v003_ONLY",
+  "crouch_frame": 25,
+  "protected_actions": [
+    "DD_ARCHIVE_v001_TestPoses_DO_NOT_EXPORT",
+    "DD_PREVIEW_ONLY_Ball_NO_EXPORTAction",
+    "DD_Rig_TestPoses_v002_ONLY",
+    "DD_Test_NeutralToCrouch_v002",
+    "DD_Test_NeutralToThrowReady_v002"
+  ],
+  "protected_actions_unchanged": true,
+  "rest_pose_unchanged": true,
+  "weights_unchanged": true,
+  "geometry_unchanged": true,
+  "export_bones": 20,
+  "export_triangles": 89608,
+  "before": {
+    "Neutral": {
+      "frame": 1,
+      "hips_control_z": 0.6399999856948853,
+      "hip_socket_z": {
+        "L": 0.5989000201225281,
+        "R": 0.5989000201225281
+      },
+      "body_head_top": 1.8786406517028809,
+      "body_head_extent": 1.0533978939056396,
+      "full_height": 2.000000004071487
+    },
+    "Crouch": {
+      "frame": 25,
+      "hips_control_z": 0.41999998688697815,
+      "hip_socket_z": {
+        "L": 0.3788999915122986,
+        "R": 0.3788999915122986
+      },
+      "body_head_top": 1.6359272003173828,
+      "body_head_extent": 1.1235912442207336,
+      "full_height": 1.7201246685280545
+    },
+    "ThrowReady": {
+      "frame": 49,
+      "hips_control_z": 0.5999999642372131,
+      "hip_socket_z": {
+        "L": 0.5588999390602112,
+        "R": 0.5588999390602112
+      },
+      "body_head_top": 1.837254285812378,
+      "body_head_extent": 1.0754178166389465,
+      "full_height": 1.9497605059706515
+    }
+  },
+  "after": {
+    "Neutral": {
+      "frame": 1,
+      "hips_control_z": 0.6399999856948853,
+      "hip_socket_z": {
+        "L": 0.5989000201225281,
+        "R": 0.5989000201225281
+      },
+      "body_head_top": 1.8786406517028809,
+      "body_head_extent": 1.0533978939056396,
+      "full_height": 2.000000004071487,
+      "feet": {
+        "DD_Foot_L": {
+          "min_z": -4.071487147427888e-09,
+          "max_z": 0.08737863600254059
+        },
+        "DD_Foot_R": {
+          "min_z": -4.071487147427888e-09,
+          "max_z": 0.08737863600254059
+        }
+      },
+      "joints": {
+        "L": {
+          "hip": [
+            0.20280002057552338,
+            0.010900000110268593,
+            0.5989000201225281
+          ],
+          "knee": [
+            0.2380000352859497,
+            0.004100013058632612,
+            0.3247000277042389
+          ],
+          "ankle": [
+            0.2922300398349762,
+            -0.004849988501518965,
+            0.0417499840259552
+          ]
+        },
+        "R": {
+          "hip": [
+            -0.20280002057552338,
+            0.010900000110268593,
+            0.5989000201225281
+          ],
+          "knee": [
+            -0.2380000352859497,
+            0.004100013058632612,
+            0.3247000277042389
+          ],
+          "ankle": [
+            -0.2922300398349762,
+            -0.004849988501518965,
+            0.0417499840259552
+          ]
+        }
+      },
+      "knee_flex_degrees": {
+        "L": 3.55242215501524,
+        "R": 3.55242215501524
+      },
+      "wrist_bend_degrees": {
+        "L": 3.704911891207887,
+        "R": 3.704911891207887
+      },
+      "intersections": [],
+      "export_triangles": 89608,
+      "max_influences": 2,
+      "unassigned": 0,
+      "rigid_body_error_m": 0.0,
+      "bone_length_error_m": 6.688605375115841e-08,
+      "protected_mesh_position_error_m": 0.0
+    },
+    "Crouch": {
+      "frame": 25,
+      "hips_control_z": 0.3199999928474426,
+      "hip_socket_z": {
+        "L": 0.24430853128433228,
+        "R": 0.24430853128433228
+      },
+      "body_head_top": 1.5428780317306519,
+      "body_head_extent": 1.1152456998825073,
+      "full_height": 1.633571003921265,
+      "feet": {
+        "DD_Foot_L": {
+          "min_z": 2.4788146646415044e-08,
+          "max_z": 0.08737866580486298
+        },
+        "DD_Foot_R": {
+          "min_z": 2.4788146646415044e-08,
+          "max_z": 0.08737866580486298
+        }
+      },
+      "joints": {
+        "L": {
+          "hip": [
+            0.19258208572864532,
+            0.030900007113814354,
+            0.24430853128433228
+          ],
+          "knee": [
+            0.4296584129333496,
+            -0.10195948928594589,
+            0.19318009912967682
+          ],
+          "ankle": [
+            0.34999996423721313,
+            0.1300000250339508,
+            0.041749998927116394
+          ]
+        },
+        "R": {
+          "hip": [
+            -0.19258208572864532,
+            0.030900007113814354,
+            0.24430853128433228
+          ],
+          "knee": [
+            -0.4296584129333496,
+            -0.10195948928594589,
+            0.19318009912967682
+          ],
+          "ankle": [
+            -0.34999996423721313,
+            0.1300000250339508,
+            0.041749998927116394
+          ]
+        }
+      },
+      "knee_flex_degrees": {
+        "L": 121.76470565478208,
+        "R": 121.76470565478208
+      },
+      "wrist_bend_degrees": {
+        "L": 6.34362655722173,
+        "R": 4.142315071221388
+      },
+      "intersections": [],
+      "export_triangles": 89608,
+      "max_influences": 2,
+      "unassigned": 0,
+      "rigid_body_error_m": 8.429369702178807e-08,
+      "bone_length_error_m": 5.759476154332255e-08,
+      "protected_mesh_position_error_m": 0
+    },
+    "ThrowReady": {
+      "frame": 49,
+      "hips_control_z": 0.5999999642372131,
+      "hip_socket_z": {
+        "L": 0.5588999390602112,
+        "R": 0.5588999390602112
+      },
+      "body_head_top": 1.837254285812378,
+      "body_head_extent": 1.0754178166389465,
+      "full_height": 1.9497605059706515,
+      "feet": {
+        "DD_Foot_L": {
+          "min_z": 5.0250356764536264e-08,
+          "max_z": 0.08737869560718536
+        },
+        "DD_Foot_R": {
+          "min_z": 5.1624557073637334e-08,
+          "max_z": 0.08737869560718536
+        }
+      },
+      "joints": {
+        "L": {
+          "hip": [
+            0.1942977011203766,
+            -0.059119027107954025,
+            0.5588999390602112
+          ],
+          "knee": [
+            0.2948703169822693,
+            -0.1410071700811386,
+            0.3146655857563019
+          ],
+          "ankle": [
+            0.36000004410743713,
+            -0.07500003278255463,
+            0.041750043630599976
+          ]
+        },
+        "R": {
+          "hip": [
+            -0.1868416666984558,
+            0.07960432767868042,
+            0.5588999390602112
+          ],
+          "knee": [
+            -0.2890729308128357,
+            -0.0038497820496559143,
+            0.31588736176490784
+          ],
+          "ankle": [
+            -0.36000004410743713,
+            0.04999997839331627,
+            0.041750043630599976
+          ]
+        }
+      },
+      "knee_flex_degrees": {
+        "L": 31.721717354762436,
+        "R": 29.497596025142013
+      },
+      "wrist_bend_degrees": {
+        "L": 43.40989223232509,
+        "R": 41.9826866392105
+      },
+      "intersections": [],
+      "export_triangles": 89608,
+      "max_influences": 2,
+      "unassigned": 0,
+      "rigid_body_error_m": 6.705522537231445e-08,
+      "bone_length_error_m": 6.735516205891301e-08,
+      "protected_mesh_position_error_m": 0.0
+    }
+  },
+  "root_frames_checked": 97,
+  "video_regenerated": false,
+  "pose_parameters": {
+    "hips_drop_from_rest_m": 0.32,
+    "body_lean_degrees": 10,
+    "Hip_LR_tuck_rotation_degrees": 10,
+    "feet_centers_distance_m": 0.7,
+    "feet_outward_yaw_degrees": 16
+  }
+}

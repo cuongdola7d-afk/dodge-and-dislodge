@@ -1,0 +1,10 @@
+{
+  "version": 3,
+  "action": "DD_Rig_TestPoses_v003_ONLY",
+  "static_crouch_frame": 25,
+  "saved_pose_preview_max_pixel_error": 0.0,
+  "protected_Neutral_mesh_error_m": 0,
+  "protected_ThrowReady_mesh_error_m": 0,
+  "source_actions_unchanged": true,
+  "no_video_regenerated": true
+}
