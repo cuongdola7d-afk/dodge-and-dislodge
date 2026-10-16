@@ -5,6 +5,7 @@ using DodgeDislodge.M0a;
 using DodgeDislodge.M0b;
 using Unity.Netcode;
 using Unity.Netcode.Transports.UTP;
+using Unity.Networking.Transport;
 using Unity.Services.Multiplayer;
 using UnityEngine;
 
@@ -62,8 +63,9 @@ namespace DodgeDislodge.M0c
                 var starting = Inner.StartAsync(configuration); // Installed SDK configures DA transport/payload.
                 _manager?.GetComponent<M0aNetworkTrace>()?.ObserveTransport();
                 _manager?.GetComponent<M0aNetworkTrace>()?.Step("handler-start-invoked/current="+IsCurrent);
-                ConfigureTransport(); // DA transport is created synchronously before the SDK awaits connection.
+                VerifyDriverPolicy(false);
                 await starting;
+                VerifyDriverPolicy(true);
             }
             catch { _manager?.GetComponent<M0aNetworkTrace>()?.Step("handler-start-fault/current="+IsCurrent); RestoreTransport(); throw; }
             _manager?.GetComponent<M0aNetworkTrace>()?.Step("handler-start-completed/current="+IsCurrent);
@@ -74,6 +76,24 @@ namespace DodgeDislodge.M0c
             if (_manager == null) return;
             foreach (var transport in _manager.GetComponents<UnityTransport>())
             { if(!_transportSettings.ContainsKey(transport))_transportSettings[transport]=(transport.DisconnectTimeoutMS,transport.ConnectTimeoutMS,transport.MaxConnectAttempts); transport.DisconnectTimeoutMS = _configureRecoveryTransport ? 4000 : DodgeDislodge.M6a.M6aJoinDiagnostic.DisconnectMs; transport.ConnectTimeoutMS = 1000; transport.MaxConnectAttempts = _configureRecoveryTransport ? 2 : _freshAttempts; }
+        }
+        private void VerifyDriverPolicy(bool required)
+        {
+            var transport = _manager?.NetworkConfig?.NetworkTransport as UnityTransport;
+            if (transport == null || !transport.GetNetworkDriver().IsCreated)
+            {
+                if (required && IsCurrent) throw new InvalidOperationException("SDK start completed without a native driver.");
+                return;
+            }
+            var settings = transport.GetNetworkDriver().CurrentSettings;
+            var actual = settings.GetNetworkConfigParameters();
+            int disconnect = _configureRecoveryTransport ? 4000 : DodgeDislodge.M6a.M6aJoinDiagnostic.DisconnectMs;
+            int attempts = _configureRecoveryTransport ? 2 : _freshAttempts;
+            bool matches = actual.disconnectTimeoutMS == disconnect && actual.connectTimeoutMS == 1000 && actual.maxConnectAttempts == attempts;
+            _manager.GetComponent<M0aNetworkTrace>()?.Step("driver-policy-observed/matches=" + matches
+                + "/stage=" + (required ? "start-completed" : "start-invoked"));
+            // Always drain the SDK Start task before rejecting; it owns late callbacks/resources.
+            if (required && !matches) throw new InvalidOperationException("Native driver policy mismatch; connection rejected. See DD NET native settings.");
         }
         public async Task StopAsync() { _manager?.GetComponent<M0aNetworkTrace>()?.Step("SDK-handler-stop-request/current="+IsCurrent); if(_retired || !_current())return;try{await Inner.StopAsync();}finally{RestoreTransport();} }
     }

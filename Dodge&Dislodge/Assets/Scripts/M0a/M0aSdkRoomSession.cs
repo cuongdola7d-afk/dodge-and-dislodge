@@ -57,15 +57,18 @@ namespace DodgeDislodge.M0a
 
     public static class M0aNetworkShutdown
     {
+        private static readonly System.Collections.Generic.Dictionary<NetworkManager, Task> PendingStops = new System.Collections.Generic.Dictionary<NetworkManager, Task>();
         public static async Task StopAsync(NetworkManager netcode, INetworkHandler networkHandler)
         {
             Task stopping = null;
             try
             {
-                if (networkHandler != null)
+                if (netcode != null) PendingStops.TryGetValue(netcode, out stopping);
+                if (stopping != null || networkHandler != null)
                 {
                     netcode?.GetComponent<M0aNetworkTrace>()?.Step("game-stop-intent/cleanup-SDK-StopAsync");
-                    stopping = networkHandler.StopAsync();
+                    if (stopping == null) stopping = networkHandler.StopAsync();
+                    if (netcode != null) PendingStops[netcode] = stopping;
                     // MPS documents that NGO StopAsync is not guaranteed to finish. Bound this stage.
                     if (await Task.WhenAny(stopping, Task.Delay(5000)) == stopping) await stopping;
                     else Debug.LogWarning("[M0a] SDK network stop timed out; completing local NGO shutdown.");
@@ -90,6 +93,9 @@ namespace DodgeDislodge.M0a
                 // NGO's stopped callbacks dispose the old MPS manager binding before a new room may start.
                 if (stopping != null) _ = ObserveStopAsync(stopping);
             }
+            if (stopping != null && !stopping.IsCompleted)
+                throw new TimeoutException("SDK stop still pending. New Join remains locked until Retry cleanup drains the original stop.");
+            if (netcode != null) PendingStops.Remove(netcode);
         }
 
         // UTP 6.6 SimpleConnectionLayer first defers OUDP Disconnect, then disconnects the

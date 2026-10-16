@@ -95,6 +95,7 @@ namespace DodgeDislodge.M0a
                     _connectCleanupLobbyId, _connectCleanupCode);
                 await M0aNetworkShutdown.StopAsync(Netcode, _connectionScope?.Inner);
                 _connectionScope?.Retire(true);
+                if (!_connectCleanupCreate) LastFailedJoinMembershipReconciled = true;
                 _connectCleanupSession = null; _connectCleanupLobbyId = ""; _connectCleanupCode = "";
                 _connectCleanupFailed = false; _cancelConnect = false;
                 _status = "Connection cancelled; cleanup completed. You can create or join again.";
@@ -386,7 +387,15 @@ namespace DodgeDislodge.M0a
                 scope.Retire(true); // No SDK callback from this attempt may start a future room.
                 Exception cleanupFailure = null;
                 try {
-                    if(_rooms.HasRoom)await _rooms.ExitMatchAsync();
+                    M0aNetworkShutdown.FlushDaDisconnect(Netcode);
+                    if(_rooms.HasRoom) {
+                        await _rooms.ExitMatchAsync();
+                        // RoomLifetime reports backend failures through UI rather than throwing.
+                        // Reconcile our membership explicitly before allowing another Join.
+                        await CleanupCancelledConnectResourceAsync(connected, create,
+                            sdkTiming?.ObservedLobbyId ?? "", requestedCode);
+                        if (!create) LastFailedJoinMembershipReconciled = true;
+                    }
                     else {
                         await CleanupCancelledConnectResourceAsync(connected, create,
                             sdkTiming?.ObservedLobbyId ?? "", requestedCode);
@@ -410,8 +419,8 @@ namespace DodgeDislodge.M0a
                     _connectCleanupCode = requestedCode;
                     _trace.Step("cancel-cleanup-failed/new-connect-locked/" + cleanupFailure.GetType().Name, connected);
                 }
-                _trace.Step("failed-attempt-local-cleanup-completed",connected);
-                DodgeDislodge.M6a.M6aConnectionMetrics.Mark("failed-attempt-cleanup-completed");
+                _trace.Step(cleanupFailure == null ? "failed-attempt-local-cleanup-completed" : "failed-attempt-cleanup-incomplete/retry-locked",connected);
+                DodgeDislodge.M6a.M6aConnectionMetrics.Mark(cleanupFailure == null ? "failed-attempt-cleanup-completed" : "failed-attempt-cleanup-incomplete");
                 throw;
             }
             finally{sdkTiming?.Dispose();_connecting=false;}
@@ -430,8 +439,14 @@ namespace DodgeDislodge.M0a
             }
             if (create && !string.IsNullOrEmpty(lobbyId))
                 await DodgeDislodge.M0c.M0cSdkNetworkBridge.CleanupCancelledCreateLobbyAsync(lobbyId, PlayerId, step => _trace.Step(step));
-            else if (!create && connected == null)
-                await DodgeDislodge.M0c.M0cSdkNetworkBridge.CleanupFailedJoinByCodeAsync(requestedCode, PlayerId, step => _trace.Step(step));
+            else if (!create)
+            {
+                if (connected != null)
+                    await DodgeDislodge.M0c.M0cSdkNetworkBridge.RemoveOwnMembershipAsync(connected.Id, PlayerId);
+                else
+                    await DodgeDislodge.M0c.M0cSdkNetworkBridge.CleanupFailedJoinByCodeAsync(requestedCode, PlayerId, step => _trace.Step(step));
+                _trace.Step("failed-join-own-membership-reconciled/remote-relay-slot-release-unconfirmed");
+            }
         }
 
         private void ResetRoomUi()
@@ -454,6 +469,7 @@ namespace DodgeDislodge.M0a
             DodgeDislodge.M6a.M6aConnectionMetrics.Mark("cleanup-begin");
             bool matchLeave = Recovery.ActiveMatch;
             var abandonedSession = Session ?? Recovery.DetachedSession;
+            bool guestLeave = !_wasCreator;
             _trace.Step("intentional-leave-begin",abandonedSession);
             if (matchLeave) await Recovery.ForfeitAsync();
             else Recovery.Cancel();
@@ -464,7 +480,21 @@ namespace DodgeDislodge.M0a
             else await _rooms.ExitAsync();
             if (!_rooms.HasRoom)
             {
-                await M0aNetworkShutdown.StopAsync(Netcode, null);
+                try
+                {
+                    if (guestLeave && abandonedSession != null)
+                        await CleanupCancelledConnectResourceAsync(abandonedSession, false, "", abandonedSession.Code);
+                    await M0aNetworkShutdown.StopAsync(Netcode, null);
+                }
+                catch
+                {
+                    _connectCleanupFailed = true;
+                    _connectCleanupSession = abandonedSession;
+                    _connectCleanupCreate = false;
+                    _connectCleanupLobbyId = "";
+                    _connectCleanupCode = abandonedSession?.Code ?? "";
+                    throw;
+                }
                 ResetRoomUi();
                 _trace.Step("intentional-leave-cleanup-completed",abandonedSession);
                 DodgeDislodge.M6a.M6aConnectionMetrics.End("cleanup-completed");
@@ -501,7 +531,7 @@ namespace DodgeDislodge.M0a
                         ? "Connection cancelled; cleanup completed. You can create or join again."
                     : exception is SessionException sessionError
                         ? _trace.AllocationRejected && sessionError.Error == SessionError.NetworkManagerStartFailed
-                            ? "Relay allocation rejected/invalid. This attempt has been cleaned up. Retry makes a fresh allocation; if the room stays unavailable, its creator must recreate it. Details: " + sessionError.Error
+                            ? "Relay allocation rejected/invalid. Local cleanup completed. Manual Retry requests fresh connection data for the same room. Remote capacity release is unconfirmed; the game cannot free a retained Relay slot. Details: " + sessionError.Error
                             : $"Session error ({sessionError.Error}): {sessionError.Message}"
                         : exception.Message;
                 Debug.LogWarning($"[M0a] {_status} | failureKind={DodgeDislodge.M6a.M6aConnectionMetrics.DescribeFailure(exception)}");
