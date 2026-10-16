@@ -55,3 +55,8 @@ Authoritative M0cRecoveryRules.Tick starts the 15s budget at the earliest missin
 Before any production timeout change, measure physical network loss→lease expiry, loss→transport disconnect, loss→authority takeover, shared/local deadline adoption, remaining recovery time at reconnect, snapshot/pose/current-epoch ACK, resume countdown, and total frozen duration for both roles. Include brief loss, prolonged loss, both absent and late recovery. A longer native timeout may delay takeover while the shared lease deadline has already advanced; do not assume wall-clock budget is simply 12+15.
 
 Create investigation remains paused. Existing logs/correlation IDs and Reports/UnitySupport-20261016 are preserved. Unity's discussion describes Relay-code delivery through Lobby, with MPS 2.3.3/33s and IN-155108 reports; this is related reference evidence, not proof of this Join failure's root cause: https://discussions.unity.com/t/lobby-creation-randomly-fails-due-to-no-join-code-returned-from-lobby/1721811
+
+
+## Unity verification follow-up — 2026-10-16
+
+See [Join A/B Unity validation and laptop commands](m6a-join-ab-validation-20261016.md). Source-only handoff status above describes the laptop stage; executed Unity/build evidence is recorded separately. Create latency remains paused.

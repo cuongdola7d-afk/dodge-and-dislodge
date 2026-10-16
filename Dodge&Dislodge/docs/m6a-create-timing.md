@@ -106,3 +106,8 @@ Matched F:/Editor.log recovered without rerun: peer6 received DA ConnectionAppro
 
 
 16 October: [timeout separation implementation options and bounded A/B specification](m6a-timeout-separation-plan.md). Offline bound-driver probe confirms setter does not update live timeout. Production unchanged. Two sanitized Unity support drafts/timelines packaged at Reports/UnitySupport-20261016.zip, not sent.
+
+
+## Unity verification follow-up — 2026-10-16
+
+See [Join A/B Unity validation and laptop commands](m6a-join-ab-validation-20261016.md). Source-only handoff status above describes the laptop stage; executed Unity/build evidence is recorded separately. Create latency remains paused.
