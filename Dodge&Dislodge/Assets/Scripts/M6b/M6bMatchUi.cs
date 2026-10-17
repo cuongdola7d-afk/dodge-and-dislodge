@@ -30,7 +30,7 @@ namespace DodgeDislodge.M6b
 
         M0aSessionController c;
         M6aFrontend frontend;
-        VisualElement tree, root, hud, overlay, card;
+        VisualElement documentRoot, tree, root, hud, overlay, card;
         Button primary, secondary, tertiary, menuButton;
         Slider volume;
         readonly Dictionary<string, Label> labels = new Dictionary<string, Label>();
@@ -60,7 +60,8 @@ namespace DodgeDislodge.M6b
             tree = MatchTree.CloneTree();
             tree.style.position = Position.Absolute; tree.style.left = tree.style.right = tree.style.top = tree.style.bottom = 0;
             tree.pickingMode = PickingMode.Ignore;
-            GetComponent<UIDocument>().rootVisualElement.Add(tree);
+            documentRoot = GetComponent<UIDocument>().rootVisualElement;
+            documentRoot.Add(tree);
             root = tree.Q("match-ui"); hud = E("hud"); overlay = E("overlay"); card = E("overlay-card");
             if (frontend.Theme.Font != null) root.style.unityFont = frontend.Theme.Font;
             root.style.color = frontend.Theme.Ink;
@@ -90,6 +91,7 @@ namespace DodgeDislodge.M6b
             volume.RegisterValueChangedCallback(VolumeChanged);
             root.RegisterCallback<PointerDownEvent>(PointerDown, TrickleDown.TrickleDown);
             root.RegisterCallback<NavigationSubmitEvent>(Submit, TrickleDown.TrickleDown);
+            documentRoot.RegisterCallback<NavigationMoveEvent>(Navigate, TrickleDown.TrickleDown);
             subscribed = true;
         }
         void Unsubscribe()
@@ -99,6 +101,7 @@ namespace DodgeDislodge.M6b
             volume.UnregisterValueChangedCallback(VolumeChanged);
             root.UnregisterCallback<PointerDownEvent>(PointerDown, TrickleDown.TrickleDown);
             root.UnregisterCallback<NavigationSubmitEvent>(Submit, TrickleDown.TrickleDown);
+            documentRoot.UnregisterCallback<NavigationMoveEvent>(Navigate, TrickleDown.TrickleDown);
             subscribed = false;
         }
         void VolumeChanged(ChangeEvent<float> e)
@@ -108,6 +111,17 @@ namespace DodgeDislodge.M6b
         }
         void PointerDown(PointerDownEvent e) => FenceActions();
         void Submit(NavigationSubmitEvent e) => FenceActions();
+        void Navigate(NavigationMoveEvent e)
+        {
+            if (!active || ScreenState != M6bScreen.Hud) return;
+            if (e.direction != NavigationMoveEvent.Direction.Up && e.direction != NavigationMoveEvent.Direction.Down &&
+                e.direction != NavigationMoveEvent.Direction.Left && e.direction != NavigationMoveEvent.Direction.Right) return;
+            // WASD belongs to gameplay on the HUD. Listen at the document root as
+            // navigation can target it when no child has focus. Tab/Enter and
+            // navigation inside an actual modal retain their normal behavior.
+            documentRoot.panel?.focusController?.IgnoreEvent(e);
+            e.StopPropagation();
+        }
         void Blur() { (root?.panel?.focusController?.focusedElement as VisualElement)?.Blur(); GUIUtility.keyboardControl = 0; }
         void FenceActions()
         {
@@ -202,7 +216,13 @@ namespace DodgeDislodge.M6b
             bool blocks = ScreenState != M6bScreen.Hud || c.UiBusy || !c.CanControl;
             bool pointer = Mouse.current != null && PointerOverUi(Mouse.current.position.ReadValue());
             bool uiFocused = root.panel?.focusController?.focusedElement is VisualElement focused && root.Contains(focused);
-            if (uiFocused && ScreenState == M6bScreen.Hud && !pointer && Mouse.current?.leftButton.wasPressedThisFrame == true)
+            var keyboard = Keyboard.current;
+            bool movementHeld = keyboard != null && (keyboard.wKey.isPressed || keyboard.aKey.isPressed ||
+                keyboard.sKey.isPressed || keyboard.dKey.isPressed);
+            // Explicit Tab focus must not leave the HUD locking movement. Keep
+            // the release fence so returning to play cannot fire a held action.
+            if (uiFocused && ScreenState == M6bScreen.Hud &&
+                (movementHeld || !pointer && Mouse.current?.leftButton.wasPressedThisFrame == true))
             { Blur(); FenceActions(); uiFocused = false; }
             c.ExternalUiBlocksInput = inputFence.Block(blocks || pointer || uiFocused, Application.isFocused, ActionHeld());
             if (Time.unscaledTime >= nextRefresh)
