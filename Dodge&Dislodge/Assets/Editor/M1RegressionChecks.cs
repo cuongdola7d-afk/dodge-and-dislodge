@@ -33,7 +33,8 @@ namespace DodgeDislodge.Editor
     s=Fresh(c);M1MovementRules.Step(ref s,c,new M1MovementInput{Sprint=true},1,0,false);Check(Near(s.Stamina,3)&&!s.Sprinting,"Idle Shift drains");
     s=Fresh(c);before=s.Feet;M1MovementRules.Step(ref s,c,new M1MovementInput{Direction=Vector3.forward,Crouch=true,Sprint=true},1,0,false);
     Check(Near(s.Height,0.8f)&&s.Feet.y==0&&Near(Vector3.Distance(s.Feet,before),2.2f)&&!s.Sprinting&&s.CanThrow,"Crouch priority, feet, speed, throw");
-    M1MovementRules.Step(ref s,c,default,0.01f,0,false);Check(Near(s.Height,1.8f)&&s.Feet.y==0,"Standing changes feet");
+    M1MovementRules.Step(ref s,c,default,0.01f,0,false);Check(s.Crouch.Phase==M1CrouchPhase.ExitingCrouch&&s.Height>0.8f&&s.Height<1.8f&&s.Feet.y==0,"Exit crouch starts from current height without moving feet");
+    M1MovementRules.Step(ref s,c,default,c.ExitCrouchSeconds,0,false);Check(Near(s.Height,1.8f),"Exit crouch finishes standing");
     s=Fresh(c);M1MovementRules.Step(ref s,c,new M1MovementInput{JumpPressed=true,Crouch=true,Sprint=true},0.5f,0,false);
     Check(Near(s.Feet.y,1.4f)&&s.Jumping&&!s.Crouched&&!s.CanThrow,"Jump apex and action restrictions");
     var held=s;M1MovementRules.Step(ref s,c,new M1MovementInput{DashPressed=true,JumpPressed=true},3,0,true);Check(s.Equals(held),"Paused motion/timers/revision changed");

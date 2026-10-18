@@ -63,7 +63,18 @@ namespace DodgeDislodge.M2 {
      input,canThrow,paused,held,s.Ball.ResetGeneration,Time.deltaTime,Mathf.Max(.01f,DodgeDislodge.M4b.M4bRules.ChargeSeconds(s,slot)),
      out var kind,out float charge,inputReason??"InputBlocked",action);
    if(wasCharging!=Charge.Active)DodgeDislodge.M4b.M4bState.Find(c?.Netcode)?.Request(0,Charge.Active?DodgeDislodge.M4b.M4bAction.ChargeStart:DodgeDislodge.M4b.M4bAction.ChargeStop);
-   if(fire&&engine!=null)engine.RequestThrow(motion.Aim,kind,charge);
+   // Resolve aim only AFTER charge gates. Release uses this immutable request direction,
+   // not movement-facing that may change in the same frame or on the next frame.
+   Vector3 throwAim=motion.Aim;
+   var player=c?.Netcode?.LocalClient?.PlayerObject?.GetComponent<M1Movement>();
+   if(!paused&&(Charge.Active||fire)){
+    if(M1Prototype.TryAim(motion.Feet,out var mouseAim))throwAim=mouseAim;
+    player?.SetAcceptedChargeFacing(throwAim);
+   }
+   if(fire&&engine!=null)engine.RequestThrow(throwAim,kind,charge);
+   // Rejected/cancelled/finished charge cannot leave movement facing latched to mouse.
+   if(wasCharging&&!Charge.Active&&!paused&&player&&player.WorldInputDirection.sqrMagnitude>.001f)
+    player.SetAcceptedChargeFacing(player.WorldInputDirection);
    DodgeDislodge.M4b.M4bPickupTrace.Observe(s,r?.Snapshot.Epoch??0);
    if(key?.fKey.wasPressedThisFrame==true) {
     string pickupReason=DodgeDislodge.M4b.M4bPickupInput.Reason(ready,Application.isFocused,c?.InputBlocked!=false,engine?.Playable==true,c?.CanControl==true,bodyAllowed,DodgeDislodge.M4b.M4bPrototype.Instance?.PickupInputBlocked==true);

@@ -7,6 +7,7 @@ namespace DodgeDislodge.M0d
     {
         [Header("Meters / seconds. Capsule geometry matches the M0a primitive.")]
         [Min(0.01f)] public float Diameter = 0.3f;
+        [Tooltip("World-space launch center height. HIGH stays level until first wall; LOW uses gravity immediately.")]
         public float LowHeight = 0.45f, HighHeight = 1.6f;
         public float SlowSpeed = 12, FastSpeed = 22;
         public float CapsuleRadius = 0.5f, CapsuleHeight = 2;

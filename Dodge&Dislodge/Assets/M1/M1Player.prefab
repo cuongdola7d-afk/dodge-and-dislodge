@@ -13,6 +13,7 @@ GameObject:
   - component: {fileID: 7197472708377011941}
   - component: {fileID: 1649268930953396875}
   - component: {fileID: 4035107641532189521}
+  - component: {fileID: 2231187247227034600}
   m_Layer: 0
   m_Name: M1Player
   m_TagString: Untagged
@@ -35,6 +36,7 @@ Transform:
   m_Children:
   - {fileID: 7189754590096493470}
   - {fileID: 2628048921228624425}
+  - {fileID: 6003043661047238653}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &6229576784225066137
@@ -47,7 +49,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
   GlobalObjectIdHash: 823944367
   InScenePlacedSourceGlobalObjectIdHash: 0
@@ -97,7 +99,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 60e51e3e71bacab40b0cdbba537042e7, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::DodgeDislodge.M0a.M0aCapsule
   ShowTopMostFoldoutHeaderGroup: 1
   walkSpeed: 4.5
@@ -114,12 +116,92 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 10aab00dcb2d48ff8fc9f82ae8e854b7, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::DodgeDislodge.M1.M1Movement
   ShowTopMostFoldoutHeaderGroup: 1
   Settings: {fileID: 11400000, guid: abe5dd0e87679ff44a2746bf00945dbe, type: 2}
   BodyVisual: {fileID: 7189754590096493470}
   AimVisual: {fileID: 2628048921228624425}
+--- !u!114 &2231187247227034600
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2292802778096097610}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dd4941801ef2f894db2d58942ba4c059, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::DodgeDislodge.M1.M1CharacterVisual
+  Movement: {fileID: 4035107641532189521}
+  Character: {fileID: 20660569825931505}
+  CrouchPoseSpace: {fileID: -42377073501288578, guid: 4583f67f398eb3c46934893737cad1ce, type: 3}
+  WalkInPlace: {fileID: 6548026119465393579, guid: 5f6b2ee158f0b5f499c6093c1a78cb13, type: 3}
+  NeutralToThrowReady: {fileID: 6548026119465393579, guid: 85da2ff4bdf70674bbf320dc2d6e58df, type: 3}
+  WalkDirections:
+  - {fileID: -42377073501288578, guid: 85b048713653f3b4581e4fd930e30e03, type: 3}
+  - {fileID: -42377073501288578, guid: 48fb0f8aef9dc5c439a4c1f4852ae364, type: 3}
+  - {fileID: -42377073501288578, guid: 794c69e8ab5972e45bbd178beb9486ad, type: 3}
+  - {fileID: -42377073501288578, guid: 7cd80f4e8f45f1f4eac16cd5098b55d1, type: 3}
+  RunDirections:
+  - {fileID: -42377073501288578, guid: 55ee5625a2dcdbb4aa2ac781fd22d93a, type: 3}
+  - {fileID: -42377073501288578, guid: 6ab07c2372cdd874c8fc27dc67fac4cb, type: 3}
+  - {fileID: -42377073501288578, guid: 95c93bf34491cdb468c763d43801bbc8, type: 3}
+  - {fileID: -42377073501288578, guid: bb078da245178d04aa9c9d29bcb3092e, type: 3}
+  CrouchDirections:
+  - {fileID: -42377073501288578, guid: a1e9b284bf476ba4186c477c3e50fb10, type: 3}
+  - {fileID: -42377073501288578, guid: 30493aba640031a4eb0fb3ad36437f54, type: 3}
+  - {fileID: -42377073501288578, guid: f393ede1f138a7448bf7656e9d78a6c8, type: 3}
+  - {fileID: -42377073501288578, guid: 673a37909b6988b4880473833b4919d5, type: 3}
+  DashDirections:
+  - {fileID: -42377073501288578, guid: f0d64cf06f12e5b428ba5aadc6d477b5, type: 3}
+  - {fileID: -42377073501288578, guid: be79044878464654b846f902b3e4d47a, type: 3}
+  - {fileID: -42377073501288578, guid: c010d7d7c6787b94788943482a164da8, type: 3}
+  - {fileID: -42377073501288578, guid: a8bf41b3111c171449bf437f70042f2f, type: 3}
+  JumpMotion: {fileID: -42377073501288578, guid: 8d8ac8c52f8fa5244ba4571fcf77760a, type: 3}
+  LeftTeamMaterial: {fileID: 2100000, guid: cc19a2e3adfe65c4cba6b874b1f0219d, type: 2}
+  RightTeamMaterial: {fileID: 2100000, guid: fc2f43cebc072254781db058c1683720, type: 2}
+  UseModel: 1
+  ShowCapsuleWire: 0
+  HairVisible: 1
+  HairIndex: 0
+  HipDrop: 0.57
+  ClothTuckStartsAtDrop: 0.45
+  ClothTuckFullAtDrop: 0.57
+  WalkPlaybackSpeed: 1
+--- !u!1 &5420328978935628527
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 6003043661047238653}
+  m_Layer: 0
+  m_Name: CharacterVisual
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &6003043661047238653
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5420328978935628527}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 6244604242953841291}
+  m_Father: {fileID: 6790359576197663256}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &7969647055634947079
 GameObject:
   m_ObjectHideFlags: 0
@@ -300,3 +382,110 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!1001 &5846783940812361056
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 6003043661047238653}
+    m_Modifications:
+    - target: {fileID: -8679921383154817045, guid: ea30dce1226b6944d8f3fce4432c4c55, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: ea30dce1226b6944d8f3fce4432c4c55, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: ea30dce1226b6944d8f3fce4432c4c55, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: ea30dce1226b6944d8f3fce4432c4c55, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: ea30dce1226b6944d8f3fce4432c4c55, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: ea30dce1226b6944d8f3fce4432c4c55, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: ea30dce1226b6944d8f3fce4432c4c55, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: ea30dce1226b6944d8f3fce4432c4c55, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: ea30dce1226b6944d8f3fce4432c4c55, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: ea30dce1226b6944d8f3fce4432c4c55, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8571954874451330205, guid: ea30dce1226b6944d8f3fce4432c4c55, type: 3}
+      propertyPath: m_UpdateWhenOffscreen
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: -2802045644166886054, guid: ea30dce1226b6944d8f3fce4432c4c55, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -2006236747021297603, guid: ea30dce1226b6944d8f3fce4432c4c55, type: 3}
+      propertyPath: m_UpdateWhenOffscreen
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: ea30dce1226b6944d8f3fce4432c4c55, type: 3}
+      propertyPath: m_Name
+      value: DD_Male_CrouchFlow_v011
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: ea30dce1226b6944d8f3fce4432c4c55, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 962681128380573694, guid: ea30dce1226b6944d8f3fce4432c4c55, type: 3}
+      propertyPath: m_UpdateWhenOffscreen
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 4318213192144098140, guid: ea30dce1226b6944d8f3fce4432c4c55, type: 3}
+      propertyPath: m_UpdateWhenOffscreen
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 5866666021909216657, guid: ea30dce1226b6944d8f3fce4432c4c55, type: 3}
+      propertyPath: m_CullingMode
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8555834511940067791, guid: ea30dce1226b6944d8f3fce4432c4c55, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8804862414928189312, guid: ea30dce1226b6944d8f3fce4432c4c55, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 9146977545545186443, guid: ea30dce1226b6944d8f3fce4432c4c55, type: 3}
+      propertyPath: m_UpdateWhenOffscreen
+      value: 1
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: ea30dce1226b6944d8f3fce4432c4c55, type: 3}
+--- !u!95 &20660569825931505 stripped
+Animator:
+  m_CorrespondingSourceObject: {fileID: 5866666021909216657, guid: ea30dce1226b6944d8f3fce4432c4c55, type: 3}
+  m_PrefabInstance: {fileID: 5846783940812361056}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &6244604242953841291 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: ea30dce1226b6944d8f3fce4432c4c55, type: 3}
+  m_PrefabInstance: {fileID: 5846783940812361056}
+  m_PrefabAsset: {fileID: 0}

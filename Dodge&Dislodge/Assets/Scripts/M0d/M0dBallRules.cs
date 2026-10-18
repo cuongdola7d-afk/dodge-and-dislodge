@@ -46,6 +46,9 @@ namespace DodgeDislodge.M0d
             b.HasTouchedFloor = b.Grounded = false; b.WallBounces = 0;
             b.DamageCutoffSpeed = settings.DamageCutoffSpeed; b.PostFloorDrag = settings.FloorDrag;
             b.Gravity = settings.Gravity; b.FloorRestitution = settings.Restitution; b.WallRestitution = settings.WallRestitution;
+            // Accepted aim already has near-zero Y. Remove tolerance-sized vertical drift
+            // for HIGH; its launch height is captured in Position, independent of the thrower.
+            if (kind == M0dShotKind.High) direction = new Vector3(direction.x, 0, direction.z).normalized;
             origin.y = kind == M0dShotKind.Low ? settings.LowHeight : settings.HighHeight;
             b.Position = origin + direction * (settings.CapsuleRadius + settings.Radius + 0.02f);
             b.Position.x = Mathf.Clamp(b.Position.x, -settings.CourtHalfWidth + settings.Radius, settings.CourtHalfWidth - settings.Radius);
@@ -137,7 +140,9 @@ namespace DodgeDislodge.M0d
         private static void Advance(ref M0dBallSnapshot b, float seconds)
         {
             var start = b.Position; double at = b.SimulatedSeconds; bool wasDamaging = b.CanDamage;
-            Vector3 a = b.Grounded ? Vector3.zero : Vector3.down * b.Gravity;
+            // No hidden falling velocity before the first real wall reflection. Step
+            // increments WallBounces at contact and integrates its remaining time normally.
+            Vector3 a = b.Grounded || b.HoldsHighHeight ? Vector3.zero : Vector3.down * b.Gravity;
             float k = b.HasTouchedFloor ? b.PostFloorDrag : 0;
             if (k > 1e-6f)
             {

@@ -105,6 +105,7 @@ namespace DodgeDislodge.Editor
                 if (System.IO.File.Exists("Assets/Scripts/M0c/M0cRecoveryState.cs"))
                     await M0cRegressionChecks.RunAsync(session.Netcode);
                 if (System.IO.File.Exists(M1ProjectTools.PlayerPath)) await M1NetworkChecks.RunAsync(session.Netcode);
+                if (System.IO.File.Exists(M1ProjectTools.PlayerPath)) await M1CrouchNetworkChecks.RunAsync(session.Netcode);
                 Require(_errors == 0, $"Observed {_errors} runtime errors.");
                 Finish(0, "Offline Play check passed: scene startup, two previews, no automatic UGS/network start, camera, bounds, profiles and 9 room lifecycle regression groups. Online behavior NOT tested.");
             }

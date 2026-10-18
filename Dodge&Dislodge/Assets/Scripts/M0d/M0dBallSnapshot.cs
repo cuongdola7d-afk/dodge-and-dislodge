@@ -25,6 +25,10 @@ namespace DodgeDislodge.M0d
         public double SimulatedSeconds;
         public bool CanDamage, HasTouchedFloor, Grounded;
         public uint WallBounces;
+        // Derived only from replicated lifecycle/contact state, never a replica timer.
+        // A consumed attack is Free and retains its existing physical player-impact response.
+        public bool HoldsHighHeight => Mode == M0dBallMode.Attack && Kind == M0dShotKind.High
+            && WallBounces == 0 && !HasTouchedFloor;
         public void NetworkSerialize<T>(BufferSerializer<T> s) where T : IReaderWriter
         {
             s.SerializeValue(ref Loop);

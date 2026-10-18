@@ -137,7 +137,7 @@ namespace DodgeDislodge.M6b
             var k = Keyboard.current; var m = Mouse.current;
             return m?.leftButton.isPressed == true || m?.rightButton.isPressed == true ||
                 k != null && (k.qKey.isPressed || k.eKey.isPressed || k.fKey.isPressed || k.gKey.isPressed || k.rKey.isPressed ||
-                k.spaceKey.isPressed || k.leftAltKey.isPressed || k.rightAltKey.isPressed || k.enterKey.isPressed || k.escapeKey.isPressed);
+                k.spaceKey.isPressed || k.cKey.isPressed || k.enterKey.isPressed || k.escapeKey.isPressed);
         }
 
         void Read()

@@ -25,6 +25,15 @@ namespace DodgeDislodge.M1
         private bool _inputArmed; private Vector3 _displayFeet;
         private CapsuleCollider _collider;
         public M1MovementSnapshot Snapshot=>_motion.Value;
+        public Vector3 PresentationFeet=>_displayFeet;
+        public Vector3 WorldInputDirection {get;private set;}
+        // Charge is resolved after movement; publish accepted facing before the throw RPC captures motion.
+        public void SetAcceptedChargeFacing(Vector3 aim){
+            if(!IsOwner||!GameplayAllowed||!Snapshot.CanThrow)return;
+            aim.y=0;if(aim.sqrMagnitude<.001f)return;var s=Snapshot;aim.Normalize();if((s.Aim-aim).sqrMagnitude<1e-10f)return;s.Aim=aim;s.Revision++;_motion.Value=s;Apply(s,false);
+        }
+        // Read-only effective pose used by the capsule presentation, including restored body generations.
+        public M1MovementSnapshot PresentationSnapshot { get; private set; }
                 private bool _bodyInputFence, _syncingBody;
         // Persistent NGO player identity survives replacement of its physical presentation.
         public bool SyncM3Body(M0bMatchState match,M0cRecoveryState recovery,int slot) {
@@ -78,6 +87,7 @@ namespace DodgeDislodge.M1
         { if(current.Enabled) Apply(current,!old.Enabled); }
         private void Apply(M1MovementSnapshot s,bool snap,bool synchronizeBody=true)
         {
+            PresentationSnapshot=s;
             transform.SetPositionAndRotation(s.Feet,Quaternion.LookRotation(s.Aim.sqrMagnitude>0.001f?s.Aim:Vector3.forward));
             _collider ??=GetComponent<CapsuleCollider>();
             _collider.radius=s.Radius;_collider.height=s.Height;_collider.center=Vector3.up*(s.Height*0.5f);_collider.direction=1;
@@ -90,13 +100,14 @@ namespace DodgeDislodge.M1
             if(!IsOwner || !held.Enabled || held.RoomId.ToString()!=room || held.AuthenticationId.ToString()!=id
                 || !M1MovementRules.Valid(held,room,id,held.Epoch))return false;
             held.Epoch=epoch;held.Revision++;_motion.Value=held;_inputArmed=false;Apply(held,true);
-            Debug.Log($"[M1] RESTORED auth={id} slot={slot} epoch={epoch} jump={held.JumpElapsed:F3} dash={held.DashElapsed:F3} stamina={held.Stamina:F3} cooldown={held.DashCooldown:F3}");
+            Debug.Log($"[M1] RESTORED auth={id} slot={slot} epoch={epoch} jump={held.JumpElapsed:F3} dash={held.DashElapsed:F3} crouch={held.Crouch.Phase}/{held.Crouch.Progress:F3} stamina={held.Stamina:F3} cooldown={held.DashCooldown:F3}");
             return true;
         }
         private void OnApplicationFocus(bool focused){if(!focused)JumpGate.Cancel();}
         public void SetGameplayPaused(bool paused){JumpGate.Cancel();_inputArmed=false;if(Snapshot.Enabled && paused)Apply(Snapshot,true);}
         private void Update()
         {
+            WorldInputDirection=Vector3.zero;
             var local=M0aSessionController.Instance;
             if(!IsSpawned || !IsOwner || local==null || OwnerClientId!=local.Netcode.LocalClientId
                 || GetComponent<M0aCapsule>().AuthenticationId!=local.PlayerId)return;
@@ -127,21 +138,21 @@ namespace DodgeDislodge.M1
             var keys=Keyboard.current;
             if(_bodyInputFence) {
                 var mouse=Mouse.current;
-                bool held=keys!=null&&(keys.wKey.isPressed||keys.aKey.isPressed||keys.sKey.isPressed||keys.dKey.isPressed||keys.leftShiftKey.isPressed||keys.rightShiftKey.isPressed||keys.leftCtrlKey.isPressed||keys.rightCtrlKey.isPressed||keys.spaceKey.isPressed||keys.leftAltKey.isPressed||keys.rightAltKey.isPressed);
+                bool held=keys!=null&&(keys.wKey.isPressed||keys.aKey.isPressed||keys.sKey.isPressed||keys.dKey.isPressed||keys.leftShiftKey.isPressed||keys.rightShiftKey.isPressed||keys.leftCtrlKey.isPressed||keys.rightCtrlKey.isPressed||keys.spaceKey.isPressed||keys.cKey.isPressed);
                 held|=mouse?.leftButton.isPressed==true||mouse?.rightButton.isPressed==true;
                 if(!held)_bodyInputFence=false;else input=false;
             }
-            var frame=new M1MovementInput{Aim=s.Aim,Crouch=s.Crouched};
+            var frame=new M1MovementInput{Aim=s.Aim,Crouch=s.Crouch.Held};
             int movementKeys=_healKeys.Sample(HeldMovementKeys(),input);
             if(input && keys!=null)
             {
-                frame.Direction=new Vector3(((movementKeys&8)!=0?1:0)-((movementKeys&2)!=0?1:0),0,
-                    ((movementKeys&1)!=0?1:0)-((movementKeys&4)!=0?1:0));
+                var camera=M1Prototype.Instance?.CourtCamera?M1Prototype.Instance.CourtCamera:Camera.main;
+                frame.Direction=M1CameraControls.WorldMove(new Vector2(((movementKeys&8)!=0?1:0)-((movementKeys&2)!=0?1:0),
+                    ((movementKeys&1)!=0?1:0)-((movementKeys&4)!=0?1:0)),camera?camera.transform.rotation:Quaternion.identity);
                 frame.Sprint=(movementKeys&16)!=0;
                 frame.Crouch=keys.leftCtrlKey.isPressed||keys.rightCtrlKey.isPressed;
                 frame.JumpPressed=_inputArmed && keys.spaceKey.wasPressedThisFrame;
-                frame.DashPressed=_inputArmed && (keys.leftAltKey.wasPressedThisFrame||keys.rightAltKey.wasPressedThisFrame);
-                if(M1Prototype.TryAim(s.Feet,out var aim))frame.Aim=aim;
+                frame.DashPressed=_inputArmed && M1CameraControls.DashPressed(keys);
             }
             var utilities=match.GetComponent<DodgeDislodge.M4b.M4bState>();
             if(match.Snapshot.Utilities.Enabled&&utilities!=null){
@@ -157,6 +168,8 @@ namespace DodgeDislodge.M1
                 frame.JumpPressed=JumpGate.Consume(match.Snapshot,recovery.Snapshot.Epoch,match.OwnerClientId,Time.realtimeSinceStartupAsDouble,s,input,match.Snapshot.MatchElapsed(match.ClockNow));
             }
             _inputArmed=input; // menu/focus/pause edges are discarded, never buffered
+            WorldInputDirection=frame.Direction;
+            frame.Aim=M1CameraControls.Facing(s.Aim,frame.Direction,DodgeDislodge.M2.M2Prototype.Instance?.Charge.Active==true,s.Dashing||s.Jumping);
             M1MovementRules.Step(ref s,Settings,frame,Time.deltaTime,slot,false,match.Snapshot.Utilities,match.Snapshot.MatchElapsed(match.ClockNow),match.Snapshot.Arena);
             _motion.Value=s;Apply(s,false);
         }
@@ -170,6 +183,7 @@ namespace DodgeDislodge.M1
             if(match?.Ready==true&&match.Snapshot.Bodies.Enabled){int slot=match.FindSlot(s.AuthenticationId.ToString());if(slot>=0){var b=match.Snapshot.Bodies.Body(slot);if(s.BodyGeneration!=b.Generation&&b.Motion.Enabled)s=b.Motion;}}
             // Physics root follows the latest owner snapshot. Only the mesh smooths;
             // collider/hit decisions never depend on this presentation interpolation.
+            PresentationSnapshot=s;
             transform.SetPositionAndRotation(s.Feet,Quaternion.LookRotation(s.Aim));
             if(IsOwner || !GameplayAllowed)_displayFeet=s.Feet;
             else _displayFeet=Vector3.Lerp(_displayFeet,s.Feet,1-Mathf.Exp(-Time.deltaTime/0.06f));

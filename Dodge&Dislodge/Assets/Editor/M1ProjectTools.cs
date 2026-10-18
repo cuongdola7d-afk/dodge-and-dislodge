@@ -102,7 +102,7 @@ namespace DodgeDislodge.Editor
    }finally{if(opened)EditorSceneManager.CloseScene(scene,true);}
    Debug.Log("[M1] Asset validation PASS: separate player/scene, 0.7 x 1.8/0.8 geometry, owner NV, DA persistent match, camera and unchanged ball defaults.");
   }
-  public static void RunOfflineChecks(){Prepare();M1RegressionChecks.Run();M0dRegressionChecks.Run();M0aOfflinePlayCheck.Run();}
+  public static void RunOfflineChecks(){Prepare();M1RegressionChecks.Run();M1CrouchRegressionChecks.Run();M0dRegressionChecks.Run();M0aOfflinePlayCheck.Run();}
   [MenuItem("Dodge & Dislodge/M1/Build Windows test")]
   public static void BuildWindows()
   {

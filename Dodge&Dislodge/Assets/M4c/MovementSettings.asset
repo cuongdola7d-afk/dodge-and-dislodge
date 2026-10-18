@@ -20,9 +20,11 @@ MonoBehaviour:
   StaminaDelay: 1
   StandingHeight: 1.8
   CrouchingHeight: 0.8
+  EnterCrouchSeconds: 0.15
+  ExitCrouchSeconds: 0.15
   Radius: 0.35
   JumpHeight: 1.4
-  JumpSeconds: 1
+  JumpSeconds: 0.7
   DashDistance: 2.5
   DashSeconds: 0.15
   DashCooldown: 3

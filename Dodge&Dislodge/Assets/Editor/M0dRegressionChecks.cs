@@ -106,7 +106,9 @@ namespace DodgeDislodge.Editor
             M0bMatchSnapshot Seed(Vector3 position, Vector3 velocity, bool touched = false, bool grounded = false)
             {
                 var m = Match();
-                M0dBallRules.Fire(ref m, settings, 0, Vector3.left * 3, Vector3.right, M0dShotKind.High, true, 0, 1, 0, 0, 0);
+                // These synthetic velocity/position fixtures exercise ordinary physics.
+                // Real HIGH launch/first-wall phase is covered by HighFlightChecks.
+                M0dBallRules.Fire(ref m, settings, 0, Vector3.left * 3, Vector3.right, M0dShotKind.Low, true, 0, 1, 0, 0, 0);
                 m.Ball.Position = position; m.Ball.Velocity = velocity;
                 m.Ball.HasTouchedFloor = touched; m.Ball.Grounded = grounded;
                 return m;
@@ -168,13 +170,14 @@ namespace DodgeDislodge.Editor
                 && Mathf.Abs(crowded.Ball.Position.x) <= 0.851f && Mathf.Abs(crowded.Ball.Position.z) <= 0.851f
                 && crowded.Right.Hp == 3 && !crowded.Ball.CanDamage, "Capsule at corner trapped free ball or discarded time.");
             settings.CourtHalfWidth = width; settings.CourtHalfDepth = depth; settings.Gravity = gravity;
-            // Both launch heights MUST fall to a genuine floor contact without any wall.
+            // LOW and post-wall HIGH fall to a genuine floor contact. Fresh HIGH now holds level.
             foreach (M0dShotKind kind in new[] { M0dShotKind.Low, M0dShotKind.High })
             {
                 var m = Seed(new Vector3(0, kind == M0dShotKind.Low ? settings.LowHeight : settings.HighHeight, 0), Vector3.right * 1);
+                m.Ball.Kind = kind; m.Ball.WallBounces = kind == M0dShotKind.High ? 1u : 0u;
                 for (int i = 0; i < 120 && !m.Ball.HasTouchedFloor; i++)
                     M0dBallRules.Step(ref m, settings, 1f / 120, default, default);
-                Check(m.Ball.HasTouchedFloor && !m.Ball.CanDamage && m.Ball.WallBounces == 0
+                Check(m.Ball.HasTouchedFloor && !m.Ball.CanDamage && m.Ball.WallBounces == (kind == M0dShotKind.High ? 1u : 0u)
                     && m.Ball.Position.y >= settings.Radius - 0.0001f, "Launch did not fall/contact floor naturally.");
             }
             // A real floor impact at high speed remains damaging and retains rolling velocity.

@@ -82,7 +82,7 @@ namespace DodgeDislodge.M2 {
    float boost=DodgeDislodge.M4b.M4bRules.ConsumeGlove(ref m,slot);
    b.GloveApplied=glove;b.ShotSpeedMultiplier=boost;b.AppliedChargeSeconds=full;
    b.LaunchSpeed=Mathf.Lerp(l.MinimumSpeed,l.MaximumSpeed,Mathf.Clamp01(charge/full))*boost;
-   b.Velocity=direction*b.LaunchSpeed;b.ResetGeneration++;Transfer(ref l);l.FreeSince=0;b.Loop=l;
+   b.Velocity=(kind==M0dShotKind.High?b.Velocity.normalized:direction)*b.LaunchSpeed;b.ResetGeneration++;Transfer(ref l);l.FreeSince=0;b.Loop=l;
    TrackPath(ref b,original.Position,b.Position,now,now);
    m.Ball=b;return true;
   }

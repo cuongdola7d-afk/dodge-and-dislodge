@@ -26,7 +26,7 @@
                     </ui:VisualElement>
                     <ui:Label text="STAMINA" class="small-label" /><ui:VisualElement class="meter"><ui:VisualElement name="stamina-fill" class="fill" /></ui:VisualElement>
                 </ui:VisualElement>
-                <ui:VisualElement class="paper dash"><ui:Label text="ALT" class="key" /><ui:Label text="DASH" class="small-label" /><ui:Label name="dash-time" class="dash-time" /></ui:VisualElement>
+                <ui:VisualElement class="paper dash"><ui:Label text="C" class="key" /><ui:Label text="DASH" class="small-label" /><ui:Label name="dash-time" class="dash-time" /></ui:VisualElement>
             </ui:VisualElement>
             <ui:Label name="utility-status" class="utility-status pill" />
             <ui:VisualElement name="ball-context" class="ball-context paper"><ui:VisualElement name="ball-icon" class="ball-icon" /><ui:Label name="ball-message" /></ui:VisualElement>

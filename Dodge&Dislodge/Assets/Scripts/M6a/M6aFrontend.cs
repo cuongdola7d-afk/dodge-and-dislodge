@@ -166,7 +166,7 @@ namespace DodgeDislodge.M6a
             root.Q("settings-controls").style.display = kind == "settings" ? DisplayStyle.Flex : DisplayStyle.None;
             string title, message;
             if (kind == "settings") { root.Q<Slider>("volume").SetValueWithoutNotify(AudioListener.volume); title = "SETTINGS"; message = "Presentation settings are local to this device."; }
-            else if (kind == "help") { title = "HOW TO PLAY"; message = "Private online 1v1. Create a room and share its code. Both players Ready to begin.\n\nWASD move / Shift sprint / Ctrl crouch / Space jump / Alt dash\nF pickup / hold/release left/right mouse to throw / R cancel\nQ/E use utility / hold G + Q/E to drop / Esc room controls\n\nPrototype visuals. Phone hotspot Join reliability remains under investigation."; }
+            else if (kind == "help") { title = "HOW TO PLAY"; message = "Private online 1v1. Create a room and share its code. Both players Ready to begin.\n\nWASD camera-relative move / Shift sprint / Ctrl crouch / Space jump / C dash\nMove to face; mouse aim while charging.\nF pickup / hold/release left/right mouse to throw / R cancel\nQ/E use utility / hold G + Q/E to drop / Esc room controls\n\nPrototype visuals. Phone hotspot Join reliability remains under investigation."; }
             else if (kind == "leave") { title = "LEAVE ROOM?"; message = "The creator closes this waiting room. A guest can leave without closing it."; }
             else { title = "QUIT GAME?"; message = "Close Dodge & Dislodge?"; }
             root.Q<Label>("modal-title").text = title; root.Q<Label>("modal-message").text = message;
