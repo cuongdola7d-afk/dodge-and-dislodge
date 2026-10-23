@@ -14,6 +14,7 @@ GameObject:
   - component: {fileID: 1649268930953396875}
   - component: {fileID: 4035107641532189521}
   - component: {fileID: 2231187247227034600}
+  - component: {fileID: 459018482509969125}
   m_Layer: 0
   m_Name: M1Player
   m_TagString: Untagged
@@ -49,7 +50,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
   GlobalObjectIdHash: 823944367
   InScenePlacedSourceGlobalObjectIdHash: 0
@@ -99,7 +100,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 60e51e3e71bacab40b0cdbba537042e7, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DodgeDislodge.M0a.M0aCapsule
   ShowTopMostFoldoutHeaderGroup: 1
   walkSpeed: 4.5
@@ -116,7 +117,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 10aab00dcb2d48ff8fc9f82ae8e854b7, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DodgeDislodge.M1.M1Movement
   ShowTopMostFoldoutHeaderGroup: 1
   Settings: {fileID: 11400000, guid: abe5dd0e87679ff44a2746bf00945dbe, type: 2}
@@ -132,23 +133,31 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: dd4941801ef2f894db2d58942ba4c059, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DodgeDislodge.M1.M1CharacterVisual
+  ArmBodyClearance: 1
+  CompactFreeRunArms: 1
+  ThrowLow: {fileID: -42377073501288578, guid: b03ddf38d2e044b4d92c879b672d99f2, type: 3}
+  ThrowHigh: {fileID: -42377073501288578, guid: dd46796d3afe3d4439a35e51838a9ce5, type: 3}
+  GripEnabled: 1
+  GripContactOffset: {x: -0.065, y: 0, z: 0}
+  FemaleGripBackFraction: 0.25
   Movement: {fileID: 4035107641532189521}
   Character: {fileID: 20660569825931505}
   CrouchPoseSpace: {fileID: -42377073501288578, guid: 4583f67f398eb3c46934893737cad1ce, type: 3}
   WalkInPlace: {fileID: 6548026119465393579, guid: 5f6b2ee158f0b5f499c6093c1a78cb13, type: 3}
   NeutralToThrowReady: {fileID: 6548026119465393579, guid: 85da2ff4bdf70674bbf320dc2d6e58df, type: 3}
+  FreeIdle: {fileID: -42377073501288578, guid: 6b104bb47b3362945954826271ece64a, type: 3}
   WalkDirections:
   - {fileID: -42377073501288578, guid: 85b048713653f3b4581e4fd930e30e03, type: 3}
   - {fileID: -42377073501288578, guid: 48fb0f8aef9dc5c439a4c1f4852ae364, type: 3}
   - {fileID: -42377073501288578, guid: 794c69e8ab5972e45bbd178beb9486ad, type: 3}
   - {fileID: -42377073501288578, guid: 7cd80f4e8f45f1f4eac16cd5098b55d1, type: 3}
   RunDirections:
-  - {fileID: -42377073501288578, guid: 55ee5625a2dcdbb4aa2ac781fd22d93a, type: 3}
-  - {fileID: -42377073501288578, guid: 6ab07c2372cdd874c8fc27dc67fac4cb, type: 3}
-  - {fileID: -42377073501288578, guid: 95c93bf34491cdb468c763d43801bbc8, type: 3}
-  - {fileID: -42377073501288578, guid: bb078da245178d04aa9c9d29bcb3092e, type: 3}
+  - {fileID: -42377073501288578, guid: e80917780e3260745b641112bbf52c76, type: 3}
+  - {fileID: -42377073501288578, guid: 579af0d3a0b41014f9814086ebaee386, type: 3}
+  - {fileID: -42377073501288578, guid: d146329bde5e0214587eed1c7f9f7c5c, type: 3}
+  - {fileID: -42377073501288578, guid: 081b5a4ab56249347a646243aa506f8b, type: 3}
   CrouchDirections:
   - {fileID: -42377073501288578, guid: a1e9b284bf476ba4186c477c3e50fb10, type: 3}
   - {fileID: -42377073501288578, guid: 30493aba640031a4eb0fb3ad36437f54, type: 3}
@@ -159,6 +168,11 @@ MonoBehaviour:
   - {fileID: -42377073501288578, guid: be79044878464654b846f902b3e4d47a, type: 3}
   - {fileID: -42377073501288578, guid: c010d7d7c6787b94788943482a164da8, type: 3}
   - {fileID: -42377073501288578, guid: a8bf41b3111c171449bf437f70042f2f, type: 3}
+  HeldRunDirections:
+  - {fileID: -42377073501288578, guid: bee4d068c995fe04f92b62d6309778d9, type: 3}
+  - {fileID: -42377073501288578, guid: 8fefe4aa6d5256e4d894e13833fe44e2, type: 3}
+  - {fileID: -42377073501288578, guid: ef8167d2de29d1a468715baf0efbdc1f, type: 3}
+  - {fileID: -42377073501288578, guid: 3814537bc4fd6e6458871926034d0ecf, type: 3}
   JumpMotion: {fileID: -42377073501288578, guid: 8d8ac8c52f8fa5244ba4571fcf77760a, type: 3}
   LeftTeamMaterial: {fileID: 2100000, guid: cc19a2e3adfe65c4cba6b874b1f0219d, type: 2}
   RightTeamMaterial: {fileID: 2100000, guid: fc2f43cebc072254781db058c1683720, type: 2}
@@ -170,6 +184,19 @@ MonoBehaviour:
   ClothTuckStartsAtDrop: 0.45
   ClothTuckFullAtDrop: 0.57
   WalkPlaybackSpeed: 1
+--- !u!114 &459018482509969125
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2292802778096097610}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 68333f92d082a1a469051b4ccf3a9ff8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DodgeDislodge.M2.M2ChargeAimIndicator
+  Settings: {fileID: 11400000, guid: 304d8c79d11659948966dd93b3c8c21e, type: 2}
 --- !u!1 &5420328978935628527
 GameObject:
   m_ObjectHideFlags: 0

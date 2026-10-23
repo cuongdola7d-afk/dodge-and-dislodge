@@ -9,22 +9,28 @@ using DodgeDislodge.M3;
 using UnityEngine;
 using UnityEngine.Animations;
 using UnityEngine.Playables;
+using Unity.Collections;
 
 namespace DodgeDislodge.M1
 {
     // Trial presentation only: never writes movement, collider, ball, HP or network state.
     // The single graph owns this Animator. The old crouch-only adapter must not coexist with it.
     [DefaultExecutionOrder(250)]
-    public sealed class M1CharacterVisual : MonoBehaviour
+    public sealed partial class M1CharacterVisual : MonoBehaviour
     {
         public M1Movement Movement;
         public Animator Character;
         public AnimationClip CrouchPoseSpace,WalkInPlace,NeutralToThrowReady;
+        public AnimationClip FreeIdle;
+        public float PresentedRunMix {get;private set;}
         // Order: forward, backward, left, right in aim space. No root-motion tracks.
         public AnimationClip[] WalkDirections,RunDirections,CrouchDirections,DashDirections;
+        public AnimationClip[] HeldRunDirections;
         public AnimationClip JumpMotion;
         public float PresentedSpeed {get;private set;}
         public float PresentedCycleRate {get;private set;}
+        public float PresentedJumpSample {get;private set;}
+        public bool PresentedJumpPreview {get;private set;}
         public Material LeftTeamMaterial,RightTeamMaterial;
         public bool UseModel=true,ShowCapsuleWire;
         public bool HairVisible=true;
@@ -40,25 +46,50 @@ namespace DodgeDislodge.M1
         public int ActiveRendererCount=>skins?.Count(r=>r.gameObject.activeInHierarchy&&r.enabled)??0;
         PlayableGraph graph;AnimationMixerPlayable mixer,locomotion;
         AnimationClipPlayable neutral,walk,ready,crouch;
+        AnimationClipPlayable freeIdleClip;AnimationMixerPlayable neutralChoice;
         AnimationMixerPlayable groundMotion,crouchMotion,standingMotion,dashMotion,finalMotion;
         AnimationClipPlayable[] gaitClips,dashClips;
-        AnimationClipPlayable jumpClip;
+        AnimationClipPlayable[] heldRunClips;AnimationMixerPlayable[] runChoices;float heldRunWeight;
+        AnimationClipPlayable jumpClip,chargeReady;
+        AnimationClipPlayable throwLowPose,throwHighPose;
+        AnimationMixerPlayable shotPoses;
+        AnimationScriptPlayable movingCharge;
+        NativeArray<TransformStreamHandle> chargeHandles;
+        NativeArray<byte> chargeUpperBody;
+        struct ChargePoseJob : IAnimationJob {
+            public NativeArray<TransformStreamHandle> Handles;
+            public NativeArray<byte> UpperBody;
+            public float Weight,ShotWeight;
+            public void ProcessRootMotion(AnimationStream stream){}
+            public void ProcessAnimation(AnimationStream stream){
+                var ground=stream.GetInputStream(0);var charge=stream.GetInputStream(1);
+                var shot=ShotWeight>0?stream.GetInputStream(2):default;
+                for(int i=0;i<Handles.Length;i++){
+                    var h=Handles[i];if(!h.IsValid(stream))continue;float w=UpperBody[i]!=0?Weight:0;
+                    var position=Vector3.Lerp(h.GetLocalPosition(ground),h.GetLocalPosition(charge),w);
+                    var rotation=Quaternion.Slerp(h.GetLocalRotation(ground),h.GetLocalRotation(charge),w);
+                    var scale=Vector3.Lerp(h.GetLocalScale(ground),h.GetLocalScale(charge),w);
+                    if(UpperBody[i]!=0&&ShotWeight>0){position=Vector3.Lerp(position,h.GetLocalPosition(shot),ShotWeight);rotation=Quaternion.Slerp(rotation,h.GetLocalRotation(shot),ShotWeight);scale=Vector3.Lerp(scale,h.GetLocalScale(shot),ShotWeight);}
+                    h.SetLocalPosition(stream,position);h.SetLocalRotation(stream,rotation);h.SetLocalScale(stream,scale);
+                }
+            }
+        }
         bool extended;
-        float cycle,jumpWeight,dashWeight;
+        float cycle,jumpWeight,dashWeight,jumpPosePhase;bool jumpWasActive,jumpWasAirborne;
         SkinnedMeshRenderer[] skins;Renderer capsule,aim;
         LineRenderer[] wires;Material wireMaterial;
         double previousClock;float walkTime,walkWeight,remoteReadySeconds;
         ulong generation;string room="";bool clockValid;
-        void Awake(){Movement=Movement?Movement:GetComponent<M1Movement>();ConfigureSkins();}
+        void Awake(){Movement=Movement?Movement:GetComponent<M1Movement>();aim=Movement&&Movement.AimVisual?Movement.AimVisual.GetComponent<Renderer>():null;if(aim)aim.enabled=false;ConfigureSkins();}
         void ConfigureSkins(){
-            if(!Character)return;skins=Character.GetComponentsInChildren<SkinnedMeshRenderer>(true);
+            if(!Character)return;if(PresentedCharacter==0)M1ToyLook.Attach(Character.gameObject);skins=Character.GetComponentsInChildren<SkinnedMeshRenderer>(true);
             // Same fix verified in hair Play Mode v003: include inactive cosmetic choices.
             foreach(var r in skins){r.updateWhenOffscreen=true;r.forceMatrixRecalculationPerRender=true;}
             SelectHair(HairIndex);
         }
         public void SelectHair(int index){
             HairIndex=Mathf.Clamp(index,0,HairNames.Length-1);if(skins==null)return;
-            foreach(var r in skins)r.gameObject.SetActive(r.name.Contains("Body")||(HairVisible&&r.name=="DD_"+HairNames[HairIndex]+"_Crouch_v011"));
+            foreach(var r in skins)r.gameObject.SetActive(r.name.Contains("Body")||(HairVisible&&(PresentedCharacter==1?r.name=="DD_Female_Hair":r.name=="DD_"+HairNames[HairIndex]+"_Crouch_v011")));
         }
         public void SetHairVisible(bool value){HairVisible=value;SelectHair(HairIndex);}
         static AnimationClipPlayable Clip(PlayableGraph g,AnimationClip c){var p=AnimationClipPlayable.Create(g,c);p.SetApplyFootIK(false);p.SetApplyPlayableIK(false);p.SetSpeed(0);return p;}
@@ -69,20 +100,40 @@ namespace DodgeDislodge.M1
             graph=PlayableGraph.Create("Male gameplay trial / single snapshot graph");graph.SetTimeUpdateMode(DirectorUpdateMode.Manual);
             neutral=Clip(graph,CrouchPoseSpace);walk=Clip(graph,WalkInPlace);ready=Clip(graph,NeutralToThrowReady);crouch=Clip(graph,CrouchPoseSpace);
             locomotion=AnimationMixerPlayable.Create(graph,2);graph.Connect(neutral,0,locomotion,0);graph.Connect(walk,0,locomotion,1);
+            if(FreeIdle){graph.Disconnect(locomotion,0);freeIdleClip=Clip(graph,FreeIdle);neutralChoice=AnimationMixerPlayable.Create(graph,2);graph.Connect(neutral,0,neutralChoice,0);graph.Connect(freeIdleClip,0,neutralChoice,1);graph.Connect(neutralChoice,0,locomotion,0);}
             mixer=AnimationMixerPlayable.Create(graph,3);graph.Connect(locomotion,0,mixer,0);graph.Connect(ready,0,mixer,1);graph.Connect(crouch,0,mixer,2);
             extended=JumpMotion&&new[]{WalkDirections,RunDirections,CrouchDirections,DashDirections}.All(a=>a!=null&&a.Length==4&&a.All(c=>c));
             if(extended){
                 groundMotion=AnimationMixerPlayable.Create(graph,8);crouchMotion=AnimationMixerPlayable.Create(graph,4);
                 gaitClips=new AnimationClipPlayable[12];
                 for(int i=0;i<12;i++){gaitClips[i]=Clip(graph,(i<4?WalkDirections:i<8?RunDirections:CrouchDirections)[i%4]);graph.Connect(gaitClips[i],0,i<8?groundMotion:crouchMotion,i<8?i:i-8);}
+                if(HeldRunDirections!=null&&HeldRunDirections.Length==4&&HeldRunDirections.All(c=>c)){
+                    heldRunClips=new AnimationClipPlayable[4];runChoices=new AnimationMixerPlayable[4];
+                    for(int i=0;i<4;i++){graph.Disconnect(groundMotion,i+4);heldRunClips[i]=Clip(graph,HeldRunDirections[i]);runChoices[i]=AnimationMixerPlayable.Create(graph,2);graph.Connect(gaitClips[i+4],0,runChoices[i],0);graph.Connect(heldRunClips[i],0,runChoices[i],1);graph.Connect(runChoices[i],0,groundMotion,i+4);}
+                }
                 standingMotion=AnimationMixerPlayable.Create(graph,3);graph.Connect(mixer,0,standingMotion,0);graph.Connect(groundMotion,0,standingMotion,1);graph.Connect(crouchMotion,0,standingMotion,2);
                 dashMotion=AnimationMixerPlayable.Create(graph,4);dashClips=new AnimationClipPlayable[4];
                 for(int i=0;i<4;i++){dashClips[i]=Clip(graph,DashDirections[i]);graph.Connect(dashClips[i],0,dashMotion,i);}
-                jumpClip=Clip(graph,JumpMotion);finalMotion=AnimationMixerPlayable.Create(graph,3);graph.Connect(standingMotion,0,finalMotion,0);graph.Connect(jumpClip,0,finalMotion,1);graph.Connect(dashMotion,0,finalMotion,2);
+                // Presentation root belongs to movement/smoothing, never to the pose compositor.
+                var transforms=Character.GetComponentsInChildren<Transform>(true).Where(t=>t!=Character.transform&&!t.GetComponent<Renderer>()).ToArray();
+                chargeHandles=new NativeArray<TransformStreamHandle>(transforms.Length,Allocator.Persistent);chargeUpperBody=new NativeArray<byte>(transforms.Length,Allocator.Persistent);
+                for(int i=0;i<transforms.Length;i++){
+                    var t=transforms[i];string name=t.name;chargeHandles[i]=Character.BindStreamTransform(t);
+                    chargeUpperBody[i]=(byte)(name=="Spine"||name=="Head"||name.StartsWith("Clavicle.")||name.StartsWith("UpperArm.")||name.StartsWith("ForeArm.")||name.StartsWith("Hand.")?1:0);
+                }
+                bool shots=ThrowLow&&ThrowHigh;
+                movingCharge=AnimationScriptPlayable.Create(graph,new ChargePoseJob{Handles=chargeHandles,UpperBody=chargeUpperBody},shots?3:2);
+                // Custom mixer reads separate streams rather than the automatic merged input.
+                movingCharge.SetProcessInputs(false);chargeReady=Clip(graph,NeutralToThrowReady);
+                graph.Connect(standingMotion,0,movingCharge,0);graph.Connect(chargeReady,0,movingCharge,1);movingCharge.SetInputWeight(0,1);movingCharge.SetInputWeight(1,1);
+                if(shots){shotPoses=AnimationMixerPlayable.Create(graph,2);throwLowPose=Clip(graph,ThrowLow);throwHighPose=Clip(graph,ThrowHigh);graph.Connect(throwLowPose,0,shotPoses,0);graph.Connect(throwHighPose,0,shotPoses,1);graph.Connect(shotPoses,0,movingCharge,2);movingCharge.SetInputWeight(2,1);}
+                ConfigureGrip();
+                jumpClip=Clip(graph,JumpMotion);finalMotion=AnimationMixerPlayable.Create(graph,3);graph.Connect(movingCharge,0,finalMotion,0);graph.Connect(jumpClip,0,finalMotion,1);graph.Connect(dashMotion,0,finalMotion,2);
             }
             AnimationPlayableOutput.Create(graph,"Character",Character).SetSourcePlayable(extended?(Playable)finalMotion:mixer);graph.Play();
         }
         void LateUpdate(){
+            SyncAppearance();
             if(!Movement||!Character)return;
             capsule??=Movement.BodyVisual?Movement.BodyVisual.GetComponent<Renderer>():null;
             aim??=Movement.AimVisual?Movement.AimVisual.GetComponent<Renderer>():null;
@@ -94,18 +145,20 @@ namespace DodgeDislodge.M1
             if(match?.Ready==true&&match.Snapshot.Bodies.Enabled&&slot>=0){var body=match.Snapshot.Bodies.Body(slot);visible &= body.Phase==M3Phase.Playing&&body.Generation==s.BodyGeneration;}
             Character.gameObject.SetActive(visible&&UseModel);
             if(capsule)capsule.enabled=visible&&!UseModel;
-            if(aim)aim.enabled=visible;
+            // Retire the legacy capsule direction bar; charge aiming has its own local renderer.
+            if(aim)aim.enabled=false;
             // Preserve every character material. Reuse the existing aim marker for replicated team colour.
             var team=slot==0?LeftTeamMaterial:slot==1?RightTeamMaterial:null;
             if(capsule&&team)capsule.sharedMaterial=team;
             if(aim&&capsule)aim.sharedMaterial=capsule.sharedMaterial;
             UpdateWire(visible);
-            if(!visible||!UseModel){clockValid=false;return;}
+            ObserveAcceptedThrow(match,s,slot,visible&&UseModel);
+            if(!visible||!UseModel){ResetExpressionPose();clockValid=false;return;}
             Character.transform.SetPositionAndRotation(Movement.PresentationFeet,Quaternion.LookRotation(s.Aim.sqrMagnitude>.001f?s.Aim:Vector3.forward));
             Character.transform.localScale=Vector3.one;
             BuildGraph();if(!graph.IsValid())return;
             string currentRoom=s.RoomId.ToString();bool changedScope=room!=currentRoom||generation!=s.BodyGeneration;
-            if(changedScope){room=currentRoom;generation=s.BodyGeneration;clockValid=false;walkTime=walkWeight=remoteReadySeconds=cycle=jumpWeight=dashWeight=0;}
+            if(changedScope){room=currentRoom;generation=s.BodyGeneration;clockValid=false;walkTime=walkWeight=remoteReadySeconds=cycle=jumpWeight=dashWeight=jumpPosePhase=0;jumpWasActive=jumpWasAirborne=false;}
             double clock=s.Crouch.SampleSeconds;float dt=clockValid?(float)Math.Max(0,clock-previousClock):0;previousClock=clock;clockValid=true;
             // Nominal approved cycle: no 12x cadence compensation for the gameplay speed mismatch.
             bool moving=s.Grounded&&!s.Jumping&&!s.Dashing&&s.Velocity.sqrMagnitude>.01f&&s.Crouch.Progress==0;
@@ -115,6 +168,7 @@ namespace DodgeDislodge.M1
             bool paused=match?.Snapshot.GameplayPaused==true||match?.GetComponent<M0cRecoveryState>()?.GameplayPaused==true;
             bool held=match?.Ready==true&&slot>=0&&match.Snapshot.Ball.Mode==M0dBallMode.Held&&match.Snapshot.Ball.Loop.HolderSlot==slot;
             bool charging=held&&match.Snapshot.Utilities.Enabled&&match.Snapshot.Utilities.Peer(slot).Charging;
+            heldRunWeight=changedScope?(held?1:0):Mathf.MoveTowards(heldRunWeight,held?1:0,dt/.12f);
             float throwProgress=0;
             var local=M0aSessionController.Instance;
             if(held&&local?.Netcode==Movement.NetworkManager&&Movement.IsOwner&&local.PlayerId==s.AuthenticationId.ToString()){
@@ -126,21 +180,35 @@ namespace DodgeDislodge.M1
             }
             PresentedThrowProgress=throwProgress;PresentedCrouch=Mathf.Clamp01(s.Crouch.Progress);
             neutral.SetTime(0);walk.SetTime(walkTime);ready.SetTime(throwProgress*NeutralToThrowReady.length);crouch.SetTime(PresentedCrouch*CrouchPoseSpace.length);
+            if(neutralChoice.IsValid()){freeIdleClip.SetTime(0);bool free=!held&&!throwActive;neutralChoice.SetInputWeight(0,free?0:1);neutralChoice.SetInputWeight(1,free?1:0);}
             locomotion.SetInputWeight(0,1-walkWeight);locomotion.SetInputWeight(1,walkWeight);
             // Pose-space already contains the full crouch interpolation: never apply progress twice.
             bool crouching=PresentedCrouch>0||s.Crouch.Held;
             mixer.SetInputWeight(0,crouching?0:1-throwProgress);mixer.SetInputWeight(1,crouching?0:throwProgress);mixer.SetInputWeight(2,crouching?1:0);
-            if(extended)UpdateLocomotion(s,dt,throwProgress);
+            float preview=-1;var recovery=match?.GetComponent<M0cRecoveryState>();
+            if(!paused&&s.Crouch.Progress==0&&local?.Netcode==Movement.NetworkManager&&Movement.IsOwner&&local.CanControl&&!local.InputBlocked&&recovery?.Ready==true
+                &&Movement.JumpGate.TryPreview(match.Snapshot,recovery.Snapshot.Epoch,match.OwnerClientId,Time.realtimeSinceStartupAsDouble,s,true,match.Snapshot.MatchElapsed(match.ClockNow),out float age))
+                preview=Mathf.Clamp(.04f+age/Mathf.Max(.001f,Movement.Settings.JumpSeconds),.04f,.08f);
+            PresentedJumpPreview=preview>=0;
+            if(extended)UpdateLocomotion(s,dt,throwProgress,preview);
+            RemoveExpressionOffsets();
             graph.Evaluate(0);
+            ApplyExpressions(s,dt,paused,held,charging,changedScope);
+            ApplyGripAndFollowThrough(match,s,slot,held);
             float p=PresentedCrouch,drop=HipDrop*p*p*(3-2*p);float tuck=Mathf.InverseLerp(ClothTuckStartsAtDrop,ClothTuckFullAtDrop,drop)*100;
             foreach(var r in skins){int index=r.sharedMesh.GetBlendShapeIndex("CrouchClothTuck");if(index>=0)r.SetBlendShapeWeight(index,tuck);}
+            BlendBodyReturn(match,s,paused,dt);
         }
         static float DirectionWeight(Vector3 local,int index){float total=Mathf.Abs(local.x)+Mathf.Abs(local.z);if(total<.001f)return index==0?1:0;return Mathf.Max(0,index==0?local.z:index==1?-local.z:index==2?-local.x:local.x)/total;}
-        void UpdateLocomotion(M1MovementSnapshot s,float dt,float throwing){
+        // Speed the leg tuck at takeoff; keep apex and landing aligned to gameplay.
+        public static float JumpClipPhase(float phase){phase=Mathf.Clamp01(phase);return phase<.12f?phase/.12f*.35f:phase<.5f?Mathf.Lerp(.35f,.5f,(phase-.12f)/.38f):phase;}
+        void UpdateLocomotion(M1MovementSnapshot s,float dt,float throwing,float preview){
+            chargeReady.SetTime(throwing*NeutralToThrowReady.length);
             Vector3 flat=s.Velocity;flat.y=0;PresentedSpeed=flat.magnitude;
             var facing=Quaternion.LookRotation(s.Aim.sqrMagnitude>.001f?s.Aim:Vector3.forward);
             Vector3 direction=Quaternion.Inverse(facing)*flat;
             float p=PresentedCrouch,ease=p*p*(3-2*p),run=Mathf.SmoothStep(0,1,Mathf.InverseLerp(2.2f,4.2f,PresentedSpeed));
+            PresentedRunMix=run;
             bool grounded=s.Grounded&&!s.Jumping&&!s.Dashing;
             // The previous nominal walk is only a fallback for older prefabs.
             locomotion.SetInputWeight(0,1);locomotion.SetInputWeight(1,0);
@@ -154,11 +222,24 @@ namespace DodgeDislodge.M1
             PresentedCycleRate=grounded?PresentedSpeed/Mathf.Max(.01f,stride):0;
             cycle=Mathf.Repeat(cycle+dt*PresentedCycleRate,1);
             for(int i=0;i<12;i++)gaitClips[i].SetTime(cycle*gaitClips[i].GetAnimationClip().length);
-            float movingWeight=walkWeight*(1-throwing);
+            if(runChoices!=null&&runChoices.Length==4&&runChoices[0].IsValid())for(int i=0;i<4;i++){heldRunClips[i].SetTime(cycle*heldRunClips[i].GetAnimationClip().length);runChoices[i].SetInputWeight(0,1-heldRunWeight);runChoices[i].SetInputWeight(1,heldRunWeight);}
+            float movingWeight=walkWeight;
             standingMotion.SetInputWeight(0,1-movingWeight);standingMotion.SetInputWeight(1,movingWeight*(1-ease));standingMotion.SetInputWeight(2,movingWeight*ease);
-            jumpWeight=s.Jumping?1:Mathf.MoveTowards(jumpWeight,0,dt/.09f);
+            var chargeJob=movingCharge.GetJobData<ChargePoseJob>();chargeJob.Weight=throwing*(1-ease);movingCharge.SetJobData(chargeJob);
+            if(shotPoses.IsValid()){
+                shotPoses.SetInputWeight(0,activeThrow.Kind==M0dShotKind.Low?1:0);shotPoses.SetInputWeight(1,activeThrow.Kind==M0dShotKind.High?1:0);
+                throwLowPose.SetTime(PresentedReleaseProgress*ThrowLow.length);throwHighPose.SetTime(PresentedReleaseProgress*ThrowHigh.length);
+                chargeJob.ShotWeight=PresentedReleaseWeight;movingCharge.SetJobData(chargeJob);
+            }
+            bool jumpActive=s.Jumping||preview>=0;
+            jumpWeight=jumpActive?1:Mathf.MoveTowards(jumpWeight,0,dt/.09f);
             dashWeight=s.Dashing?1:Mathf.MoveTowards(dashWeight,0,dt/.07f);
-            jumpClip.SetTime((s.Jumping?Mathf.Clamp01(s.JumpElapsed/Mathf.Max(.001f,s.JumpSeconds)):1)*JumpMotion.length);
+            if(jumpActive){
+                float target=JumpClipPhase(s.Jumping?s.JumpElapsed/Mathf.Max(.001f,s.JumpSeconds):preview);
+                jumpPosePhase=jumpWasActive?Mathf.Max(target,jumpPosePhase-dt*2):target;
+            }else if(jumpWasAirborne)jumpPosePhase=1;
+            jumpWasActive=jumpActive;jumpWasAirborne=s.Jumping;PresentedJumpSample=jumpPosePhase;
+            jumpClip.SetTime(jumpPosePhase*JumpMotion.length);
             Vector3 dashDirection=Quaternion.Inverse(facing)*s.DashDirection;
             for(int i=0;i<4;i++){dashMotion.SetInputWeight(i,DirectionWeight(dashDirection,i));dashClips[i].SetTime((s.Dashing?Mathf.Clamp01(s.DashElapsed/Mathf.Max(.001f,s.DashSeconds)):1)*DashDirections[i].length);}
             float j=jumpWeight*(1-dashWeight);finalMotion.SetInputWeight(0,1-j-dashWeight);finalMotion.SetInputWeight(1,j);finalMotion.SetInputWeight(2,dashWeight);
@@ -177,7 +258,7 @@ namespace DodgeDislodge.M1
                 wires[j].enabled=true;wires[j].SetPositions(points);
             }
         }
-        void OnDisable(){if(graph.IsValid())graph.Destroy();clockValid=false;if(capsule)capsule.enabled=true;if(aim)aim.enabled=true;if(Character)Character.gameObject.SetActive(false);if(wires!=null)foreach(var w in wires)if(w)w.enabled=false;}
+        void OnDisable(){ResetExpressionPose();ClearBodyReturn();if(graph.IsValid())graph.Destroy();if(chargeHandles.IsCreated)chargeHandles.Dispose();if(chargeUpperBody.IsCreated)chargeUpperBody.Dispose();clockValid=false;throwScopeValid=throwActive=haveGrip=false;if(capsule)capsule.enabled=true;if(aim)aim.enabled=false;if(Character)Character.gameObject.SetActive(false);if(wires!=null)foreach(var w in wires)if(w)w.enabled=false;}
         void OnDestroy(){if(wireMaterial)Destroy(wireMaterial);}
     }
 }

@@ -31,11 +31,23 @@ namespace DodgeDislodge.M0d
             if (slot == 0) { b.LeftClient = client; b.LeftSequence = sequence; }
             else { b.RightClient = client; b.RightSequence = sequence; }
         }
+        // Shared with the local aim ribbon. Direction is the accepted horizontal aim.
+        public static Vector3 LaunchPosition(M0dBallSettings settings, Vector3 origin, Vector3 direction, M0dShotKind kind, float crouchProgress = 0)
+        {
+            float p = Mathf.Clamp01(crouchProgress);
+            float high = Mathf.Max(settings.Radius + .01f, settings.HighHeight - settings.HighCrouchDrop * p * p * (3 - 2 * p));
+            origin.y = kind == M0dShotKind.Low ? settings.LowHeight : high;
+            var position = origin + direction * (settings.CapsuleRadius + settings.Radius + 0.02f);
+            position.x = Mathf.Clamp(position.x, -settings.CourtHalfWidth + settings.Radius, settings.CourtHalfWidth - settings.Radius);
+            position.z = Mathf.Clamp(position.z, -settings.CourtHalfDepth + settings.Radius, settings.CourtHalfDepth - settings.Radius);
+            return position;
+        }
         public static bool Fire(ref M0bMatchSnapshot m, M0dBallSettings settings, int slot, Vector3 origin, Vector3 direction,
-            M0dShotKind kind, bool fast, ulong client, ulong sequence, ulong shot, ulong generation, double activeSeconds)
+            M0dShotKind kind, bool fast, ulong client, ulong sequence, ulong shot, ulong generation, double activeSeconds, float crouchProgress = 0)
         {
             var b = m.Ball;
             if (b.Mode != M0dBallMode.Absent || !RequestCurrent(b, shot, generation, slot, client, sequence)
+                || !float.IsFinite(crouchProgress) || crouchProgress < 0 || crouchProgress > 1
                 || !Finite(origin) || !Finite(direction) || Mathf.Abs(direction.y) > 0.001f
                 || direction.sqrMagnitude < 0.99f || direction.sqrMagnitude > 1.01f
                 || (kind != M0dShotKind.Low && kind != M0dShotKind.High)) return false;
@@ -49,10 +61,7 @@ namespace DodgeDislodge.M0d
             // Accepted aim already has near-zero Y. Remove tolerance-sized vertical drift
             // for HIGH; its launch height is captured in Position, independent of the thrower.
             if (kind == M0dShotKind.High) direction = new Vector3(direction.x, 0, direction.z).normalized;
-            origin.y = kind == M0dShotKind.Low ? settings.LowHeight : settings.HighHeight;
-            b.Position = origin + direction * (settings.CapsuleRadius + settings.Radius + 0.02f);
-            b.Position.x = Mathf.Clamp(b.Position.x, -settings.CourtHalfWidth + settings.Radius, settings.CourtHalfWidth - settings.Radius);
-            b.Position.z = Mathf.Clamp(b.Position.z, -settings.CourtHalfDepth + settings.Radius, settings.CourtHalfDepth - settings.Radius);
+            b.Position = LaunchPosition(settings, origin, direction, kind, crouchProgress);
             b.GloveApplied=false;b.ShotSpeedMultiplier=1;b.AppliedChargeSeconds=0;
             b.LaunchSpeed = fast ? settings.FastSpeed : settings.SlowSpeed;
             b.Velocity = direction * b.LaunchSpeed; b.SimulatedSeconds = activeSeconds;

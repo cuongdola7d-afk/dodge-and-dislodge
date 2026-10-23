@@ -15,7 +15,7 @@ namespace DodgeDislodge.M4b {
  M2BallRules.Tick(ref m,settings,game);
  bool current=M0dBallRules.RequestCurrent(m.Ball,shot,generation,slot,client,seq);
  if(current&&M2BallRules.Pickup(ref m,slot,motion.Feet,client,seq,shot,generation,game)) {
- m.Ball.Position=M2BallRules.HeldPosition(motion,slot,m.Ball.Loop,settings.Radius);reason="PickedBall";return true;
+ m.Ball.Position=M2BallRules.HeldPosition(motion,slot,m.Ball.Loop,settings.Radius,settings);reason="PickedBall";return true;
  }
  // A ball timeout/shot is not a utility identity token. Both objects share ONE press ledger.
  M0dBallRules.Remember(ref m.Ball,slot,client,seq);

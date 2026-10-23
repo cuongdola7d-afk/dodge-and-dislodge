@@ -40,6 +40,7 @@ namespace DodgeDislodge.Editor
                 "\nAssemblyCSharpSHA256=" + Hash(assembly) +
                 "\nMovementSnapshotSourceSHA256=" + Hash("Assets/Scripts/M1/M1MovementSnapshot.cs") +
                 "\nCrouchStateSourceSHA256=" + Hash("Assets/Scripts/M1/M1CrouchState.cs") +
+                "\nRagdollSchema=10 physical parts; CharacterChoice byte on player identity; M6b ProtocolVersion=2; incompatible with pre-character-choice builds" +
                 "\nCopy the ENTIRE output folder to both PCs. Create a new room; do not mix old and new players (including older HIGH behavior)." +
                 "\nBuild and offline serialization checks passed; two-PC Relay acceptance remains separate.\n";
             File.WriteAllText(Path.Combine(directory, "M6b-build.txt"), manifest);

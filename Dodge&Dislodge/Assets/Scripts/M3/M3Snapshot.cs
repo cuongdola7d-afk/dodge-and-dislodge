@@ -6,7 +6,7 @@ using DodgeDislodge.M1;
 namespace DodgeDislodge.M3 {
  public enum M3Phase:byte {Playing,Ragdoll,Falling,GettingUp,Eliminated,Stopped}
  public enum M3SafetyReason:byte {None,OutsideCourt,FallStuck,GetUpStuck,InvalidPhysics}
- public struct M3Bone:INetworkSerializable,IEquatable<M3Bone> {
+ [Serializable] public struct M3Bone:INetworkSerializable,IEquatable<M3Bone> {
   public Vector3 Position,Velocity,AngularVelocity;public Quaternion Rotation;
   public void NetworkSerialize<T>(BufferSerializer<T>s)where T:IReaderWriter {s.SerializeValue(ref Position);s.SerializeValue(ref Rotation);s.SerializeValue(ref Velocity);s.SerializeValue(ref AngularVelocity);}
   public bool Equals(M3Bone b)=>Position.Equals(b.Position)&&Rotation.Equals(b.Rotation)&&Velocity.Equals(b.Velocity)&&AngularVelocity.Equals(b.AngularVelocity);
@@ -25,17 +25,17 @@ namespace DodgeDislodge.M3 {
   public bool Enabled;public FixedString64Bytes AuthenticationId;public int Slot,Round;public ulong Generation,HitShot,HitEvent,InputGeneration;
   public M3Phase Phase;public M3SafetyReason SafetyReason;public uint SafetyCount;
   public double HitAt,PhaseAt,Deadline,SimulatedSeconds,LastGameplayClock;public Vector3 ImpactPosition,ImpactVelocity,Kick,SafeFeet;public M1MovementSnapshot Motion;
-  public M3Bone Torso,Head,LeftArm,RightArm,LeftLeg,RightLeg;
+  public M3Bone Torso,Head,LeftArm,RightArm,LeftLeg,RightLeg,LeftForearm,RightForearm,LeftShin,RightShin;
   public bool Protected=>Enabled&&Phase!=M3Phase.Playing;
-  public M3Bone Bone(int i)=>i==0?Torso:i==1?Head:i==2?LeftArm:i==3?RightArm:i==4?LeftLeg:RightLeg;
-  public void SetBone(int i,M3Bone b){switch(i){case 0:Torso=b;break;case 1:Head=b;break;case 2:LeftArm=b;break;case 3:RightArm=b;break;case 4:LeftLeg=b;break;default:RightLeg=b;break;}}
+  public M3Bone Bone(int i)=>i==0?Torso:i==1?Head:i==2?LeftArm:i==3?RightArm:i==4?LeftLeg:i==5?RightLeg:i==6?LeftForearm:i==7?RightForearm:i==8?LeftShin:i==9?RightShin:throw new ArgumentOutOfRangeException(nameof(i));
+  public void SetBone(int i,M3Bone b){switch(i){case 0:Torso=b;break;case 1:Head=b;break;case 2:LeftArm=b;break;case 3:RightArm=b;break;case 4:LeftLeg=b;break;case 5:RightLeg=b;break;case 6:LeftForearm=b;break;case 7:RightForearm=b;break;case 8:LeftShin=b;break;case 9:RightShin=b;break;default:throw new ArgumentOutOfRangeException(nameof(i));}}
   public void NetworkSerialize<T>(BufferSerializer<T>s)where T:IReaderWriter {
    s.SerializeValue(ref Enabled);s.SerializeValue(ref AuthenticationId);s.SerializeValue(ref Slot);s.SerializeValue(ref Round);s.SerializeValue(ref Generation);s.SerializeValue(ref HitShot);s.SerializeValue(ref HitEvent);s.SerializeValue(ref InputGeneration);
    s.SerializeValue(ref Phase);s.SerializeValue(ref SafetyReason);s.SerializeValue(ref SafetyCount);
    s.SerializeValue(ref HitAt);s.SerializeValue(ref PhaseAt);s.SerializeValue(ref Deadline);s.SerializeValue(ref SimulatedSeconds);s.SerializeValue(ref LastGameplayClock);s.SerializeValue(ref ImpactPosition);s.SerializeValue(ref ImpactVelocity);s.SerializeValue(ref Kick);s.SerializeValue(ref SafeFeet);s.SerializeValue(ref Motion);
-   s.SerializeValue(ref Torso);s.SerializeValue(ref Head);s.SerializeValue(ref LeftArm);s.SerializeValue(ref RightArm);s.SerializeValue(ref LeftLeg);s.SerializeValue(ref RightLeg);
+   s.SerializeValue(ref Torso);s.SerializeValue(ref Head);s.SerializeValue(ref LeftArm);s.SerializeValue(ref RightArm);s.SerializeValue(ref LeftLeg);s.SerializeValue(ref RightLeg);s.SerializeValue(ref LeftForearm);s.SerializeValue(ref RightForearm);s.SerializeValue(ref LeftShin);s.SerializeValue(ref RightShin);
   }
-  public bool Equals(M3Body b)=>Enabled==b.Enabled&&AuthenticationId.Equals(b.AuthenticationId)&&Slot==b.Slot&&Round==b.Round&&Generation==b.Generation&&HitShot==b.HitShot&&HitEvent==b.HitEvent&&InputGeneration==b.InputGeneration&&Phase==b.Phase&&SafetyReason==b.SafetyReason&&SafetyCount==b.SafetyCount&&HitAt==b.HitAt&&PhaseAt==b.PhaseAt&&Deadline==b.Deadline&&SimulatedSeconds==b.SimulatedSeconds&&LastGameplayClock==b.LastGameplayClock&&ImpactPosition.Equals(b.ImpactPosition)&&ImpactVelocity.Equals(b.ImpactVelocity)&&Kick.Equals(b.Kick)&&SafeFeet.Equals(b.SafeFeet)&&Motion.Equals(b.Motion)&&Torso.Equals(b.Torso)&&Head.Equals(b.Head)&&LeftArm.Equals(b.LeftArm)&&RightArm.Equals(b.RightArm)&&LeftLeg.Equals(b.LeftLeg)&&RightLeg.Equals(b.RightLeg);
+  public bool Equals(M3Body b)=>Enabled==b.Enabled&&AuthenticationId.Equals(b.AuthenticationId)&&Slot==b.Slot&&Round==b.Round&&Generation==b.Generation&&HitShot==b.HitShot&&HitEvent==b.HitEvent&&InputGeneration==b.InputGeneration&&Phase==b.Phase&&SafetyReason==b.SafetyReason&&SafetyCount==b.SafetyCount&&HitAt==b.HitAt&&PhaseAt==b.PhaseAt&&Deadline==b.Deadline&&SimulatedSeconds==b.SimulatedSeconds&&LastGameplayClock==b.LastGameplayClock&&ImpactPosition.Equals(b.ImpactPosition)&&ImpactVelocity.Equals(b.ImpactVelocity)&&Kick.Equals(b.Kick)&&SafeFeet.Equals(b.SafeFeet)&&Motion.Equals(b.Motion)&&Torso.Equals(b.Torso)&&Head.Equals(b.Head)&&LeftArm.Equals(b.LeftArm)&&RightArm.Equals(b.RightArm)&&LeftLeg.Equals(b.LeftLeg)&&RightLeg.Equals(b.RightLeg)&&LeftForearm.Equals(b.LeftForearm)&&RightForearm.Equals(b.RightForearm)&&LeftShin.Equals(b.LeftShin)&&RightShin.Equals(b.RightShin);
  }
  public struct M3Snapshot:INetworkSerializable,IEquatable<M3Snapshot> {
   public bool Enabled;public M3Parameters Parameters;public M3Body Left,Right;

@@ -20,6 +20,13 @@ namespace DodgeDislodge.M0d
         private ulong _epoch = ulong.MaxValue, _owner = ulong.MaxValue, _sequence;
         private string _room = "";
         public M0bMatchState Match => _match;
+        readonly M0dAcceptedThrowVisual[] acceptedVisuals=new M0dAcceptedThrowVisual[2];
+        public bool TryAcceptedThrowVisual(int slot,out M0dAcceptedThrowVisual value){
+            value=slot>=0&&slot<2?acceptedVisuals[slot]:default;
+            if(!value.Valid||_match?.Ready!=true)return false;var s=_match.Snapshot;
+            return s.RoomId.Equals(value.Room)&&s.Round==value.Round&&s.Loop.MatchGeneration==value.MatchGeneration
+                &&s.Ball.ShotId>=value.ShotId&&(!s.Bodies.Enabled||s.Bodies.Body(slot).Generation==value.BodyGeneration);
+        }
         public bool Playable => IsSpawned && NetworkManager?.IsListening==true && !NetworkManager.ShutdownInProgress && NetworkManager.SpawnManager!=null && M0dArena.Instance != null && _match?.Ready == true
             && _recovery?.Ready == true && _recovery.Snapshot.Armed && !_recovery.GameplayPaused
             && !(_match.NetworkManager == M0aSessionController.Instance?.Netcode && (M0aSessionController.Instance.Recovery.IsRecovering||M0aSessionController.Instance.Recovery.LocalStopped))
@@ -28,8 +35,9 @@ namespace DodgeDislodge.M0d
         {
             _match = GetComponent<M0bMatchState>(); _recovery = GetComponent<M0cRecoveryState>();
             _havePoses = false; _epoch = _owner = ulong.MaxValue; _sequence = 0; _room = "";
+            acceptedVisuals[0]=acceptedVisuals[1]=default;
         }
-        public override void OnNetworkDespawn() { _havePoses = false; _room = ""; }
+        public override void OnNetworkDespawn() { _havePoses = false; _room = "";acceptedVisuals[0]=acceptedVisuals[1]=default; }
         public void SetGameplayPaused(bool paused) { if (paused) _havePoses = false; }
         private bool Poses(out M0dTargetPose left, out M0dTargetPose right)
         {
@@ -73,7 +81,7 @@ namespace DodgeDislodge.M0d
             if(next.Ball.Mode==M0dBallMode.Held && next.Ball.Loop.Enabled) {
                 var before=next.Ball;int holder=next.Ball.Loop.HolderSlot;
                 if(holder>=0 && holder<2)next.Ball.Position=DodgeDislodge.M2.M2BallRules.HeldPosition(
-                    MotionFor(_recovery.Snapshot.Peer(holder).ClientId),holder,next.Ball.Loop,settings.Radius);
+                    MotionFor(_recovery.Snapshot.Peer(holder).ClientId),holder,next.Ball.Loop,settings.Radius,settings);
                 next.Ball.SimulatedSeconds=seconds;
                 DodgeDislodge.M2.M2BallRules.Tick(ref next,settings,seconds);
                 if((delta>=settings.PublishSeconds && (next.Ball.Position-before.Position).sqrMagnitude>0.0000001f)||next.Ball.ResetGeneration!=before.ResetGeneration)
@@ -213,9 +221,29 @@ namespace DodgeDislodge.M0d
             bool accepted=DodgeDislodge.M2.M2BallRules.Throw(ref next,M0dArena.Instance.Settings,slot,motion,direction,kind,charge,
                 rpc.Receive.SenderClientId,seq,shot,gen,next.MatchElapsed(_match.ClockNow));
             bool committed=!next.Ball.Equals(before)&&_match.TryCommitBall(next,_match.Snapshot.Revision);
+            if(accepted&&committed)
+                ThrowAcceptedVisualRpc(room,next.Loop.MatchGeneration,next.Round,slot,motion.BodyGeneration,next.Ball.ShotId,kind,
+                    new Vector3(direction.x,0,direction.z).normalized,next.Ball.SimulatedSeconds,
+                    Mathf.Clamp01(charge/Mathf.Max(.01f,next.Ball.AppliedChargeSeconds)));
             Debug.Log($"[M2 input] THROW result seq={seq} accepted={accepted} committed={committed} reason={(accepted?"Accepted":"HeldTokenDirectionOrExpiredControl")} currentGen={next.Ball.ResetGeneration}");
             if(committed)
                 Debug.Log($"[M2] THROW accepted={accepted} seq={seq} room={room} shot={next.Ball.ShotId} slot={slot} kind={kind} speed={next.Ball.LaunchSpeed:F2} turn={next.Ball.Loop.Turn} active={next.Ball.Loop.ControlActive} receiver={next.Ball.Loop.ReceiverSlot} transfers={next.Ball.Loop.Transfers}");
+        }
+        [Rpc(SendTo.Everyone,InvokePermission=RpcInvokePermission.Owner)]
+        public void ThrowAcceptedVisualRpc(FixedString64Bytes room,ulong matchGeneration,int round,int slot,ulong bodyGeneration,
+            ulong shot,M0dShotKind kind,Vector3 aim,double at,float charge01,RpcParams rpc=default){
+            if(rpc.Receive.SenderClientId!=OwnerClientId||_match?.Ready!=true||slot<0||slot>1||shot==0)return;
+            var s=_match.Snapshot;
+            if(!s.RoomId.Equals(room)||s.Loop.MatchGeneration!=matchGeneration||s.Round!=round
+                ||s.Bodies.Enabled&&s.Bodies.Body(slot).Generation!=bodyGeneration||!double.IsFinite(at)||at<0
+                ||!M0dBallRules.Finite(aim)||aim.sqrMagnitude<.99f||aim.sqrMagnitude>1.01f
+                ||!float.IsFinite(charge01)||charge01<0||charge01>1||(kind!=M0dShotKind.Low&&kind!=M0dShotKind.High))return;
+            var previous=acceptedVisuals[slot];
+            if(previous.Room.Equals(room)&&previous.MatchGeneration==matchGeneration&&previous.Round==round
+                &&previous.BodyGeneration==bodyGeneration&&previous.ShotId>=shot)return;
+            // Snapshot may arrive after this RPC. The renderer waits for the accepted ShotId.
+            acceptedVisuals[slot]=new M0dAcceptedThrowVisual{Room=room,MatchGeneration=matchGeneration,Round=round,Slot=slot,
+                BodyGeneration=bodyGeneration,ShotId=shot,Kind=kind,Aim=aim,At=at,Charge01=charge01};
         }
         public void TestRecall(bool outside=false,bool center=false) {
             if(!Playable||!_match.CanWrite||!_match.Snapshot.Ball.Loop.Enabled)return;

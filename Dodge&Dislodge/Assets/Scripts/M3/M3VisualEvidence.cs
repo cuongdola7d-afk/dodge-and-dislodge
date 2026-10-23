@@ -65,12 +65,12 @@ namespace DodgeDislodge.M3 {
    var planes=GeometryUtility.CalculateFrustumPlanes(camera);
    var frame=new FrameEvidence{peer=Application.isEditor?"Editor":"Windows",source=source,phase=body.Phase.ToString(),
     stage=stage,graphics=SystemInfo.graphicsDeviceType.ToString(),slot=body.Slot,localSlot=localSlot,authority=authority,
-    identity=body.AuthenticationId.ToString(),generation=body.Generation,root=body.Torso.Position,bones=new BoneEvidence[6],image=filename+".png",
+    identity=body.AuthenticationId.ToString(),generation=body.Generation,root=body.Torso.Position,bones=new BoneEvidence[M3RigDefinition.Count],image=filename+".png",
     utc=DateTime.UtcNow.ToString("O"),bodyCursor=body.SimulatedSeconds,matchRevision=M0bMatchState.FindFor(M0aSessionController.Instance?.Netcode)?.Snapshot.Revision??0,
     renderStage=nativeFrame?"Completed Game view/player frame (WaitForEndOfFrame)":"Camera request after UpdateAllRenderers",
     activePartsForSlot=FindObjectsByType<M3FloorContact>(FindObjectsSortMode.None).Count(x=>x.transform.parent!=null&&x.transform.parent.name.EndsWith("slot "+body.Slot))};
-   for(int i=0;i<6;i++){
-    var part=rig.Parts[i];var renderer=part.GetComponent<Renderer>();var bone=body.Bone(i);
+   for(int i=0;i<M3RigDefinition.Count;i++){
+    var part=rig.Parts[i];var renderer=part.GetComponentInChildren<Renderer>();var bone=body.Bone(i);
     var v=new BoneEvidence{name=part.name,snapshot=bone.Position,rigidbody=part.position,transform=part.transform.position,
      snapshotRotation=bone.Rotation,transformRotation=part.transform.rotation,scale=part.transform.lossyScale,
      rendererEnabled=renderer.enabled&&part.gameObject.activeInHierarchy,layer=part.gameObject.layer,
@@ -92,7 +92,7 @@ namespace DodgeDislodge.M3 {
     File.WriteAllBytes(Path.Combine(directory,frame.image),pixels.EncodeToPNG());
     File.WriteAllText(Path.Combine(directory,filename+".json"),JsonUtility.ToJson(frame,true));
    }finally{RenderTexture.active=old;if(pixels!=null)Destroy(pixels);target.Release();Destroy(target);}
-   Debug.Log($"[M3 visual] {frame.peer} {source} slot={body.Slot} local={localSlot} gen={body.Generation} phase={body.Phase} stage={stage} renderer={frame.visibleParts}/6 maxTransformError={frame.maxPositionError:F6} rotationError={frame.maxRotationError:F4} image={frame.image}");
+   Debug.Log($"[M3 visual] {frame.peer} {source} slot={body.Slot} local={localSlot} gen={body.Generation} phase={body.Phase} stage={stage} renderer={frame.visibleParts}/{M3RigDefinition.Count} maxTransformError={frame.maxPositionError:F6} rotationError={frame.maxRotationError:F4} image={frame.image}");
    return frame;
   }
   IEnumerator CompleteFrame(Action action){yield return new WaitForEndOfFrame();action();}

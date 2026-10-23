@@ -1,0 +1,45 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ce4e24848c4bc83429de33aea620d2c8, type: 3}
+  m_Name: MaleToyLookSettings
+  m_EditorClassIdentifier: Assembly-CSharp::DodgeDislodge.M1.M1ToyLookSettings
+  EnableMaterials: 0
+  EnableLighting: 0
+  Originals:
+  - {fileID: 2100000, guid: 55603baca1d37dc449331495f836d032, type: 2}
+  - {fileID: 2100000, guid: 084b08ce498bd9d42b62613d5236740e, type: 2}
+  - {fileID: 2100000, guid: 408d772733c86a748bca96a21746d3a2, type: 2}
+  - {fileID: 2100000, guid: 4bb5af361b57b31428598b00e3830142, type: 2}
+  - {fileID: 2100000, guid: 03b44ddf27793e94e8bb149829811639, type: 2}
+  - {fileID: 2100000, guid: d79d814687e8057459b50955980d9a8a, type: 2}
+  - {fileID: 2100000, guid: 04f18c8c377845c449d982587c294da2, type: 2}
+  - {fileID: 2100000, guid: 04aa3a9348c1fc641bc8cb85896e4513, type: 2}
+  - {fileID: 2100000, guid: a29b5b2eeceda744c9809e4d6c533289, type: 2}
+  Trial:
+  - {fileID: 2100000, guid: 6dcdda3f8546b77449d0da7cca4adecd, type: 2}
+  - {fileID: 2100000, guid: d7bfe430bb5482147949a5425baf6b1a, type: 2}
+  - {fileID: 2100000, guid: 838e3c016a3e9f641b21aa94774d4ad2, type: 2}
+  - {fileID: 2100000, guid: a66d07e84c99bbf4891f8298204cf8d6, type: 2}
+  - {fileID: 2100000, guid: 53950bf7e3ae95c4cb062c06581c4fee, type: 2}
+  - {fileID: 2100000, guid: 0e70f49533d5c5740a22a248b305df74, type: 2}
+  - {fileID: 2100000, guid: 38a8df4d390098546af96c6c08e0d4a8, type: 2}
+  - {fileID: 2100000, guid: bba585d9b88a8cf48a476470f5a7ebb6, type: 2}
+  - {fileID: 2100000, guid: 7fd540708b4744f41b48df60c145430f, type: 2}
+  Reflection: {fileID: 8900000, guid: 875d9353a5118b247899ecfc7cbf83e5, type: 2}
+  Sky: {r: 0.68, g: 0.75, b: 0.83, a: 1}
+  Equator: {r: 0.5, g: 0.56, b: 0.64, a: 1}
+  Ground: {r: 0.42, g: 0.46, b: 0.52, a: 1}
+  KeyColor: {r: 1, g: 0.97, b: 0.93, a: 1}
+  KeyEuler: {x: 48, y: -32, z: 0}
+  KeyIntensity: 1.5
+  ShadowStrength: 0.45
+  ReflectionIntensity: 1

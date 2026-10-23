@@ -10,13 +10,46 @@ namespace DodgeDislodge.M3 {
  [RequireComponent(typeof(M0bMatchState))]
  public sealed class M3State:MonoBehaviour,IM0cPausable {
   private readonly M3PhysicsRig[] _rigs=new M3PhysicsRig[2];
+  private readonly M3ModelVisual[] _models=new M3ModelVisual[2];
+  public bool ShowPhysicsBlocks;
+  M3ModelSettings modelSettings;
   private M0bMatchState _match;private string _room="";private double _next;private bool _authority;private int _round=-1;private ulong _generation;
   public static M3State Find(NetworkManager manager)=>M0bMatchState.FindFor(manager)?.GetComponent<M3State>();
-  private void Awake(){_match=GetComponent<M0bMatchState>();}
+  private void Awake(){_match=GetComponent<M0bMatchState>();modelSettings=Resources.Load<M3ModelSettings>("MaleRagdollVisualSettings");}
   public void SetGameplayPaused(bool paused){if(paused&&_match?.Ready==true)Present(_match.Snapshot,true);}
   private void OnDestroy(){Clear();}
-  private void Clear(){for(int i=0;i<2;i++){_rigs[i]?.Dispose();_rigs[i]=null;}_room="";_authority=false;_round=-1;_generation=0;}
+  private void Clear(){for(int i=0;i<2;i++){_rigs[i]?.Dispose();_rigs[i]=null;_models[i]?.Dispose();_models[i]=null;}_room="";_authority=false;_round=-1;_generation=0;}
   public M3PhysicsRig Rig(int slot)=>_rigs[slot];
+  public M3ModelVisual Model(int slot)=>_models[slot];
+  M1CharacterVisual PlayerVisual(int slot){
+   if(_match?.NetworkManager?.SpawnManager==null)return null;
+   string id=_match.Snapshot.Slot(slot).AuthenticationId.ToString();
+   foreach(var obj in _match.NetworkManager.SpawnManager.SpawnedObjects.Values)if(obj.IsPlayerObject&&obj.TryGetComponent<M1Movement>(out var movement)&&movement.Snapshot.AuthenticationId.ToString()==id)return obj.GetComponent<M1CharacterVisual>();
+   return null;
+  }
+  void LateUpdate(){
+   if(LocalStopped||_match==null)return;
+   var held=M0aSessionController.Instance?.Recovery;
+   var m=_match.Ready?_match.Snapshot:held?.IsRecovering==true&&held.RoomId==_room&&held.CachedMatch.RoomId.ToString()==_room?held.CachedMatch:default;
+   if(!m.Bodies.Enabled||m.Phase==M0bPhase.MatchEnd){for(int i=0;i<2;i++){_models[i]?.Dispose();_models[i]=null;}return;}
+   for(int slot=0;slot<2;slot++){
+    var b=m.Bodies.Body(slot);var source=PlayerVisual(slot);
+    var appearance=source?source.RagdollAppearance:modelSettings;
+    bool playing=b.Phase==M3Phase.Playing,stopped=b.Phase==M3Phase.Stopped;
+    if(playing||stopped||!b.Enabled||appearance==null||!appearance.Enabled||!appearance.Prefab){
+     if(_models[slot]!=null){if(playing&&source&&_models[slot].Generation==b.Generation&&_models[slot].AuthenticationId==b.AuthenticationId.ToString())source.ReceiveBodyReturn(_models[slot].Capture(),m.RoomId.ToString(),b.Generation,_models[slot].Settings.ReturnBlendSeconds);_models[slot].Dispose();_models[slot]=null;}
+     _rigs[slot]?.SetVisible(true);continue;
+    }
+    if(_models[slot]==null||_models[slot].Settings!=appearance||_models[slot].Generation!=b.Generation||_models[slot].AuthenticationId!=b.AuthenticationId.ToString()){
+     _models[slot]?.Dispose();_models[slot]=new M3ModelVisual(appearance,b,source);
+     // Match the player's presentation layer for local multi-manager preview tools; no physics added.
+     if(source)foreach(var t in _models[slot].Root.GetComponentsInChildren<Transform>(true))t.gameObject.layer=source.gameObject.layer;
+    }
+    float width=m.Arena.Enabled?m.Arena.InitialWidth:m.Ball.Loop.Enabled?m.Ball.Loop.HalfWidth:10;
+    float depth=m.Arena.Enabled?m.Arena.InitialDepth:m.Ball.Loop.Enabled?m.Ball.Loop.HalfDepth:6;
+    _models[slot].Present(b,width,depth,source,!ShowPhysicsBlocks);_rigs[slot]?.SetVisible(ShowPhysicsBlocks);
+   }
+  }
   public bool RestoreBeforeAck(int slot) {
    if(_match?.Ready!=true||!_match.Snapshot.Bodies.Enabled||_match.Snapshot.Phase==M0bPhase.MatchEnd||_match.GetComponent<M0cRecoveryState>()?.Finished==true||LocalStopped)return false;
    var b=_match.Snapshot.Bodies.Body(slot);
@@ -25,7 +58,7 @@ namespace DodgeDislodge.M3 {
    foreach(var obj in _match.NetworkManager.SpawnManager.SpawnedObjects.Values)
     if(obj.IsPlayerObject&&obj.TryGetComponent<M1Movement>(out var motion)&&obj.TryGetComponent<M0aCapsule>(out var identity))
      motion.SyncM3Body(_match,_match.GetComponent<M0cRecoveryState>(),_match.FindSlot(identity.AuthenticationId));
-   return b.Phase==M3Phase.Playing||b.Phase==M3Phase.Stopped||(_rigs[slot]!=null&&_rigs[slot].Generation==b.Generation&&_rigs[slot].VisualsMatch(b));
+   return b.Phase==M3Phase.Playing||b.Phase==M3Phase.Stopped||(_rigs[slot]!=null&&_rigs[slot].Generation==b.Generation&&_rigs[slot].PoseMatches(b));
   }
   private bool LocalStopped=>M0aSessionController.Instance?.Netcode==_match?.NetworkManager && M0aSessionController.Instance?.Recovery?.LocalStopped==true;
   private void Update() {
@@ -62,7 +95,7 @@ namespace DodgeDislodge.M3 {
    if(!next.Bodies.Equals(old.Bodies)&&!_match.TryCommitBall(next,old.Revision)){Present(_match.Snapshot,true);return;}
    Present(_match.Snapshot,false);
   }
-  private static bool Finite(M3Body b){for(int i=0;i<6;i++)if(!M0d.M0dBallRules.Finite(b.Bone(i).Position)||!M0d.M0dBallRules.Finite(b.Bone(i).Velocity))return false;return true;}
+  private static bool Finite(M3Body b){for(int i=0;i<M3RigDefinition.Count;i++)if(!M0d.M0dBallRules.Finite(b.Bone(i).Position)||!M0d.M0dBallRules.Finite(b.Bone(i).Velocity))return false;return true;}
   private static bool Outside(M3Body b,int slot,M0bMatchSnapshot m) {
    var feet=b.Torso.Position;float w=m.Ball.Loop.Enabled?m.Ball.Loop.HalfWidth:10,d=m.Ball.Loop.Enabled?m.Ball.Loop.HalfDepth:6;
    return feet.y<-.3f || feet.y>20 || feet.z<-d||feet.z>d||feet.x<(slot==0?-w:0)||feet.x>(slot==0?0:w);

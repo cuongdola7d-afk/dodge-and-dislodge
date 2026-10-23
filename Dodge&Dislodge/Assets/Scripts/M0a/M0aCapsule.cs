@@ -22,6 +22,16 @@ namespace DodgeDislodge.M0a
             NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
 
         public string AuthenticationId => _authenticationId.Value.ToString();
+        // Cosmetic choice travels with the existing player identity, including late join.
+        // Only the controlling owner writes it; match authority is not character ownership.
+        private readonly NetworkVariable<byte> _character = new NetworkVariable<byte>(0,
+            NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
+        public byte CharacterChoice => _character.Value == 1 ? (byte)1 : (byte)0;
+        public bool SetCharacterChoice(byte choice)
+        {
+            if (!IsSpawned || !IsOwner || choice > 1) return false;
+            _character.Value = choice; return true;
+        }
 
         public override void OnNetworkSpawn()
         {
@@ -34,6 +44,12 @@ namespace DodgeDislodge.M0a
                 _side.Value = local.LocalSide;
                 _authenticationId.Value = new FixedString64Bytes(local.PlayerId);
                 _displayName.Value = new FixedString128Bytes(local.DisplayName);
+                if(local.Netcode==NetworkManager)
+                {
+                    var config=Resources.Load<DodgeDislodge.M1.M1CharacterTestSettings>("CharacterTestSettings");
+                    string fallback=config&&config.LocalCharacter==DodgeDislodge.M1.M1CharacterChoice.Female?"female":"male";
+                    SetCharacterChoice(string.Equals(M0aLocalSettings.Argument(System.Environment.GetCommandLineArgs(),"-dd-character",fallback),"female",System.StringComparison.OrdinalIgnoreCase)?(byte)1:(byte)0);
+                }
                 var start = new Vector3(_side.Value == 0 ? -5 : 5, 1, 0);
                 if(GetComponent<DodgeDislodge.M1.M1Movement>()!=null) {start.y=0;transform.SetPositionAndRotation(start,Quaternion.identity);}
                 else GetComponent<NetworkTransform>().Teleport(start, Quaternion.identity, Vector3.one);

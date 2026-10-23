@@ -17,12 +17,12 @@ MonoBehaviour:
   GetUpSeconds: 1.05
   FallingGuardSeconds: 1.8
   GetUpGuardSeconds: 1.5
-  KnockbackPerSpeed: 0.3
+  KnockbackPerSpeed: 0.34
   MaximumHorizontalKick: 8
-  UpwardKick: 2
-  UpwardPerSpeed: 0.06
-  JumpUpwardBonus: 2.5
-  Spin: 3
+  UpwardKick: 1.4
+  UpwardPerSpeed: 0.035
+  JumpUpwardBonus: 0.35
+  Spin: 1.8
   MaximumLinearSpeed: 12
   MaximumAngularSpeed: 8
   PhysicsStep: 0.008333334

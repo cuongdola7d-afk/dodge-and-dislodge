@@ -955,6 +955,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 03251bdd6d5e4b7e8e90c0de4fe88592, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DodgeDislodge.M3.M3State
+  ShowPhysicsBlocks: 0
 --- !u!114 &668772511
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1425,6 +1426,10 @@ MonoBehaviour:
   CourtCamera: {fileID: 1680820831}
   FramingHeight: 9
   CameraMargin: 0.8
+  BroadcastCamera: 1
+  BroadcastPitch: 35
+  BroadcastFov: 48
+  BroadcastActionHeight: 4.2
 --- !u!4 &1281476830
 Transform:
   m_ObjectHideFlags: 0
@@ -1520,7 +1525,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkManager
   NetworkManagerExpanded: 0
   NetworkConfig:
-    ProtocolVersion: 0
+    ProtocolVersion: 2
     NetworkTransport: {fileID: 1371829867}
     PlayerPrefab: {fileID: 2292802778096097610, guid: 8ac7feedd86b2354fae15d059f1a8d1a, type: 3}
     Prefabs:

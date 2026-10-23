@@ -18,7 +18,7 @@ namespace DodgeDislodge.Editor
         public static M0dBallSettings Physics => AssetDatabase.LoadAssetAtPath<M0dBallSettings>("Assets/M4c/BallSettings.asset");
         public static M1MovementSettings Movement => AssetDatabase.LoadAssetAtPath<M1MovementSettings>("Assets/M4c/MovementSettings.asset");
         public static M0bMatchSnapshot Shot(float charge, Vector3 from, Vector3 aim, float height,
-            Vector3 target, M0dShotKind kind = M0dShotKind.High, bool glove = false)
+            Vector3 target, M0dShotKind kind = M0dShotKind.High, bool glove = false, float crouch = 0)
         {
             var m=M0bMatchRules.Create("high-flight","A",100);
             M0bMatchRules.Reconcile(ref m,new[]{"A","B"},"A",true);
@@ -33,6 +33,7 @@ namespace DodgeDislodge.Editor
             motion.Feet=m.Ball.Position;motion.Feet.y=0;
             if(!M2BallRules.Pickup(ref m,0,motion.Feet,0,1,m.Ball.ShotId,m.Ball.ResetGeneration,0))throw new Exception("fixture pickup");
             motion.Feet=from;
+            if(crouch>0){motion.Crouch.EnterSeconds=Movement.EnterCrouchSeconds;motion.Crouch.Progress=crouch;motion.Crouch.Held=true;motion.Crouch.Phase=crouch>=1?M1CrouchPhase.Crouched:M1CrouchPhase.EnteringCrouch;}
             if(glove){var c=AssetDatabase.LoadAssetAtPath<DodgeDislodge.M4b.M4bSettings>("Assets/M4b/UtilitySettings.asset");
                 m.Utilities.Enabled=true;m.Utilities.Parameters=c.Capture(Physics.CourtHalfWidth,Physics.CourtHalfDepth);m.Utilities.Left.Glove=true;}
             if(!M2BallRules.Throw(ref m,Physics,0,motion,aim,kind,charge,0,2,m.Ball.ShotId,m.Ball.ResetGeneration,0))throw new Exception("fixture throw");

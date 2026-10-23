@@ -53,7 +53,14 @@ namespace DodgeDislodge.M2 {
    b.Loop=l;b.ResetGeneration++;b.Mode=M0dBallMode.Held;b.Kind=M0dShotKind.None;b.Velocity=default;b.CanDamage=false;
    b.SimulatedSeconds=now;m.Ball=b;return true;
   }
-  public static Vector3 HeldPosition(M1MovementSnapshot motion,int slot,M2LoopSnapshot l,float radius) {
+  public static Vector3 HeldPosition(M1MovementSnapshot motion,int slot,M2LoopSnapshot l,float radius,M0dBallSettings settings=null) {
+   if(settings&&settings.UseCharacterGrip){
+    var forward=Vector3.ProjectOnPlane(motion.Aim,Vector3.up).normalized;if(forward.sqrMagnitude<.001f)forward=Vector3.forward;
+    float progress=Mathf.Clamp01(motion.Crouch.Progress),drop=settings.CharacterGripCrouchDrop*progress*progress*(3-2*progress);var offset=settings.CharacterGripOffset;
+    // Held is not a flying collider. Clamping its centre against the court would push it
+    // through the holder near a boundary. The player's existing movement limits still apply.
+    return motion.Feet+Vector3.Cross(Vector3.up,forward)*offset.x+Vector3.up*(offset.y-drop)+forward*offset.z;
+   }
    Vector3 p=motion.Feet+Vector3.up*(motion.Height*.55f)+motion.Aim*.55f;
    p.x=slot==0?Mathf.Clamp(p.x,-l.HalfWidth+radius,-radius):Mathf.Clamp(p.x,radius,l.HalfWidth-radius);
    p.z=Mathf.Clamp(p.z,-l.HalfDepth+radius,l.HalfDepth-radius);return p;
@@ -75,7 +82,7 @@ namespace DodgeDislodge.M2 {
     ||!M1MovementRules.Valid(motion,m.RoomId.ToString(),m.Slot(slot).AuthenticationId.ToString(),motion.Epoch)
     ||m.GameplayPaused||m.Phase!=M0bPhase.Playing)return false;
    var work=m;work.Ball=original;work.Ball.Mode=M0dBallMode.Absent;
-   if(!M0dBallRules.Fire(ref work,physics,slot,motion.Feet,direction,kind,false,client,seq,shot,gen,now))return false;
+   if(!M0dBallRules.Fire(ref work,physics,slot,motion.Feet,direction,kind,false,client,seq,shot,gen,now,motion.Crouch.Progress))return false;
    var b=work.Ball;var l=b.Loop;
    float full=DodgeDislodge.M4b.M4bRules.ChargeSeconds(m,slot);
    bool glove=m.Utilities.Enabled&&m.Utilities.Peer(slot).Glove;

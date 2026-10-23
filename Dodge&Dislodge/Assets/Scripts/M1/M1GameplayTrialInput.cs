@@ -12,12 +12,22 @@ namespace DodgeDislodge.M1
     {
         public M1Movement Movement;public M0bMatchState Match;public M0cRecoveryState Recovery;public int Slot;
         public M1MovementInput Input;
+        public bool FaceMovement,UseJumpGate;
         NetworkVariable<M1MovementSnapshot> state;
         void Start(){state=(NetworkVariable<M1MovementSnapshot>)typeof(M1Movement).GetField("_motion",BindingFlags.NonPublic|BindingFlags.Instance).GetValue(Movement);}
         void Update(){
             if(state==null||!Match.Ready||!Recovery.Ready||Recovery.GameplayPaused||Match.Snapshot.Phase!=M0bPhase.Playing)return;
             if(Movement.SyncM3Body(Match,Recovery,Slot))return;
-            var s=Movement.Snapshot;M1MovementRules.Step(ref s,Movement.Settings,Input,Time.deltaTime,Slot,false,Match.Snapshot.Utilities,Match.Snapshot.MatchElapsed(Match.ClockNow),Match.Snapshot.Arena);state.Value=s;
+            var input=Input;
+            if(DodgeDislodge.M0a.M0aSessionController.Instance?.Netcode==Movement.NetworkManager)
+                input.Charging|=DodgeDislodge.M2.M2Prototype.Instance?.Charge.Active==true;
+            var s=Movement.Snapshot;
+            if(UseJumpGate){
+                if(input.JumpPressed)Match.GetComponent<DodgeDislodge.M4b.M4bState>().RequestJump(Movement);
+                input.JumpPressed=Movement.JumpGate.Consume(Match.Snapshot,Recovery.Snapshot.Epoch,Match.OwnerClientId,Time.realtimeSinceStartupAsDouble,s,true,Match.Snapshot.MatchElapsed(Match.ClockNow));
+            }
+            if(FaceMovement)input.Aim=M1CameraControls.Facing(s.Aim,input.Direction,input.Charging,s.Dashing);
+            M1MovementRules.Step(ref s,Movement.Settings,input,Time.deltaTime,Slot,false,Match.Snapshot.Utilities,Match.Snapshot.MatchElapsed(Match.ClockNow),Match.Snapshot.Arena);state.Value=s;
             Input.JumpPressed=Input.DashPressed=false;
         }
     }

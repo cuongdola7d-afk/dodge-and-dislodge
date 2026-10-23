@@ -73,7 +73,7 @@ namespace DodgeDislodge.Editor {
     M3PhysicsRig rig=null;
     try{
      var p=m.Bodies.Parameters;rig=new M3PhysicsRig(hit,p,10,6,null,true);
-     Check(rig.Scene.GetPhysicsScene()!=Physics.defaultPhysicsScene&&rig.Parts.Length==6,"isolated actual PhysX rig");
+     Check(rig.Scene.GetPhysicsScene()!=Physics.defaultPhysicsScene&&rig.Parts.Length==M3RigDefinition.Count,"isolated actual PhysX rig");
      Check(rig.Parts[1].GetComponent<ConfigurableJoint>()!=null&&rig.Parts[0].maxAngularVelocity==c.MaximumAngularSpeed,"joint limits and velocity bounds");
      for(int step=0;step<24;step++)M3Simulation.Advance(ref hit,p,move,ref rig,.025f,10,6,null,false);
      var frozen=hit;var sample=m;
@@ -88,7 +88,7 @@ namespace DodgeDislodge.Editor {
       M3Simulation.Advance(ref hit,p,move,ref rig,.025f,10,6,null,false);
       if(hit.Phase==M3Phase.Falling){sawFall=true;Check(hit.Generation==oldgen+1&&rig.Generation==hit.Generation,"replacement removes old generation immediately");}
       if(hit.Phase==M3Phase.GettingUp)sawUp=true;
-      for(int i=0;i<6;i++)Check(M0dBallRules.Finite(hit.Bone(i).Position)&&hit.Bone(i).Velocity.magnitude<=c.MaximumLinearSpeed+.01f,"bounded no explosion physics");
+      for(int i=0;i<M3RigDefinition.Count;i++)Check(M0dBallRules.Finite(hit.Bone(i).Position)&&hit.Bone(i).Velocity.magnitude<=c.MaximumLinearSpeed+.01f,"bounded no explosion physics");
      }
      Check(sawFall&&sawUp&&hit.Phase==M3Phase.Playing,"physical fall/landing/getup completed");
      double total=hit.SimulatedSeconds-hit.HitAt;

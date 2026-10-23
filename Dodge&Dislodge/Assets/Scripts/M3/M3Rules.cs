@@ -21,10 +21,10 @@ namespace DodgeDislodge.M3 {
    }
    m.Bodies=s;return !s.Equals(old);
   }
-  public static Vector3 Offset(int i)=>i==0?new Vector3(0,1.05f,0):i==1?new Vector3(0,1.6f,0):i==2?new Vector3(-.4f,1.05f,0):i==3?new Vector3(.4f,1.05f,0):i==4?new Vector3(-.16f,.35f,0):new Vector3(.16f,.35f,0);
-  public static Vector3 Size(int i)=>i==0?new Vector3(.45f,.65f,.3f):i==1?Vector3.one*.32f:i<4?new Vector3(.22f,.65f,.22f):new Vector3(.25f,.7f,.26f);
+  public static Vector3 Offset(int i)=>M3RigDefinition.Center(i);
+  public static Vector3 Size(int i)=>M3RigDefinition.Size(i);
   public static void Layout(ref M3Body b,Vector3 feet,Quaternion rotation,Vector3 velocity,Vector3 spin) {
-   for(int i=0;i<6;i++)b.SetBone(i,new M3Bone{Position=feet+rotation*Offset(i),Rotation=rotation,Velocity=velocity,AngularVelocity=spin});
+   for(int i=0;i<M3RigDefinition.Count;i++)b.SetBone(i,new M3Bone{Position=feet+rotation*Offset(i),Rotation=rotation*M3RigDefinition.RestRotation(i),Velocity=velocity,AngularVelocity=i<2?spin:Vector3.zero});
   }
   public static void CancelActions(ref M1MovementSnapshot m){m.Jumping=m.Dashing=m.Sprinting=m.Crouched=false;m.Grounded=true;m.JumpElapsed=m.DashElapsed=0;m.Velocity=default;}
   // Called atomically with the single ball HP decision. HP has already been decremented.
@@ -42,7 +42,12 @@ namespace DodgeDislodge.M3 {
    b.Phase=m.Slot(slot).Hp<=0?M3Phase.Eliminated:M3Phase.Ragdoll;b.Deadline=now+p.RagdollSeconds;
    b.SafetyReason=M3SafetyReason.None;
    Quaternion facing=Quaternion.LookRotation(motion.Aim.sqrMagnitude>.01f?motion.Aim:Vector3.forward);
-   Layout(ref b,motion.Feet,facing,Vector3.ClampMagnitude(motion.Velocity+b.Kick,p.MaximumLinearSpeed),Vector3.Cross(Vector3.up,horizontal)*Mathf.Min(p.Spin,p.MaximumAngularSpeed));
+   // Velocity impulse once per accepted HitShot. No second AddForce during creation/restore.
+   // Preserve locomotion momentum; apply impact torque only to the body, limbs follow joints.
+   var lever=Vector3.ClampMagnitude(at-(motion.Feet+facing*Offset(0)),.65f);
+   var spin=Vector3.ClampMagnitude(Vector3.Cross(lever,b.Kick)*p.Spin+Vector3.Cross(Vector3.up,horizontal)*.5f,p.MaximumAngularSpeed);
+   var momentum=motion.Dashing&&motion.DashSeconds>.001f?motion.DashDirection*(motion.DashDistance/motion.DashSeconds):motion.Velocity;
+   Layout(ref b,motion.Feet,facing,Vector3.ClampMagnitude(momentum+b.Kick,p.MaximumLinearSpeed),spin);
    b.Motion=motion;CancelActions(ref b.Motion);b.Motion.BodyGeneration=b.Generation;
    b.SafeFeet=m.Arena.Enabled?DodgeDislodge.M4c.M4cFloor.Safe(m.Arena,slot):CourtCenter(slot,m.Ball.Loop.Enabled?m.Ball.Loop.HalfWidth:10,m.Ball.Loop.Enabled?m.Ball.Loop.HalfDepth:6);
    s.Set(slot,b);m.Bodies=s;return true;

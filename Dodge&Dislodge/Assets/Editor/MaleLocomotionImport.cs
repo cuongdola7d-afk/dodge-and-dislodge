@@ -6,15 +6,20 @@ using UnityEditor;
 using UnityEngine;
 namespace DodgeDislodge.Editor {
 public static class MaleLocomotionImport {
- public const string Folder=M1MaleIntegrationTools.Assets+"/Locomotion_v012";
+ public const string Folder=M1MaleIntegrationTools.AnimationRoot+"/Locomotion";
+ public const string CrouchFolder=M1MaleIntegrationTools.AnimationRoot+"/Crouch";
+ public const string JumpDashFolder=M1MaleIntegrationTools.AnimationRoot+"/Jump_Dash";
  static readonly string[] Directions={"Forward","Backward","Left","Right"};
- static AnimationClip Load(string name)=>M1MaleIntegrationTools.Animation(Folder+"/DD_Male@"+name+"_v012.fbx");
+ static AnimationClip Load(string name){
+  if(name.StartsWith("Run_"))return M1MaleIntegrationTools.Animation(Folder+"/DD_Run_"+name.Substring(4)+"_v016_ActiveArms.fbx");
+  string folder=name.StartsWith("Crouch_")?CrouchFolder:name.StartsWith("Dash_")||name=="Jump"?JumpDashFolder:Folder;
+  return M1MaleIntegrationTools.Animation(folder+"/DD_Male@"+name+"_v012.fbx");
+ }
  public static void Run(){
   Directory.CreateDirectory(Folder);
-  foreach(var file in Directory.GetFiles(Path.Combine(M1MaleIntegrationTools.Evidence,"Exports"),"*.fbx"))File.Copy(file,Path.Combine(Folder,Path.GetFileName(file)),true);
   AssetDatabase.Refresh();
   var avatar=AssetDatabase.LoadAllAssetsAtPath(M1MaleIntegrationTools.Model).OfType<Avatar>().Single();
-  foreach(var file in Directory.GetFiles(Folder,"*.fbx")){
+  foreach(var file in new[]{Folder,CrouchFolder,JumpDashFolder}.SelectMany(f=>Directory.GetFiles(f,"*.fbx"))){
    string path=file.Replace('\\','/');var i=(ModelImporter)AssetImporter.GetAtPath(path);
    i.animationType=ModelImporterAnimationType.Generic;i.avatarSetup=ModelImporterAvatarSetup.CopyFromOther;i.sourceAvatar=avatar;
    i.motionNodeName="Root";i.globalScale=1;i.useFileScale=true;i.bakeAxisConversion=true;i.preserveHierarchy=true;i.optimizeGameObjects=false;
@@ -28,6 +33,8 @@ public static class MaleLocomotionImport {
   try {var v=root.GetComponent<M1CharacterVisual>();
    v.WalkDirections=Directions.Select(d=>Load("Walk_"+d)).ToArray();v.RunDirections=Directions.Select(d=>Load("Run_"+d)).ToArray();
    v.CrouchDirections=Directions.Select(d=>Load("Crouch_"+d)).ToArray();v.DashDirections=Directions.Select(d=>Load("Dash_"+d)).ToArray();v.JumpMotion=Load("Jump");
+   v.HeldRunDirections=Directions.Select(d=>M1MaleIntegrationTools.Animation(Folder+"/DD_Run_"+d+"_v015_CompactArms.fbx")).ToArray();
+   v.FreeIdle=M1MaleIntegrationTools.Animation(M1MaleIntegrationTools.AnimationRoot+"/Idle/DD_FreeIdle_v016.fbx");
    PrefabUtility.SaveAsPrefabAsset(root,M1ProjectTools.PlayerPath);
   } finally {PrefabUtility.UnloadPrefabContents(root);}
   M1MaleIntegrationTools.Validate();MaleLocomotionChecks.Run();

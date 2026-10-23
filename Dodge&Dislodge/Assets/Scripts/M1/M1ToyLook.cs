@@ -1,0 +1,53 @@
+using System;
+using System.Linq;
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.SceneManagement;
+namespace DodgeDislodge.M1 {
+ // Opt-in presentation experiment. No input polling, animation or gameplay writes.
+ public sealed class M1ToyLook:MonoBehaviour {
+  public static M1ToyLookSettings Settings {get;private set;}
+  public static bool MaterialsEnabled {get;private set;}
+  public static bool LightingEnabled {get;private set;}
+  static M1ToyLook instance;
+  Light key;Quaternion rotation;Color color;float intensity,strength,bias,normalBias;LightShadows shadows;
+  AmbientMode ambientMode;Color sky,equator,ground;DefaultReflectionMode reflectionMode;Texture reflection;float reflectionIntensity;
+  bool captured,applied;
+  [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+  static void Boot(){
+   Settings=Resources.Load<M1ToyLookSettings>("MaleToyLookSettings");if(!Settings)return;
+   string mode=DodgeDislodge.M0a.M0aLocalSettings.Argument(Environment.GetCommandLineArgs(),"-dd-male-look","");
+   MaterialsEnabled=mode=="toy"||mode=="materials"||(mode==""&&Settings.EnableMaterials);
+   LightingEnabled=mode=="toy"||(mode==""&&Settings.EnableLighting);
+   instance=new GameObject("Male toy look trial - presentation only").AddComponent<M1ToyLook>();DontDestroyOnLoad(instance.gameObject);
+   SceneManager.sceneLoaded+=instance.Loaded;
+  }
+  void Loaded(Scene scene,LoadSceneMode mode){
+   // Single scene loading already replaced RenderSettings. Do not restore the old
+   // scene's environment over the new scene before capturing its baseline.
+   if(mode==LoadSceneMode.Additive&&captured){ApplyLighting();return;}
+   applied=false;captured=false;ApplyLighting();
+  }
+  public static void SetTrial(bool materials,bool lighting){MaterialsEnabled=materials;LightingEnabled=lighting;if(instance)instance.ApplyLighting();foreach(var b in UnityEngine.Object.FindObjectsByType<M1ToyLookBinding>(FindObjectsInactive.Include,FindObjectsSortMode.None))b.Refresh();}
+  public static void Attach(GameObject root){if(!root||!Settings)return;var b=root.GetComponent<M1ToyLookBinding>();if(!b)b=root.AddComponent<M1ToyLookBinding>();b.Refresh();}
+  void ApplyLighting(){
+   if(!LightingEnabled){Restore();return;}if(applied)return;
+   if(!captured){key=RenderSettings.sun;if(!key)key=UnityEngine.Object.FindObjectsByType<Light>(FindObjectsSortMode.None).FirstOrDefault(l=>l.type==LightType.Directional&&l.enabled);if(!key)return;
+    rotation=key.transform.rotation;color=key.color;intensity=key.intensity;shadows=key.shadows;strength=key.shadowStrength;bias=key.shadowBias;normalBias=key.shadowNormalBias;
+    ambientMode=RenderSettings.ambientMode;sky=RenderSettings.ambientSkyColor;equator=RenderSettings.ambientEquatorColor;ground=RenderSettings.ambientGroundColor;reflectionMode=RenderSettings.defaultReflectionMode;reflection=RenderSettings.customReflectionTexture;reflectionIntensity=RenderSettings.reflectionIntensity;captured=true;
+   }
+   key.transform.rotation=Quaternion.Euler(Settings.KeyEuler);key.color=Settings.KeyColor;key.intensity=Settings.KeyIntensity;key.shadows=LightShadows.Soft;key.shadowStrength=Settings.ShadowStrength;key.shadowBias=.025f;key.shadowNormalBias=.12f;
+   RenderSettings.ambientMode=AmbientMode.Trilight;RenderSettings.ambientSkyColor=Settings.Sky;RenderSettings.ambientEquatorColor=Settings.Equator;RenderSettings.ambientGroundColor=Settings.Ground;
+   RenderSettings.defaultReflectionMode=DefaultReflectionMode.Custom;RenderSettings.customReflectionTexture=Settings.Reflection;RenderSettings.reflectionIntensity=Settings.ReflectionIntensity;applied=true;
+  }
+  void Restore(){if(!applied)return;if(key){key.transform.rotation=rotation;key.color=color;key.intensity=intensity;key.shadows=shadows;key.shadowStrength=strength;key.shadowBias=bias;key.shadowNormalBias=normalBias;}RenderSettings.ambientMode=ambientMode;RenderSettings.ambientSkyColor=sky;RenderSettings.ambientEquatorColor=equator;RenderSettings.ambientGroundColor=ground;RenderSettings.defaultReflectionMode=reflectionMode;RenderSettings.customReflectionTexture=reflection;RenderSettings.reflectionIntensity=reflectionIntensity;applied=false;}
+  void OnDestroy(){SceneManager.sceneLoaded-=Loaded;Restore();if(instance==this)instance=null;}
+ }
+ // Arrays are cached once. Preserve material property blocks used by tint systems.
+ public sealed class M1ToyLookBinding:MonoBehaviour {
+  Renderer[] renderers;Material[][] original,trial;bool? applied;
+  void Awake(){renderers=GetComponentsInChildren<Renderer>(true);original=renderers.Select(r=>r.sharedMaterials).ToArray();var settings=M1ToyLook.Settings;trial=original.Select(a=>a.Select(m=>{int i=Array.IndexOf(settings.Originals,m);return i>=0&&i<settings.Trial.Length?settings.Trial[i]:m;}).ToArray()).ToArray();}
+  void OnEnable(){Refresh();}
+  public void Refresh(){if(renderers==null)return;bool enabled=M1ToyLook.MaterialsEnabled;if(applied==enabled)return;for(int i=0;i<renderers.Length;i++)if(renderers[i])renderers[i].sharedMaterials=enabled?trial[i]:original[i];applied=enabled;}
+ }
+}

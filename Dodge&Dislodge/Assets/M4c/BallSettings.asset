@@ -12,9 +12,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a5a4da27172e4264b05f6f42c5e82545, type: 3}
   m_Name: BallSettings
   m_EditorClassIdentifier: Assembly-CSharp::DodgeDislodge.M0d.M0dBallSettings
-  Diameter: 0.3
+  Diameter: 0.42
   LowHeight: 0.45
   HighHeight: 1.6
+  HighCrouchDrop: 0.57
   SlowSpeed: 12
   FastSpeed: 22
   CapsuleRadius: 0.35
@@ -31,3 +32,7 @@ MonoBehaviour:
   InterpolationSeconds: 0.08
   BallMaterial: {fileID: 2100000, guid: 647b2083d53fd2b49a162fd7e805fb56, type: 2}
   ShadowMaterial: {fileID: 2100000, guid: 16dc9ef0d2ab7554486b6f96a89d0ae9, type: 2}
+  BallVisualPrefab: {fileID: 1326338134231597146, guid: d681873cc46925440a0ff8167bebd1b9, type: 3}
+  UseCharacterGrip: 1
+  CharacterGripOffset: {x: 0.52, y: 1.1, z: 0.585}
+  CharacterGripCrouchDrop: 0.57

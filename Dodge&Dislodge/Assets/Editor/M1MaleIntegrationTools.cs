@@ -12,10 +12,11 @@ namespace DodgeDislodge.Editor
     public static class M1MaleIntegrationTools
     {
         public const string Assets="Assets/Art/Characters/RoundAthleteMale";
+        public const string AnimationRoot="Assets/Art/Characters/Shared/Animations";
         public const string Model=Assets+"/DD_Male_Crouch_Model_v011.fbx";
-        public const string Crouch=Assets+"/DD_Male@Crouch_PoseSpace_v011.fbx";
-        public const string Walk=Assets+"/DD_Male@Walk_InPlace.fbx";
-        public const string Throw=Assets+"/DD_Male@NeutralToThrowReady.fbx";
+        public const string Crouch=AnimationRoot+"/Crouch/DD_Male@Crouch_PoseSpace_v011.fbx";
+        public const string Walk=AnimationRoot+"/Locomotion/DD_Male@Walk_InPlace.fbx";
+        public const string Throw=AnimationRoot+"/Throw/DD_Male@NeutralToThrowReady.fbx";
         public static string Evidence=>Path.GetFullPath(DodgeDislodge.M0a.M0aLocalSettings.Argument(Environment.GetCommandLineArgs(),"-dd-male-evidence",Path.Combine(Application.dataPath,"../../_art_staging/MaleGameplayTrial_v001")));
         static void Check(bool ok,string text){if(!ok)throw new InvalidOperationException("[Male integration] "+text);}
         public static AnimationClip Animation(string path)=>AssetDatabase.LoadAllAssetsAtPath(path).OfType<AnimationClip>().Single(c=>!c.name.StartsWith("__preview__"));

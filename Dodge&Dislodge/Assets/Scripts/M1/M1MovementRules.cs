@@ -77,9 +77,11 @@ namespace DodgeDislodge.M1
                 {
                     M1CrouchRules.Step(ref s.Crouch,c,input.Crouch,s.Grounded&&!s.Jumping,step,crouchStart+time);
                     bool crouchIntent=s.Grounded&&(s.Crouch.Held||s.Crouch.Phase!=M1CrouchPhase.Standing||s.Crouch.Progress>0);
-                    bool sprint=s.Grounded && !crouchIntent && input.Sprint && !s.SprintExhausted && move.sqrMagnitude>0.001f && s.Stamina>0;
+                    bool chargeMove=s.Grounded&&!s.Jumping&&(input.Charging||(utilities.Enabled&&slot>=0&&slot<2&&utilities.Peer(slot).Charging));
+                    bool slow=crouchIntent||chargeMove;
+                    bool sprint=s.Grounded && !slow && input.Sprint && !s.SprintExhausted && move.sqrMagnitude>0.001f && s.Stamina>0;
                     sprintTime=sprint?Mathf.Min(step,s.Stamina):0;
-                    s.Feet=DodgeDislodge.M4b.M4bRules.Walk(utilities,s.Feet,move*(sprintTime*c.SprintSpeed+(step-sprintTime)*(crouchIntent?c.CrouchSpeed:c.WalkSpeed)),game+time,s.Grounded);
+                    s.Feet=DodgeDislodge.M4b.M4bRules.Walk(utilities,s.Feet,move*(sprintTime*c.SprintSpeed+(step-sprintTime)*(slow?c.CrouchSpeed:c.WalkSpeed)),game+time,s.Grounded);
                     s.Stamina=Mathf.Max(0,s.Stamina-sprintTime);
                     s.Sprinting=sprintTime>0 && s.Stamina>1e-6f;
                     if (sprint && s.Stamina<=1e-6f) {s.Stamina=0;s.SprintExhausted=true;}

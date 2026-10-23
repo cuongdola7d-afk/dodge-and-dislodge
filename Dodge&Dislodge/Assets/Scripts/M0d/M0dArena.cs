@@ -14,7 +14,13 @@ namespace DodgeDislodge.M0d
     {
         public static M0dArena Instance { get; private set; }
         public M0dBallSettings Settings;
+#if UNITY_EDITOR
+        // Validation fixture selects a second real NGO snapshot source; rendering code is shared.
+        [System.NonSerialized] public Unity.Netcode.NetworkManager EditorViewManager;
+#endif
         private GameObject _ball, _shadow;
+        public GameObject RenderedBall => _ball;
+        public bool TryRenderedBall(out Vector3 position){position=_ball?_ball.transform.position:default;return _ball&&_ball.activeInHierarchy;}
         private Material _material, _shadowMaterial;
         private LineRenderer _trail;
         private bool _expanded = true, _fast, _controlsArmed;
@@ -32,24 +38,37 @@ namespace DodgeDislodge.M0d
             Vector2 gui = new Vector2(screenPosition.x, Screen.height - screenPosition.y);
             return (DodgeDislodge.M4c.M4cPrototype.Instance?.Panel.Contains(gui)??false) || (DodgeDislodge.M4b.M4bPrototype.Instance?.Panel.Contains(gui)??false) || (DodgeDislodge.M4a.M4aMatchLoop.Find(M0aSessionController.Instance?.Netcode)?.Panel.Contains(gui)??false) || (DodgeDislodge.M1.M1Prototype.Instance?.HudRect.Contains(gui)??false) || (DodgeDislodge.M3.M3Prototype.Instance?.Panel.Contains(gui)??false) || Panel.Contains(gui) || (M0aSessionController.Instance?.UiRect.Contains(gui) ?? false);
         }
-        private void Awake() { Instance = this; if(DodgeDislodge.M1.M1Prototype.Instance!=null)_expanded=false; }
+        private void Awake() {
+#if UNITY_EDITOR
+            if(EditorViewManager==null)
+#endif
+                Instance = this;
+            if(DodgeDislodge.M1.M1Prototype.Instance!=null)_expanded=false;
+        }
         private void OnDestroy()
         {
             if (Instance == this) Instance = null;
             if (_ball != null) Destroy(_ball);
             if (_shadow != null) Destroy(_shadow);
+            if (_trail != null) Destroy(_trail.gameObject);
             if (_material != null) Destroy(_material);
             if (_shadowMaterial != null) Destroy(_shadowMaterial);
         }
         public void RecordRequest(ulong sequence) { if (_pending.Count > 32) _pending.Clear(); _pending[sequence] = Time.realtimeSinceStartupAsDouble; }
         private bool Snapshot(out M0bMatchSnapshot s, out M0bMatchState match, out M0cRecoveryState recovery)
         {
+#if UNITY_EDITOR
+            if(EditorViewManager!=null){match=M0bMatchState.FindFor(EditorViewManager);recovery=match?.GetComponent<M0cRecoveryState>();s=match?.Snapshot??default;return match?.Ready==true;}
+#endif
             var local = M0aSessionController.Instance;
             match = M0bMatchState.FindFor(local?.Netcode); recovery = match?.GetComponent<M0cRecoveryState>();
             s = local?.Recovery?.LocalStopped == true ? local.Recovery.CachedMatch : match?.Ready == true ? match.Snapshot : local?.Recovery?.CachedMatch ?? default;
             return s.Initialized && local != null && s.RoomId.ToString() == local.Recovery.RoomId;
         }
-        private void Update()
+        private void Update(){if(DodgeDislodge.M2.M2Prototype.Instance==null)RenderAndLegacyInput();}
+        // M2 owns input. Render after gameplay updates and before the character's grip pass.
+        private void LateUpdate(){if(DodgeDislodge.M2.M2Prototype.Instance!=null)RenderAndLegacyInput();}
+        private void RenderAndLegacyInput()
         {
             bool ready = Snapshot(out var s, out var match, out var recovery);
             string room = ready ? s.RoomId.ToString() : "";
@@ -82,6 +101,14 @@ namespace DodgeDislodge.M0d
                     }
                 }
                 Vector3 display = s.Ball.Position;
+                if(s.Ball.Mode==M0dBallMode.Held&&Settings.UseCharacterGrip&&match?.NetworkManager?.SpawnManager!=null){
+                    foreach(var obj in match.NetworkManager.SpawnManager.SpawnedObjects.Values){
+                        var movement=obj.GetComponent<DodgeDislodge.M1.M1Movement>();
+                        if(!movement||!movement.Snapshot.AuthenticationId.Equals(s.Ball.Loop.HolderId))continue;
+                        var pose=movement.PresentationSnapshot;pose.Feet=movement.PresentationFeet;
+                        display=DodgeDislodge.M2.M2BallRules.HeldPosition(pose,s.Ball.Loop.HolderSlot,s.Ball.Loop,Settings.Radius,Settings);break;
+                    }
+                }
                 if (!paused && s.Ball.Mode!=M0dBallMode.Held && match != null && _frames.Count > 1)
                 {
                     double at = s.MatchElapsed(match.ClockNow) - Settings.InterpolationSeconds;
@@ -105,6 +132,9 @@ namespace DodgeDislodge.M0d
                 Show(true);
             }
             if(DodgeDislodge.M2.M2Prototype.Instance!=null)return;
+#if UNITY_EDITOR
+            if(EditorViewManager!=null)return;
+#endif
             var local = M0aSessionController.Instance;
             var engine = match?.GetComponent<M0dBallState>();
             var keyboard = Keyboard.current; var mouse = Mouse.current;
@@ -129,18 +159,29 @@ namespace DodgeDislodge.M0d
             {if(!DodgeDislodge.M1.M1Prototype.TryAim(origin,out direction))return;}
             if (direction.sqrMagnitude > 0.001f) engine.RequestFire(direction.normalized, high ? M0dShotKind.High : M0dShotKind.Low, _fast);
         }
-        private void Show(bool show) { if (_ball != null) _ball.SetActive(show); if (_shadow != null) _shadow.SetActive(show); }
+        private void Show(bool show) { if (_ball != null) _ball.SetActive(show); if (_shadow != null) _shadow.SetActive(show); if(_trail!=null)_trail.gameObject.SetActive(show); }
         private void EnsureVisual()
         {
             if (_ball != null) return;
             _material = new Material(Settings.BallMaterial);
-            _ball = GameObject.CreatePrimitive(PrimitiveType.Sphere); _ball.name = "M0d ball - LOCAL SNAPSHOT VISUAL";
-            var ballCollider=_ball.GetComponent<Collider>();ballCollider.enabled=false;Destroy(ballCollider); _ball.transform.localScale = Vector3.one * Settings.Diameter;
-            _ball.GetComponent<Renderer>().sharedMaterial = _material;
-            _trail = _ball.AddComponent<LineRenderer>(); _trail.sharedMaterial = _material;
+            if(Settings.BallVisualPrefab!=null)_ball=Instantiate(Settings.BallVisualPrefab);
+            else{
+                _ball=GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                var ballCollider=_ball.GetComponent<Collider>();ballCollider.enabled=false;Destroy(ballCollider);
+                _ball.GetComponent<Renderer>().sharedMaterial=_material;
+            }
+            _ball.name = "M0d ball - LOCAL SNAPSHOT VISUAL";
+            _ball.layer=gameObject.layer;
+            _ball.transform.localScale = Vector3.one * Settings.Diameter;
+            // Keep the existing trail and its LOW/HIGH tint separate from the rubber asset.
+            // The prefab's shared material is never written by snapshot colour updates.
+            _trail = new GameObject("M0d existing shot trail - presentation only").AddComponent<LineRenderer>(); _trail.sharedMaterial = _material;
+            _trail.gameObject.layer=gameObject.layer;
+            _trail.transform.localScale=_ball.transform.localScale; // retain the old attached trail's transform scale
             _trail.startWidth = 0.07f; _trail.endWidth = 0.015f; _trail.useWorldSpace = true;
             _shadowMaterial = new Material(Settings.ShadowMaterial); _shadowMaterial.color = new Color(0.03f, 0.03f, 0.03f);
             _shadow = GameObject.CreatePrimitive(PrimitiveType.Sphere); _shadow.name = "M0d height reference";
+            _shadow.layer=gameObject.layer;
             var shadowCollider=_shadow.GetComponent<Collider>();shadowCollider.enabled=false;Destroy(shadowCollider); _shadow.transform.localScale = new Vector3(0.38f, 0.01f, 0.38f);
             _shadow.GetComponent<Renderer>().sharedMaterial = _shadowMaterial;
         }

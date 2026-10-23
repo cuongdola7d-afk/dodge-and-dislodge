@@ -169,7 +169,8 @@ namespace DodgeDislodge.M1
             }
             _inputArmed=input; // menu/focus/pause edges are discarded, never buffered
             WorldInputDirection=frame.Direction;
-            frame.Aim=M1CameraControls.Facing(s.Aim,frame.Direction,DodgeDislodge.M2.M2Prototype.Instance?.Charge.Active==true,s.Dashing||s.Jumping);
+            frame.Charging=DodgeDislodge.M2.M2Prototype.Instance?.Charge.Active==true;
+            frame.Aim=M1CameraControls.Facing(s.Aim,frame.Direction,DodgeDislodge.M2.M2Prototype.Instance?.Charge.Active==true,s.Dashing);
             M1MovementRules.Step(ref s,Settings,frame,Time.deltaTime,slot,false,match.Snapshot.Utilities,match.Snapshot.MatchElapsed(match.ClockNow),match.Snapshot.Arena);
             _motion.Value=s;Apply(s,false);
         }

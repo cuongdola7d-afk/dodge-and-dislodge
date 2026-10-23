@@ -9,6 +9,8 @@ namespace DodgeDislodge.M0d
         [Min(0.01f)] public float Diameter = 0.3f;
         [Tooltip("World-space launch center height. HIGH stays level until first wall; LOW uses gravity immediately.")]
         public float LowHeight = 0.45f, HighHeight = 1.6f;
+        [Tooltip("HIGH launch height reduction at full crouch. Sampled once at release; independent of held grip.")]
+        [Min(0)] public float HighCrouchDrop = .57f;
         public float SlowSpeed = 12, FastSpeed = 22;
         public float CapsuleRadius = 0.5f, CapsuleHeight = 2;
         public float CourtHalfWidth = 10, CourtHalfDepth = 6;
@@ -26,6 +28,13 @@ namespace DodgeDislodge.M0d
         [Header("Replica display only: no prediction / no hit decisions")]
         [Range(0, 0.2f)] public float InterpolationSeconds = 0.08f;
         public Material BallMaterial, ShadowMaterial;
+        [Tooltip("Presentation only. One unit-diameter mesh, scaled once by Diameter. No physics components.")]
+        public GameObject BallVisualPrefab;
+        [Header("Held pose only; does not change launch points or collision geometry")]
+        public bool UseCharacterGrip;
+        [Tooltip("Right / up / forward from feet, in aim space. Same for LOW and HIGH.")]
+        public Vector3 CharacterGripOffset = new Vector3(.48f, 1.1f, .54f);
+        public float CharacterGripCrouchDrop = .57f;
         public float Radius => Diameter * 0.5f;
     }
 }

@@ -12,7 +12,7 @@ namespace DodgeDislodge.M3 {
     // Preserve every vertical pose/velocity, generation and deadline; ragdoll stays physical.
     if(arena.Enabled&&b.Phase==M3Phase.Falling&&!M4c.M4cFloor.Contains(arena,b.Torso.Position)){
      Vector3 shift=b.SafeFeet-b.Torso.Position;shift.y=0;
-     for(int i=0;i<6;i++){var bone=b.Bone(i);bone.Position+=shift;b.SetBone(i,bone);}rig.Load(b);
+     for(int i=0;i<M3RigDefinition.Count;i++){var bone=b.Bone(i);bone.Position+=shift;b.SetBone(i,bone);}rig.Load(b);
      Trace(b,"replacement safe landing retarget after zone shrink");
     }
     float dt=Mathf.Min(p.PhysicsStep,remaining);
@@ -39,7 +39,7 @@ namespace DodgeDislodge.M3 {
     }
    }
   }
-  private static bool Finite(M3Body b){for(int i=0;i<6;i++)if(!M0d.M0dBallRules.Finite(b.Bone(i).Position)||!M0d.M0dBallRules.Finite(b.Bone(i).Velocity))return false;return true;}
+  private static bool Finite(M3Body b){for(int i=0;i<M3RigDefinition.Count;i++)if(!M0d.M0dBallRules.Finite(b.Bone(i).Position)||!M0d.M0dBallRules.Finite(b.Bone(i).Velocity))return false;return true;}
   private static bool Outside(M3Body b,float w,float d){var root=b.Torso.Position;return root.y<-.3f||root.y>20||root.z<-d||root.z>d||root.x<(b.Slot==0?-w:0)||root.x>(b.Slot==0?0:w);}
   private static void Trace(M3Body b,string why)=>Debug.Log($"[M3] slot={b.Slot} gen={b.Generation} shot={b.HitShot} phase={b.Phase} game={b.SimulatedSeconds:F3} {why}");
  }

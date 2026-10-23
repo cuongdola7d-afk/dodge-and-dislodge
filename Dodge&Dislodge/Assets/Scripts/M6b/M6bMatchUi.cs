@@ -70,6 +70,8 @@ namespace DodgeDislodge.M6b
             // HUD is informational: only the menu button accepts UI events. Bounds still gate gameplay clicks.
             hud.Query<VisualElement>().ForEach(x => x.pickingMode = PickingMode.Ignore);
             menuButton = root.Q<Button>("match-menu"); menuButton.pickingMode = PickingMode.Position;
+            // Gameplay uses WASD/Space. HUD buttons accept pointer clicks; Esc opens the menu.
+            hud.Query<VisualElement>().ForEach(x => { x.focusable = false; x.tabIndex = -1; });
             primary = root.Q<Button>("primary"); secondary = root.Q<Button>("secondary"); tertiary = root.Q<Button>("tertiary");
             volume = root.Q<Slider>("match-volume"); volume.SetValueWithoutNotify(AudioListener.volume);
             for (int side = 0; side < 2; side++)
@@ -90,7 +92,7 @@ namespace DodgeDislodge.M6b
             primary.clicked += Primary; secondary.clicked += Secondary; tertiary.clicked += Tertiary; menuButton.clicked += OpenMenu;
             volume.RegisterValueChangedCallback(VolumeChanged);
             root.RegisterCallback<PointerDownEvent>(PointerDown, TrickleDown.TrickleDown);
-            root.RegisterCallback<NavigationSubmitEvent>(Submit, TrickleDown.TrickleDown);
+            documentRoot.RegisterCallback<NavigationSubmitEvent>(Submit, TrickleDown.TrickleDown);
             documentRoot.RegisterCallback<NavigationMoveEvent>(Navigate, TrickleDown.TrickleDown);
             subscribed = true;
         }
@@ -100,7 +102,7 @@ namespace DodgeDislodge.M6b
             primary.clicked -= Primary; secondary.clicked -= Secondary; tertiary.clicked -= Tertiary; menuButton.clicked -= OpenMenu;
             volume.UnregisterValueChangedCallback(VolumeChanged);
             root.UnregisterCallback<PointerDownEvent>(PointerDown, TrickleDown.TrickleDown);
-            root.UnregisterCallback<NavigationSubmitEvent>(Submit, TrickleDown.TrickleDown);
+            documentRoot.UnregisterCallback<NavigationSubmitEvent>(Submit, TrickleDown.TrickleDown);
             documentRoot.UnregisterCallback<NavigationMoveEvent>(Navigate, TrickleDown.TrickleDown);
             subscribed = false;
         }
@@ -110,7 +112,13 @@ namespace DodgeDislodge.M6b
             PlayerPrefs.SetFloat("dd.m6a.volume", e.newValue); // Same local setting as M6a.
         }
         void PointerDown(PointerDownEvent e) => FenceActions();
-        void Submit(NavigationSubmitEvent e) => FenceActions();
+        void Submit(NavigationSubmitEvent e)
+        {
+            if(active && ScreenState == M6bScreen.Hud){
+                documentRoot.panel?.focusController?.IgnoreEvent(e);e.StopImmediatePropagation();Blur();return;
+            }
+            FenceActions();
+        }
         void Navigate(NavigationMoveEvent e)
         {
             if (!active || ScreenState != M6bScreen.Hud) return;
@@ -120,7 +128,7 @@ namespace DodgeDislodge.M6b
             // navigation can target it when no child has focus. Tab/Enter and
             // navigation inside an actual modal retain their normal behavior.
             documentRoot.panel?.focusController?.IgnoreEvent(e);
-            e.StopPropagation();
+            e.StopImmediatePropagation();Blur();
         }
         void Blur() { (root?.panel?.focusController?.focusedElement as VisualElement)?.Blur(); GUIUtility.keyboardControl = 0; }
         void FenceActions()
@@ -214,17 +222,11 @@ namespace DodgeDislodge.M6b
                 ScreenState = next; Blur(); FenceActions(); RenderOverlay(true); nextRefresh = 0;
             }
             bool blocks = ScreenState != M6bScreen.Hud || c.UiBusy || !c.CanControl;
-            bool pointer = Mouse.current != null && PointerOverUi(Mouse.current.position.ReadValue());
             bool uiFocused = root.panel?.focusController?.focusedElement is VisualElement focused && root.Contains(focused);
-            var keyboard = Keyboard.current;
-            bool movementHeld = keyboard != null && (keyboard.wKey.isPressed || keyboard.aKey.isPressed ||
-                keyboard.sKey.isPressed || keyboard.dKey.isPressed);
-            // Explicit Tab focus must not leave the HUD locking movement. Keep
-            // the release fence so returning to play cannot fire a held action.
-            if (uiFocused && ScreenState == M6bScreen.Hud &&
-                (movementHeld || !pointer && Mouse.current?.leftButton.wasPressedThisFrame == true))
-            { Blur(); FenceActions(); uiFocused = false; }
-            c.ExternalUiBlocksInput = inputFence.Block(blocks || pointer || uiFocused, Application.isFocused, ActionHeld());
+            // A stray HUD focus is not a modal transition. Do not fence a held Space/charge.
+            if(uiFocused && ScreenState == M6bScreen.Hud){Blur();uiFocused=false;}
+            // Pointer-over-HUD gates mouse actions in M2; it must not block WASD/Space.
+            c.ExternalUiBlocksInput = inputFence.Block(blocks || uiFocused, Application.isFocused, ActionHeld());
             if (Time.unscaledTime >= nextRefresh)
             { RenderHud(); RenderOverlay(false); nextRefresh = Time.unscaledTime + .05f; }
             RenderCharge();

@@ -66,12 +66,15 @@ namespace DodgeDislodge.Editor
         static async Task Delay(double seconds){double end=Time.realtimeSinceStartupAsDouble+seconds;while(Time.realtimeSinceStartupAsDouble<end)await Task.Yield();}
         static void Set(object o,string name,object v)=>o.GetType().GetField(name,F).SetValue(o,v);
         static NetworkVariable<M1MovementSnapshot> State(M1Movement m)=>(NetworkVariable<M1MovementSnapshot>)typeof(M1Movement).GetField("_motion",F).GetValue(m);
-        static NetworkConfig Config(UnityTransport t){var c=new NetworkConfig{NetworkTransport=t,NetworkTopology=NetworkTopologyTypes.DistributedAuthority,AutoSpawnPlayerPrefabClientSide=false,EnableSceneManagement=false};c.Prefabs.NetworkPrefabsLists.Add(AssetDatabase.LoadAssetAtPath<NetworkPrefabsList>("Assets/M1/NetworkPrefabs.asset"));return c;}
+        static NetworkConfig Config(UnityTransport t){var c=new NetworkConfig{NetworkTransport=t,NetworkTopology=NetworkTopologyTypes.DistributedAuthority,AutoSpawnPlayerPrefabClientSide=false,EnableSceneManagement=false};var list=AssetDatabase.LoadAssetAtPath<NetworkPrefabsList>("Assets/M1/NetworkPrefabs.asset");
+            if(JumpResponse||MaleRagdoll){var trial=ScriptableObject.CreateInstance<NetworkPrefabsList>();foreach(var entry in list.PrefabList)trial.Add(entry.Prefab.GetComponent<M0bMatchState>()?new NetworkPrefab{Prefab=AssetDatabase.LoadAssetAtPath<GameObject>(JumpMatchPath)}:entry);list=trial;}
+            c.Prefabs.NetworkPrefabsLists.Add(list);return c;}
         static void Layers(GameObject go,int layer){foreach(var t in go.GetComponentsInChildren<Transform>(true))t.gameObject.layer=layer;}
         static M1Movement Spawn(NetworkManager n,string id,int slot){
             var obj=UnityEngine.Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(M1ProjectTools.PlayerPath)).GetComponent<NetworkObject>();Set(obj,"NetworkManagerOwner",n);obj.SpawnAsPlayerObject(n.LocalClientId);
             var cap=obj.GetComponent<M0aCapsule>();((NetworkVariable<FixedString64Bytes>)typeof(M0aCapsule).GetField("_authenticationId",F).GetValue(cap)).Value=new FixedString64Bytes(id);
             ((NetworkVariable<int>)typeof(M0aCapsule).GetField("_side",F).GetValue(cap)).Value=slot;
+            if(FemaleTrial)Check(cap.SetCharacterChoice(slot==0?(byte)1:(byte)0),"owner writes test character choice");
             var m=obj.GetComponent<M1Movement>();var s=M1MovementRules.Create(m.Settings,Room,id,slot,0);s.Aim=slot==0?Vector3.right:Vector3.left;State(m).Value=s;return m;
         }
         static void Seed(M1Movement m,int slot,Vector3 feet){
@@ -85,7 +88,10 @@ namespace DodgeDislodge.Editor
             root.GetComponent<M1Movement>().BodyVisual.GetComponent<Renderer>().enabled=false;
             var sample=root.AddComponent<M1CrouchVisual>();sample.Character=visual.Character;sample.CrouchPoseSpace=visual.CrouchPoseSpace;
             var camera=Camera.main;var target=RenderTexture.GetTemporary(960,540,24);
+            GameObject warmBall=null;
+            if(CherryBall||Penetration||ChargeAim){warmBall=UnityEngine.Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(CherryBallTools.Prefab));warmBall.transform.position=new Vector3(0,.15f,0);warmBall.transform.localScale=Vector3.one*.3f;}
             foreach(float p in new[]{0f,1f,.5f,0f}){sample.Sample(p);UnityEngine.Rendering.RenderPipeline.SubmitRenderRequest(camera,new UnityEngine.Rendering.Universal.UniversalRenderPipeline.SingleCameraRequest{destination=target});}
+            if(warmBall){warmBall.SetActive(false);UnityEngine.Object.Destroy(warmBall);}
             RenderTexture.ReleaseTemporary(target);root.SetActive(false);UnityEngine.Object.Destroy(root);
             Debug.Log("[Male gameplay] Warmed actual character materials before network start; no lease/timing parameters changed.");
         }
@@ -103,7 +109,7 @@ namespace DodgeDislodge.Editor
             Set(session,"<PlayerId>k__BackingField","male-A");Set(session,"<DisplayName>k__BackingField","Male local test");Set(session.Recovery,"<RoomId>k__BackingField",Room);
             session.MatchUiOwnsOverlay=true;session.FrontendVisible=false;session.ExternalUiBlocksInput=false;
             host=session.Netcode;var ht=host.GetComponent<UnityTransport>();host.NetworkConfig=Config(ht);ht.SetConnectionData("127.0.0.1",0,"127.0.0.1");Check(host.StartHost(),"native DA host started");
-            var obj=UnityEngine.Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(M0bProjectTools.PrefabPath)).GetComponent<NetworkObject>();Set(obj,"NetworkManagerOwner",host);obj.Spawn();match=obj.GetComponent<M0bMatchState>();
+            var obj=UnityEngine.Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(JumpResponse||MaleRagdoll?JumpMatchPath:M0bProjectTools.PrefabPath)).GetComponent<NetworkObject>();Set(obj,"NetworkManagerOwner",host);obj.Spawn();match=obj.GetComponent<M0bMatchState>();
             var a=new Context{Manager=host,AuthenticationId="male-A",A=host.LocalClientId};match.Context=a;recovery=match.GetComponent<M0cRecoveryState>();recovery.Context=a;
             await Wait(()=>match.Ready,"host match ready");left=Spawn(host,"male-A",0);
             client=new GameObject("Male actual UTP loopback peer",typeof(NetworkManager),typeof(UnityTransport)).GetComponent<NetworkManager>();var ct=client.GetComponent<UnityTransport>();client.NetworkConfig=Config(ct);ct.SetConnectionData("127.0.0.1",ht.GetLocalEndpoint().Port);
@@ -111,7 +117,7 @@ namespace DodgeDislodge.Editor
             var b=new Context{Manager=client,AuthenticationId="male-B",A=host.LocalClientId,B=client.LocalClientId};a.B=client.LocalClientId;peer.Context=b;peerRecovery=peer.GetComponent<M0cRecoveryState>();peerRecovery.Context=b;right=Spawn(client,"male-B",1);
             await Wait(()=>recovery.Snapshot.Armed&&peerRecovery.Ready,"recovery handshake");
             var ls=left.Snapshot;ls.Epoch=recovery.Snapshot.Epoch;State(left).Value=ls;var rs=right.Snapshot;rs.Epoch=peerRecovery.Snapshot.Epoch;State(right).Value=rs;
-            await Wait(()=>session.GameReadyCount==2,"both native bodies restored");Check(match.TryDebug(M0bDebugOperation.Phase,0,(int)M0bPhase.Playing),"actual match Playing transition");
+            await Wait(()=>session.GameReadyCount==2,"both native bodies restored");if(JumpResponse||MaleRagdoll)await StartJumpMatch();else Check(match.TryDebug(M0bDebugOperation.Phase,0,(int)M0bPhase.Playing),"actual match Playing transition");
             if(!match.GetComponent<M3State>())match.gameObject.AddComponent<M3State>();if(!peer.GetComponent<M3State>())peer.gameObject.AddComponent<M3State>();
             await Wait(()=>match.Snapshot.Bodies.Enabled&&left.Snapshot.BodyGeneration==match.Snapshot.Bodies.Left.Generation,"body generation initialized");
             reader=client.SpawnManager.SpawnedObjects[left.NetworkObjectId].GetComponent<M1Movement>();
@@ -140,6 +146,9 @@ namespace DodgeDislodge.Editor
             Check(!left.GetComponent<CapsuleCollider>().enabled&&!left.BodyVisual.gameObject.activeSelf,"native body/collider hidden during ragdoll");
             for(int i=0;i<2;i++){var rig=match.GetComponent<M3State>().Rig(i);if(rig!=null)foreach(var part in rig.Parts)Layers(part.gameObject,30);var pr=peer.GetComponent<M3State>().Rig(i);if(pr!=null)foreach(var part in pr.Parts)Layers(part.gameObject,31);}
             await Wait(()=>match.Snapshot.Bodies.Left.Phase==M3Phase.Playing&&left.GetComponent<M1CharacterVisual>().ModelVisible&&reader.GetComponent<M1CharacterVisual>().ModelVisible,"native recover/respawn visual return",18);
+            // Ragdoll v002 eases the displayed body back after gameplay resumes.
+            // Wait for that existing presentation blend before checking exact feet alignment.
+            await Wait(()=>Vector3.Distance(left.GetComponent<M1CharacterVisual>().Character.transform.position,left.PresentationFeet)<.0001f&&Vector3.Distance(reader.GetComponent<M1CharacterVisual>().Character.transform.position,reader.PresentationFeet)<.0001f,"recover presentation blend settles at owner/reader feet");
             await ExpectPose();Check(left.Snapshot.BodyGeneration==match.Snapshot.Bodies.Left.Generation,"new generation model, no old body ghost");
         }
         static async Task Suite(){
@@ -187,11 +196,11 @@ namespace DodgeDislodge.Editor
         public static void StartInteractive(){if(EditorApplication.isPlayingOrWillChangePlaymode){Debug.LogWarning("Stop Play first; the local trial never replaces an active session.");return;}if(!UnityEngine.Object.FindFirstObjectByType<M0aSessionController>()){Debug.LogWarning("Open M6aFrontend or M6bFrontend before starting the local trial.");return;}batch=false;UnityEditor.SessionState.SetBool("dd.male.batch",false);UnityEditor.SessionState.SetBool("dd.male.pending",true);UnityEditor.SessionState.SetBool("dd.male.human",true);EditorApplication.EnterPlaymode();}
         public static void RunBatch(){batch=true;UnityEditor.SessionState.SetBool("dd.male.batch",true);try{EditorSceneManager.OpenScene(M6aProjectTools.ScenePath);M1MaleIntegrationTools.Prepare();if(!Focused&&!Review){M1RegressionChecks.Run();M2RegressionChecks.Run();}UnityEditor.SessionState.SetBool("dd.male.human",false);UnityEditor.SessionState.SetBool("dd.male.pending",true);EditorApplication.EnterPlaymode();}catch(Exception e){Fail(e);}}
         static async void Entered(PlayModeStateChange s){
-            if(s==PlayModeStateChange.EnteredEditMode&&UnityEditor.SessionState.GetBool("dd.male.exit",false)){UnityEditor.SessionState.SetBool("dd.male.exit",false);if(UnityEditor.SessionState.GetBool("dd.male.batch",false))EditorApplication.Exit(0);return;}
+            if(s==PlayModeStateChange.EnteredEditMode&&UnityEditor.SessionState.GetBool("dd.male.exit",false)){UnityEditor.SessionState.SetBool("dd.male.exit",false);if(UnityEditor.SessionState.GetBool("dd.male.batch",false)){if(JumpResponse||MaleRagdoll)CleanupJumpFixture();EditorApplication.Exit(0);}return;}
             if(s!=PlayModeStateChange.EnteredPlayMode||!UnityEditor.SessionState.GetBool("dd.male.pending",false))return;
             UnityEditor.SessionState.SetBool("dd.male.pending",false);batch=UnityEditor.SessionState.GetBool("dd.male.batch",false);
-            try{bool human=UnityEditor.SessionState.GetBool("dd.male.human",false);await Delay(.2);if(!human&&!Focused&&!Review&&!HighFlight&&!Locomotion&&!CameraControls)M3RegressionChecks.Run();Warmup();await Delay(.1);await Setup(!human);if(human){Debug.Log("[Male gameplay] Human-input local fixture ready. Auth/Lobby simulated, NGO/UTP real.");return;}if(CameraControls)await CameraControlsSuite();else if(Locomotion)await LocomotionSuite();else if(HighFlight)await HighFlightSuite();else if(Focused)await FocusedSuite();else await Suite();capture.StopCapture();session.Recovery.Cancel();await M0aNetworkShutdown.StopAsync(client,null);await M0aNetworkShutdown.StopAsync(host,null);Debug.Log("[Male gameplay] SCRIPTED NATIVE LOCAL+TWO-PEER PASS; physical keyboard/mouse and online NOT tested.");UnityEditor.SessionState.SetBool("dd.male.exit",true);EditorApplication.ExitPlaymode();}catch(Exception e){Fail(e);}}
+            try{bool human=UnityEditor.SessionState.GetBool("dd.male.human",false);await Delay(.2);if(!human&&!Focused&&!Review&&!HighFlight&&!Locomotion&&!CameraControls&&!ChargeMoveJump&&!ThrowFlow&&!CherryBall&&!Penetration&&!ChargeAim&&!ToyLook&&!Expressions&&!RunArms)M3RegressionChecks.Run();if(MaleRagdoll)MaleRagdollDynamicsChecks.Run();Warmup();await Delay(.1);if(ChargeMoveJump||ThrowFlow||CherryBall||Penetration||ChargeAim)await ChargeMoveJumpChecks.UiEvents();await Setup(!human);if(human){Debug.Log("[Male gameplay] Human-input local fixture ready. Auth/Lobby simulated, NGO/UTP real.");return;}if(MaleRagdoll)await MaleRagdollSuite();else if(JumpResponse)await JumpResponseSuite();else if(RunArms)await RunArmsSuite();else if(Expressions)await ExpressionSuite();else if(ToyLook)await ToyLookSuite();else if(ChargeAim)await ChargeAimSuite();else if(Penetration)await PenetrationSuite();else if(CherryBall)await CherryBallSuite();else if(ThrowFlow)await ThrowFlowSuite();else if(ChargeMoveJump)await ChargeMoveJumpSuite();else if(CameraControls)await CameraControlsSuite();else if(Locomotion)await LocomotionSuite();else if(HighFlight)await HighFlightSuite();else if(Focused)await FocusedSuite();else await Suite();capture.StopCapture();session.Recovery.Cancel();await M0aNetworkShutdown.StopAsync(client,null);await M0aNetworkShutdown.StopAsync(host,null);Debug.Log("[Male gameplay] SCRIPTED NATIVE LOCAL+TWO-PEER PASS; physical keyboard/mouse and online NOT tested.");UnityEditor.SessionState.SetBool("dd.male.exit",true);EditorApplication.ExitPlaymode();}catch(Exception e){Fail(e);}}
         static void Exit(PlayModeStateChange s){if(s==PlayModeStateChange.EnteredEditMode&&batch)EditorApplication.Exit(0);}
-        static void Fail(Exception e){session?.Recovery?.Cancel();Directory.CreateDirectory(M1MaleIntegrationTools.Evidence);File.WriteAllText(Path.Combine(M1MaleIntegrationTools.Evidence,"failure.txt"),e.ToString()+"\n"+string.Join("\n",results));Debug.LogException(e);if(batch)EditorApplication.Exit(1);}
+        static void Fail(Exception e){if(MaleRagdoll)SaveRagdollAudit();session?.Recovery?.Cancel();Directory.CreateDirectory(M1MaleIntegrationTools.Evidence);File.WriteAllText(Path.Combine(M1MaleIntegrationTools.Evidence,"failure.txt"),e.ToString()+"\n"+string.Join("\n",results));Debug.LogException(e);if(batch)EditorApplication.Exit(1);}
     }
 }
