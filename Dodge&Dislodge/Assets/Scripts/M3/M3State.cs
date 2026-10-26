@@ -47,7 +47,7 @@ namespace DodgeDislodge.M3 {
     }
     float width=m.Arena.Enabled?m.Arena.InitialWidth:m.Ball.Loop.Enabled?m.Ball.Loop.HalfWidth:10;
     float depth=m.Arena.Enabled?m.Arena.InitialDepth:m.Ball.Loop.Enabled?m.Ball.Loop.HalfDepth:6;
-    _models[slot].Present(b,width,depth,source,!ShowPhysicsBlocks);_rigs[slot]?.SetVisible(ShowPhysicsBlocks);
+    _models[slot].SetGlove(m.Utilities.Enabled&&m.Utilities.Peer(slot).Glove);_models[slot].Present(b,width,depth,source,!ShowPhysicsBlocks);_rigs[slot]?.SetVisible(ShowPhysicsBlocks);
    }
   }
   public bool RestoreBeforeAck(int slot) {

@@ -18,6 +18,8 @@ namespace DodgeDislodge.M1
     [DefaultExecutionOrder(250)]
     public sealed partial class M1CharacterVisual : MonoBehaviour
     {
+        M1WornGlove wornGlove;M1GloveVisualSettings wornSettings;public bool HasPowerGlove{get;private set;}public bool WornGloveVisible=>wornGlove!=null&&wornGlove.Visible;
+
         public M1Movement Movement;
         public Animator Character;
         public AnimationClip CrouchPoseSpace,WalkInPlace,NeutralToThrowReady;
@@ -82,7 +84,7 @@ namespace DodgeDislodge.M1
         ulong generation;string room="";bool clockValid;
         void Awake(){Movement=Movement?Movement:GetComponent<M1Movement>();aim=Movement&&Movement.AimVisual?Movement.AimVisual.GetComponent<Renderer>():null;if(aim)aim.enabled=false;ConfigureSkins();}
         void ConfigureSkins(){
-            if(!Character)return;if(PresentedCharacter==0)M1ToyLook.Attach(Character.gameObject);skins=Character.GetComponentsInChildren<SkinnedMeshRenderer>(true);
+            if(!Character)return;M1ToyLook.Attach(Character.gameObject);skins=Character.GetComponentsInChildren<SkinnedMeshRenderer>(true);
             // Same fix verified in hair Play Mode v003: include inactive cosmetic choices.
             foreach(var r in skins){r.updateWhenOffscreen=true;r.forceMatrixRecalculationPerRender=true;}
             SelectHair(HairIndex);
@@ -130,7 +132,7 @@ namespace DodgeDislodge.M1
                 ConfigureGrip();
                 jumpClip=Clip(graph,JumpMotion);finalMotion=AnimationMixerPlayable.Create(graph,3);graph.Connect(movingCharge,0,finalMotion,0);graph.Connect(jumpClip,0,finalMotion,1);graph.Connect(dashMotion,0,finalMotion,2);
             }
-            AnimationPlayableOutput.Create(graph,"Character",Character).SetSourcePlayable(extended?(Playable)finalMotion:mixer);graph.Play();
+            AnimationPlayableOutput.Create(graph,"Character",Character).SetSourcePlayable(BuildGlueGraph(BuildHealGraph(extended?(Playable)finalMotion:mixer)));graph.Play();
         }
         void LateUpdate(){
             SyncAppearance();
@@ -153,7 +155,8 @@ namespace DodgeDislodge.M1
             if(aim&&capsule)aim.sharedMaterial=capsule.sharedMaterial;
             UpdateWire(visible);
             ObserveAcceptedThrow(match,s,slot,visible&&UseModel);
-            if(!visible||!UseModel){ResetExpressionPose();clockValid=false;return;}
+            HasPowerGlove=match?.Ready==true&&slot>=0&&match.Snapshot.Utilities.Enabled&&match.Snapshot.Utilities.Peer(slot).Glove;
+            if(!visible||!UseModel){if(wornGlove!=null)wornGlove.Draw(false,gameObject.layer);ResetGlueVisual();ResetHealVisual();ResetExpressionPose();clockValid=false;return;}
             Character.transform.SetPositionAndRotation(Movement.PresentationFeet,Quaternion.LookRotation(s.Aim.sqrMagnitude>.001f?s.Aim:Vector3.forward));
             Character.transform.localScale=Vector3.one;
             BuildGraph();if(!graph.IsValid())return;
@@ -191,13 +194,19 @@ namespace DodgeDislodge.M1
                 preview=Mathf.Clamp(.04f+age/Mathf.Max(.001f,Movement.Settings.JumpSeconds),.04f,.08f);
             PresentedJumpPreview=preview>=0;
             if(extended)UpdateLocomotion(s,dt,throwProgress,preview);
+            UpdateHeal(match,s,slot,paused,changedScope);
+            UpdateGlue(match,s,slot,paused);
+            wornGlove?.Restore();wornSettings??=Resources.Load<M1GloveVisualSettings>("GloveVisualSettings");
             RemoveExpressionOffsets();
             graph.Evaluate(0);
             ApplyExpressions(s,dt,paused,held,charging,changedScope);
             ApplyGripAndFollowThrough(match,s,slot,held);
-            float p=PresentedCrouch,drop=HipDrop*p*p*(3-2*p);float tuck=Mathf.InverseLerp(ClothTuckStartsAtDrop,ClothTuckFullAtDrop,drop)*100;
+            ApplyHealDetails(held);
+            ApplyGlueDetails(s);
+            float p=PresentedCrouch,drop=Mathf.Lerp(HipDrop*p*p*(3-2*p),.29f,PresentedHealWeight);float tuck=Mathf.InverseLerp(ClothTuckStartsAtDrop,ClothTuckFullAtDrop,drop)*100;
             foreach(var r in skins){int index=r.sharedMesh.GetBlendShapeIndex("CrouchClothTuck");if(index>=0)r.SetBlendShapeWeight(index,tuck);}
             BlendBodyReturn(match,s,paused,dt);
+            if(wornGlove==null)wornGlove=new M1WornGlove(Character.transform,skins);wornGlove.Draw(HasPowerGlove,gameObject.layer);
         }
         static float DirectionWeight(Vector3 local,int index){float total=Mathf.Abs(local.x)+Mathf.Abs(local.z);if(total<.001f)return index==0?1:0;return Mathf.Max(0,index==0?local.z:index==1?-local.z:index==2?-local.x:local.x)/total;}
         // Speed the leg tuck at takeoff; keep apex and landing aligned to gameplay.
@@ -258,7 +267,7 @@ namespace DodgeDislodge.M1
                 wires[j].enabled=true;wires[j].SetPositions(points);
             }
         }
-        void OnDisable(){ResetExpressionPose();ClearBodyReturn();if(graph.IsValid())graph.Destroy();if(chargeHandles.IsCreated)chargeHandles.Dispose();if(chargeUpperBody.IsCreated)chargeUpperBody.Dispose();clockValid=false;throwScopeValid=throwActive=haveGrip=false;if(capsule)capsule.enabled=true;if(aim)aim.enabled=false;if(Character)Character.gameObject.SetActive(false);if(wires!=null)foreach(var w in wires)if(w)w.enabled=false;}
-        void OnDestroy(){if(wireMaterial)Destroy(wireMaterial);}
+        void OnDisable(){wornGlove?.Dispose();wornGlove=null;ResetGlueVisual();ResetHealVisual();ResetExpressionPose();ClearBodyReturn();if(graph.IsValid())graph.Destroy();if(chargeHandles.IsCreated)chargeHandles.Dispose();if(chargeUpperBody.IsCreated)chargeUpperBody.Dispose();clockValid=false;throwScopeValid=throwActive=haveGrip=false;if(capsule)capsule.enabled=true;if(aim)aim.enabled=false;if(Character)Character.gameObject.SetActive(false);if(wires!=null)foreach(var w in wires)if(w)w.enabled=false;}
+        void OnDestroy(){DisposeGlue();DisposeHealProps();if(wireMaterial)Destroy(wireMaterial);}
     }
 }

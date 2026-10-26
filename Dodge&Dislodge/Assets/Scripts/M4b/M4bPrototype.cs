@@ -5,7 +5,8 @@ namespace DodgeDislodge.M4b {
  public sealed class M4bPrototype:MonoBehaviour {
  public static M4bPrototype Instance{get;private set;}public M4bSettings Settings;
  readonly M4bInputGate hotkeys=new M4bInputGate();bool expanded,preview;int cell,fenceFrame=-1;ulong previewItem;string scope="";Vector3 center;bool legal;string localReason="";M4bSnapshot rendered;string renderedRoom="";
- readonly Dictionary<ulong,GameObject> drops=new Dictionary<ulong,GameObject>(),zones=new Dictionary<ulong,GameObject>();readonly List<Material> materials=new List<Material>();readonly Dictionary<Color,Material> colorMaterials=new Dictionary<Color,Material>();LineRenderer previewRing;
+ readonly Dictionary<ulong,GameObject> drops=new Dictionary<ulong,GameObject>(),zones=new Dictionary<ulong,GameObject>();readonly List<Material> materials=new List<Material>();readonly Dictionary<Color,Material> colorMaterials=new Dictionary<Color,Material>();LineRenderer previewRing,previewArc;M4bGlueVisual glueVisual;
+ public bool GluePreviewActive=>preview;public Vector3 GlueTarget=>center;public bool GlueTargetLegal=>legal;
  public bool BallInputBlocked=>preview||Time.frameCount<=fenceFrame;
  public bool PickupInputBlocked=>preview;
  public Rect Panel=>new Rect(12,Screen.height-(expanded?402:206)-12,DodgeDislodge.M4a.M4aMatchLoop.ColumnWidth(330),expanded?402:206);
@@ -14,13 +15,13 @@ namespace DodgeDislodge.M4b {
  s=c?.Recovery?.LocalStopped==true?c.Recovery.CachedMatch:m?.Ready==true?m.Snapshot:c?.Recovery?.CachedMatch??default;
  slot=c==null?-1:s.FindSlot(c.PlayerId);return c!=null&&(c.Session!=null||c.Recovery.IsRecovering||c.Recovery.LocalStopped)&&s.Utilities.Enabled&&s.RoomId.ToString()==c.Recovery.RoomId&&slot>=0;
  }
- void Awake(){Instance=this;}
+ void Awake(){Instance=this;gameObject.AddComponent<M4bGluePreviewLate>().Owner=this;}
  void OnDestroy(){Clear();foreach(var m in materials)if(m!=null)Destroy(m);if(Instance==this)Instance=null;}
  void OnApplicationFocus(bool focused){hotkeys.Fence();if(!focused)CancelPreview("Focus lost");FenceMouse();}
  void OnDisable(){CancelPreview("Disabled");Clear();}
  void FenceMouse(){fenceFrame=Time.frameCount;var mouse=Mouse.current;M2Prototype.Instance?.Charge.FenceHeldButtons(mouse?.leftButton.isPressed==true,mouse?.rightButton.isPressed==true);}
  void CancelBall(string reason){M2Prototype.Instance?.Charge.Cancel(reason);FenceMouse();if(Read(out _,out _,out _,out var u)&&u?.Playable==true)u.Request(0,M4bAction.ChargeStop);}
- public void CancelPreview(string reason){if(preview){preview=false;localReason=reason;Debug.Log("[M4b input] preview cancelled: "+reason);}if(previewRing!=null)previewRing.gameObject.SetActive(false);FenceMouse();}
+ public void CancelPreview(string reason){if(preview){if(Read(out _,out _,out _,out var utility)&&utility?.Playable==true)utility.Request(cell,M4bAction.CancelGlue);preview=false;localReason=reason;Debug.Log("[M4b input] preview cancelled: "+reason);}if(previewRing!=null)previewRing.gameObject.SetActive(false);if(previewArc!=null)previewArc.gameObject.SetActive(false);FenceMouse();}
  public bool ConsumeEscape(){if(!preview)return false;CancelPreview("Escape");return true;}
  public bool VisualsMatch(M0bMatchSnapshot s)=>s.Utilities.Enabled&&renderedRoom==s.RoomId.ToString()&&rendered.Equals(s.Utilities);
  public void Use(int which){
@@ -30,7 +31,7 @@ namespace DodgeDislodge.M4b {
  if(!item.Exists){localReason="Empty slot";return;}
  if(item.Kind==M4bKind.Glove&&M2Prototype.Instance?.Charge.Active==true){localReason="Glove rejected while charging (item kept)";Debug.Log("[M4b input] "+localReason);return;}
  if(item.Kind==M4bKind.Glue){
- CancelBall("Glue selection");state.Request(which,M4bAction.CancelHeal);preview=true;cell=which;previewItem=item.Id;localReason="Preview: L place, R/Esc cancel";Debug.Log("[M4b input] glue preview started");
+ CancelBall("Glue selection");state.Request(which,M4bAction.AimGlue);preview=true;cell=which;previewItem=item.Id;localReason="Preview: L place, R/Esc cancel";Debug.Log("[M4b input] glue preview started");
  }
  else {if(item.Kind==M4bKind.Heal){if(s.Slot(slot).Hp>=M0bMatchRules.MaximumHp){localReason="HP full: item/charge kept";return;}
  if(!M4bRules.HealEligible(LocalMotion(M0bMatchState.FindFor(M0aSessionController.Instance.Netcode)))){localReason="Heal: grounded, no jump/dash";return;}
@@ -63,39 +64,50 @@ namespace DodgeDislodge.M4b {
  int selected=hotkeys.Sample(controllable&&!M0aSessionController.Instance.InputBlocked&&Application.isFocused,keys?.qKey.isPressed==true,keys?.eKey.isPressed==true,keys?.qKey.wasPressedThisFrame==true,keys?.eKey.wasPressedThisFrame==true);
  if(selected>=0)Select(selected);
  if(!preview)return;
- bool point=AimPoint(out center);legal=point&&M4bRules.Floor(s.Utilities,center,1-slot)&&M4bState.FloorExists(center);Circle(ref previewRing,"PRIVATE glue preview",center,s.Utilities.Parameters.GlueRadius,legal?Color.green:Color.red);previewRing.gameObject.SetActive(point);
+ bool point=AimPoint(out var nextCenter);if(point)center=nextCenter;legal=point&&M4bRules.Floor(s.Utilities,center,1-slot)&&M4bState.FloorExists(center);Circle(ref previewRing,"PRIVATE glue preview",center,s.Utilities.Parameters.GlueRadius,legal?new Color(1,.12f,.10f,.5f):new Color(.45f,.08f,.06f,.25f));previewRing.gameObject.SetActive(point);
+ DrawGlueArc(s,LocalPlayer(),point);
  if(mouse?.rightButton.wasPressedThisFrame==true){CancelPreview("Right click");return;}
  if(mouse?.leftButton.wasPressedThisFrame==true&&PointerAllowed(mouse.position.ReadValue())){
  if(!legal){localReason="Invalid opponent floor: item kept";FenceMouse();}
  else {state.Request(cell,M4bAction.PlaceGlue,center);CancelPreview("Placement requested");}
  }
  }
+ void DrawGlueArc(M0bMatchSnapshot s,M1Movement player,bool point){
+ if(!previewArc){var o=new GameObject("PRIVATE glue trajectory");o.layer=2;o.transform.SetParent(transform,false);previewArc=o.AddComponent<LineRenderer>();previewArc.sharedMaterial=Resources.Load<M4bGlueVisualSettings>("GlueVisualSettings").Line;previewArc.useWorldSpace=true;previewArc.positionCount=49;previewArc.widthMultiplier=.05f;previewArc.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;previewArc.receiveShadows=false;}
+ previewArc.gameObject.SetActive(point&&player);if(!point||!player)return;
+ var v=player.GetComponent<M1CharacterVisual>();var motion=player.PresentationSnapshot;motion.Feet=player.PresentationFeet;
+ var flight=new M4bZone{Start=v&&v.GluePropVisible?v.GluePropPosition:M4bGlueTrajectory.Start(motion,v&&v.HasPowerGlove),Center=center};M4bGlueTrajectory.Configure(ref flight,s.Utilities.Parameters);
+ previewArc.startColor=new Color(1,.12f,.10f,legal?.35f:.08f);previewArc.endColor=new Color(1,.12f,.10f,legal?.70f:.18f);
+ for(int i=0;i<=48;i++)previewArc.SetPosition(i,M4bGlueTrajectory.Evaluate(flight,i/48f));
+ }
+ internal void RefreshGluePreview(){if(isActiveAndEnabled&&preview&&Read(out var s,out _,out _,out _))DrawGlueArc(s,LocalPlayer(),previewRing&&previewRing.gameObject.activeSelf);}
  Material ColorMaterial(Color color){if(colorMaterials.TryGetValue(color,out var cached))return cached;var material=new Material(Shader.Find("Universal Render Pipeline/Unlit")??Shader.Find("Unlit/Color"));material.color=color;materials.Add(material);colorMaterials[color]=material;return material;}
  static Color Tint(M4bKind k)=>k==M4bKind.Glove?new Color(1,.72f,.05f):k==M4bKind.Glue?new Color(.15f,1,.2f):new Color(1,.25f,.4f);
  GameObject Primitive(string name,PrimitiveType type,Transform parent,Vector3 scale,Material material){
  var o=GameObject.CreatePrimitive(type);o.name=name;var c=o.GetComponent<Collider>();c.enabled=false;Destroy(c);o.transform.SetParent(parent,false);o.transform.localScale=scale;o.GetComponent<Renderer>().sharedMaterial=material;return o;
  }
  void Circle(ref LineRenderer line,string name,Vector3 at,float radius,Color color){
- if(line==null){var o=new GameObject(name);o.transform.SetParent(transform,false);line=o.AddComponent<LineRenderer>();line.sharedMaterial=ColorMaterial(color);line.useWorldSpace=true;line.widthMultiplier=.075f;line.positionCount=65;}
- line.startColor=line.endColor=color;line.sharedMaterial.color=color;
+ if(line==null){var o=new GameObject(name);o.transform.SetParent(transform,false);line=o.AddComponent<LineRenderer>();line.sharedMaterial=Resources.Load<M4bGlueVisualSettings>("GlueVisualSettings").Line;line.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;line.receiveShadows=false;line.gameObject.layer=2;line.useWorldSpace=true;line.widthMultiplier=.075f;line.positionCount=65;}
+ line.startColor=line.endColor=color;
  for(int i=0;i<=64;i++){float a=i*Mathf.PI*2/64;line.SetPosition(i,at+new Vector3(Mathf.Cos(a)*radius,.045f,Mathf.Sin(a)*radius));}
  }
  void Render(M0bMatchSnapshot s){
  var active=new HashSet<ulong>();var u=s.Utilities;
  for(int i=0;i<M4bSnapshot.DropCapacity;i++){var d=u.Drop(i);if(!d.Item.Exists)continue;active.Add(d.Item.Id);if(!drops.TryGetValue(d.Item.Id,out var o)){
- o=new GameObject("M4b "+d.Item.Kind+" "+d.Item.Id);o.transform.SetParent(transform,false);var mat=ColorMaterial(Tint(d.Item.Kind));
+ o=new GameObject("M4b "+d.Item.Kind+" "+d.Item.Id);o.transform.SetParent(transform,false);
+ if(!M4bPickupVisual.Attach(d.Item.Kind,o.transform)){var mat=ColorMaterial(Tint(d.Item.Kind));
  if(d.Item.Kind==M4bKind.Heal){Primitive("Heal horizontal",PrimitiveType.Cube,o.transform,new Vector3(.55f,.15f,.2f),mat);Primitive("Heal vertical",PrimitiveType.Cube,o.transform,new Vector3(.2f,.15f,.55f),mat);}
  else Primitive(d.Item.Kind.ToString(),d.Item.Kind==M4bKind.Glove?PrimitiveType.Cube:PrimitiveType.Cylinder,o.transform,d.Item.Kind==M4bKind.Glove?Vector3.one*.45f:new Vector3(.5f,.14f,.5f),mat);
- drops[d.Item.Id]=o;}o.transform.position=d.Position+Vector3.up*.28f;
+ foreach(Transform part in o.transform)part.localPosition+=Vector3.up*.28f;}
+ drops[d.Item.Id]=o;}o.transform.position=d.Position;
  }
  RemoveMissing(drops,active);active.Clear();
- for(int i=0;i<16;i++){var z=u.Zone(i);if(z.Id==0)continue;active.Add(z.Id);LineRenderer line=null;
- if(zones.TryGetValue(z.Id,out var o))line=o.GetComponent<LineRenderer>();
- Circle(ref line,"PUBLIC glue "+z.Id,z.Center,u.Parameters.GlueRadius,new Color(.2f,.85f,.25f));zones[z.Id]=line.gameObject;}
- RemoveMissing(zones,active);rendered=u;renderedRoom=s.RoomId.ToString();M4bPickupTrace.Visuals(s,M0bMatchState.FindFor(M0aSessionController.Instance?.Netcode)?.GetComponent<M0cRecoveryState>()?.Snapshot.Epoch??0);
+ if(!glueVisual){glueVisual=new GameObject("PUBLIC glue flight and puddles").AddComponent<M4bGlueVisual>();glueVisual.transform.SetParent(transform,false);}
+ var match=M0bMatchState.FindFor(M0aSessionController.Instance?.Netcode);double game=s.MatchElapsed(Math.Min(match?.ClockNow??0,match?.GetComponent<M0cRecoveryState>()?.PredictedPauseAt??double.PositiveInfinity));glueVisual.Draw(s,game);
+ rendered=u;renderedRoom=s.RoomId.ToString();M4bPickupTrace.Visuals(s,M0bMatchState.FindFor(M0aSessionController.Instance?.Netcode)?.GetComponent<M0cRecoveryState>()?.Snapshot.Epoch??0);
  }
  void RemoveMissing(Dictionary<ulong,GameObject> map,HashSet<ulong> active){var stale=new List<ulong>();foreach(var pair in map)if(!active.Contains(pair.Key))stale.Add(pair.Key);foreach(ulong id in stale){map[id].SetActive(false);Destroy(map[id]);map.Remove(id);}}
- void Clear(){foreach(var o in drops.Values)if(o!=null){o.SetActive(false);Destroy(o);}foreach(var o in zones.Values)if(o!=null){o.SetActive(false);Destroy(o);}drops.Clear();zones.Clear();rendered=default;renderedRoom="";if(previewRing!=null)previewRing.gameObject.SetActive(false);}
+ void Clear(){if(glueVisual)glueVisual.Clear();if(previewArc)previewArc.gameObject.SetActive(false);foreach(var o in drops.Values)if(o!=null){o.SetActive(false);Destroy(o);}foreach(var o in zones.Values)if(o!=null){o.SetActive(false);Destroy(o);}drops.Clear();zones.Clear();rendered=default;renderedRoom="";if(previewRing!=null)previewRing.gameObject.SetActive(false);}
  M1MovementSnapshot LocalMotion(M0bMatchState m)=>m?.Ready==true?m.GetComponent<M0dBallState>().MotionFor(m.NetworkManager.LocalClientId):default;
  void OnGUI(){
             if (DodgeDislodge.M0a.M0aSessionController.Instance?.HidePrototypeUi == true) return;

@@ -171,6 +171,8 @@ namespace DodgeDislodge.M1
             WorldInputDirection=frame.Direction;
             frame.Charging=DodgeDislodge.M2.M2Prototype.Instance?.Charge.Active==true;
             frame.Aim=M1CameraControls.Facing(s.Aim,frame.Direction,DodgeDislodge.M2.M2Prototype.Instance?.Charge.Active==true,s.Dashing);
+            var glue=DodgeDislodge.M4b.M4bPrototype.Instance;
+            if(input&&glue&&glue.GluePreviewActive){var facing=glue.GlueTarget-s.Feet;facing.y=0;if(facing.sqrMagnitude>.01f)frame.Aim=facing.normalized;}
             M1MovementRules.Step(ref s,Settings,frame,Time.deltaTime,slot,false,match.Snapshot.Utilities,match.Snapshot.MatchElapsed(match.ClockNow),match.Snapshot.Arena);
             _motion.Value=s;Apply(s,false);
         }

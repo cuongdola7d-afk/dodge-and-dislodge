@@ -23,7 +23,7 @@ namespace DodgeDislodge.M2 {
    l.ControlActive=l.OutsideActive=l.DangerActive=false;l.DangerSince=0;l.FreeSince=now;l.ControlDeadline=l.OutsideSince=0;
    ResetPickupWindow(ref l);CancelRetrieval(ref l);l.Turn=1;l.Transfers=l.Possession=l.Recalls=0;l.RecallReason=M2RecallReason.None;
    b.Loop=l;b.ResetGeneration++;b.Mode=M0dBallMode.Free;b.Kind=M0dShotKind.None;
-   b.CanDamage=false;b.HasTouchedFloor=false;b.Grounded=true;b.Velocity=default;
+   b.CanDamage=false;b.FireActive=false;b.FireStillSince=0;b.HasTouchedFloor=false;b.Grounded=true;b.Velocity=default;
    b.Position=SafePoint(l.ReceiverSlot,l.HalfWidth,l.HalfDepth,l.SpawnDistance,physics.Radius);
    b.SimulatedSeconds=now;b.Gravity=physics.Gravity;b.PostFloorDrag=physics.FloorDrag;
    b.DamageCutoffSpeed=physics.DamageCutoffSpeed;b.FloorRestitution=physics.Restitution;b.WallRestitution=physics.WallRestitution;
@@ -50,7 +50,7 @@ namespace DodgeDislodge.M2 {
    var l=b.Loop;l.ControlActive=true;l.ControlSlot=slot;l.ControlDeadline=now+l.ControlSeconds;
    l.HolderSlot=slot;l.HolderId=m.Slot(slot).AuthenticationId;l.LastControllerSlot=slot;
    EndPickupWindow(ref l);CancelRetrieval(ref l);l.Possession++;l.DangerActive=false;l.DangerSince=0;l.FreeSince=0;l.OutsideActive=false;l.OutsideSince=0;
-   b.Loop=l;b.ResetGeneration++;b.Mode=M0dBallMode.Held;b.Kind=M0dShotKind.None;b.Velocity=default;b.CanDamage=false;
+   b.Loop=l;b.ResetGeneration++;b.Mode=M0dBallMode.Held;b.Kind=M0dShotKind.None;b.FireActive=false;b.Velocity=default;b.CanDamage=false;
    b.SimulatedSeconds=now;m.Ball=b;return true;
   }
   public static Vector3 HeldPosition(M1MovementSnapshot motion,int slot,M2LoopSnapshot l,float radius,M0dBallSettings settings=null) {
@@ -89,7 +89,7 @@ namespace DodgeDislodge.M2 {
    float boost=DodgeDislodge.M4b.M4bRules.ConsumeGlove(ref m,slot);
    b.GloveApplied=glove;b.ShotSpeedMultiplier=boost;b.AppliedChargeSeconds=full;
    b.LaunchSpeed=Mathf.Lerp(l.MinimumSpeed,l.MaximumSpeed,Mathf.Clamp01(charge/full))*boost;
-   b.Velocity=(kind==M0dShotKind.High?b.Velocity.normalized:direction)*b.LaunchSpeed;b.ResetGeneration++;Transfer(ref l);l.FreeSince=0;b.Loop=l;
+   b.Velocity=(kind==M0dShotKind.High?b.Velocity.normalized:direction)*b.LaunchSpeed;b.FireActive=b.Velocity.magnitude>=physics.FireLaunchSpeed;b.ResetGeneration++;Transfer(ref l);l.FreeSince=0;b.Loop=l;
    TrackPath(ref b,original.Position,b.Position,now,now);
    m.Ball=b;return true;
   }
@@ -147,7 +147,7 @@ namespace DodgeDislodge.M2 {
      CancelRetrieval(ref l);
     if(!l.RetrievalWaiting) {
      // Localized sleep: receiver-side Free always keeps its real rolling physics.
-     b.Velocity=Vector3.zero;l.RetrievalWaiting=true;
+     b.Velocity=Vector3.zero;b.FireActive=false;l.RetrievalWaiting=true;
      l.RetrievalRestPosition=b.Position;l.RetrievalDeadline=b.SimulatedSeconds+l.RetrievalWaitSeconds;
     }
    }
@@ -183,7 +183,7 @@ namespace DodgeDislodge.M2 {
    l.ControlActive=l.OutsideActive=l.DangerActive=false;l.DangerSince=0;l.ControlSlot=-1;l.HolderSlot=-1;l.HolderId=default;l.ControlDeadline=l.OutsideSince=0;
    CancelRetrieval(ref l);l.FreeSince=now;l.Recalls++;l.LastRecallAt=now;l.RecallReason=reason;
    float radius=Radius(b,physics);b.Loop=l;b.ResetGeneration++;b.Mode=M0dBallMode.Free;b.Kind=M0dShotKind.None;
-   b.CanDamage=false;b.Velocity=default;
+   b.CanDamage=false;b.FireActive=false;b.Velocity=default;
    // Placement seam for future transfer presentation. No gameplay decision/timer belongs in animation.
    b.Position=m.Arena.Enabled?DodgeDislodge.M4c.M4cFloor.BallReturn(m.Arena,l.ReceiverSlot,l.SpawnDistance,radius):RetrievalDestination(l,radius);
    b.SimulatedSeconds=now;b.Grounded=true;b.HasTouchedFloor=false;
@@ -254,7 +254,7 @@ namespace DodgeDislodge.M2 {
   // A swept contact interrupts rest before deadline evaluation at that contact.
   public static void DisturbRetrieval(ref M0dBallSnapshot b)=>CancelRetrieval(ref b.Loop);
   public static void Stop(ref M0dBallSnapshot b) {
-   if(!b.Loop.Enabled)return;b.ResetGeneration++;b.CanDamage=false;b.Mode=M0dBallMode.Free;
+   if(!b.Loop.Enabled)return;b.ResetGeneration++;b.CanDamage=false;b.FireActive=false;b.Mode=M0dBallMode.Free;
    EndPickupWindow(ref b.Loop);CancelRetrieval(ref b.Loop);b.Loop.HolderId=default;b.Loop.HolderSlot=-1;b.Loop.ControlSlot=-1;
    b.Loop.ControlActive=b.Loop.OutsideActive=b.Loop.DangerActive=false;b.Loop.DangerSince=0;b.Loop.ControlDeadline=0;
   }

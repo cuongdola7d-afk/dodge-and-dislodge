@@ -12,6 +12,8 @@ namespace DodgeDislodge.M0d
     [DefaultExecutionOrder(150)]
     public sealed class M0dArena : MonoBehaviour
     {
+        M0dFireballVisual fireVisual;
+
         public static M0dArena Instance { get; private set; }
         public M0dBallSettings Settings;
 #if UNITY_EDITOR
@@ -19,8 +21,10 @@ namespace DodgeDislodge.M0d
         [System.NonSerialized] public Unity.Netcode.NetworkManager EditorViewManager;
 #endif
         private GameObject _ball, _shadow;
+        private Renderer[] _ballRenderers,_shadowRenderers;
+        public bool BallVisualVisible=>_ball&&_ball.activeInHierarchy&&_ballRenderers!=null&&_ballRenderers.Length>0&&_ballRenderers[0].enabled;
         public GameObject RenderedBall => _ball;
-        public bool TryRenderedBall(out Vector3 position){position=_ball?_ball.transform.position:default;return _ball&&_ball.activeInHierarchy;}
+        public bool TryRenderedBall(out Vector3 position){position=_ball?_ball.transform.position:default;return BallVisualVisible;}
         private Material _material, _shadowMaterial;
         private LineRenderer _trail;
         private bool _expanded = true, _fast, _controlsArmed;
@@ -127,9 +131,27 @@ namespace DodgeDislodge.M0d
                 _shadow.transform.position = new Vector3(display.x, 0.045f, display.z);
                 Color color = s.Ball.Mode==M0dBallMode.Held || s.Ball.Kind==M0dShotKind.None ? Color.white : s.Ball.Kind == M0dShotKind.Low ? Color.yellow : Color.magenta;
                 _material.color = color; _trail.startColor = color; _trail.endColor = new Color(color.r, color.g, color.b, 0);
-                _trail.positionCount = paused || s.Ball.Mode==M0dBallMode.Held ? 0 : 2;
-                if (!paused && s.Ball.Mode!=M0dBallMode.Held) { _trail.SetPosition(0, display); _trail.SetPosition(1, display - s.Ball.Velocity.normalized * (s.Ball.Kind == M0dShotKind.High ? 0.6f : 0.25f)); }
+                _trail.positionCount = paused || s.Ball.FireActive || s.Ball.Mode==M0dBallMode.Held ? 0 : 2;
+                if (!paused && !s.Ball.FireActive && s.Ball.Mode!=M0dBallMode.Held) { _trail.SetPosition(0, display); _trail.SetPosition(1, display - s.Ball.Velocity.normalized * (s.Ball.Kind == M0dShotKind.High ? 0.6f : 0.25f)); }
                 Show(true);
+                // Derived from this peer's current snapshot and matching body every
+                // frame. Free/flying balls are never suppressed or restored from cache.
+                if(!fireVisual)fireVisual=gameObject.AddComponent<M0dFireballVisual>();fireVisual.Draw(s.Ball,display,match?s.MatchElapsed(System.Math.Min(match.ClockNow,match.GetComponent<M0cRecoveryState>()?.PredictedPauseAt??double.PositiveInfinity)):s.MatchSeconds,match?.Ready==true&&s.Phase==M0bPhase.Playing);
+                bool healHidden=false;
+                if(s.Ball.Mode==M0dBallMode.Held&&match?.NetworkManager?.SpawnManager!=null){
+                    int holder=s.Ball.Loop.HolderSlot;
+                    foreach(var obj in match.NetworkManager.SpawnManager.SpawnedObjects.Values){
+                        var movement=obj.GetComponent<DodgeDislodge.M1.M1Movement>();
+                        if(!movement||!movement.Snapshot.AuthenticationId.Equals(s.Ball.Loop.HolderId)||holder<0||holder>1)continue;
+                        var motion=movement.PresentationSnapshot;var utility=s.Utilities.Peer(holder);
+                        bool sameBody=motion.Enabled&&s.Slot(holder).Present&&(!s.Bodies.Enabled||s.Bodies.Body(holder).Generation==motion.BodyGeneration&&s.Bodies.Body(holder).Phase==DodgeDislodge.M3.M3Phase.Playing);
+                        var visual=obj.GetComponent<DodgeDislodge.M1.M1CharacterVisual>();
+                        healHidden=sameBody&&s.Phase==M0bPhase.Playing&&((s.Utilities.Enabled&&utility.Healing&&utility.HealBody==motion.BodyGeneration&&utility.Item(utility.HealCell).Id==utility.HealItem)||(s.Utilities.Enabled&&utility.GlueAiming&&utility.GlueBody==motion.BodyGeneration&&utility.Item(utility.GlueCell).Id==utility.GlueItem)||(visual&&(visual.HidesHeldBallForHeal(s,motion.BodyGeneration)||visual.HidesHeldBallForGlue(s,motion.BodyGeneration))));
+                        break;
+                    }
+                }
+                foreach(var renderer in _ballRenderers)renderer.enabled=!healHidden;
+                foreach(var renderer in _shadowRenderers)renderer.enabled=!healHidden;
             }
             if(DodgeDislodge.M2.M2Prototype.Instance!=null)return;
 #if UNITY_EDITOR
@@ -159,7 +181,7 @@ namespace DodgeDislodge.M0d
             {if(!DodgeDislodge.M1.M1Prototype.TryAim(origin,out direction))return;}
             if (direction.sqrMagnitude > 0.001f) engine.RequestFire(direction.normalized, high ? M0dShotKind.High : M0dShotKind.Low, _fast);
         }
-        private void Show(bool show) { if (_ball != null) _ball.SetActive(show); if (_shadow != null) _shadow.SetActive(show); if(_trail!=null)_trail.gameObject.SetActive(show); }
+        private void Show(bool show) { if(!show&&fireVisual)fireVisual.Draw(default,Vector3.zero,0,false); if (_ball != null) _ball.SetActive(show); if (_shadow != null) _shadow.SetActive(show); if(_trail!=null)_trail.gameObject.SetActive(show); }
         private void EnsureVisual()
         {
             if (_ball != null) return;
@@ -170,6 +192,7 @@ namespace DodgeDislodge.M0d
                 var ballCollider=_ball.GetComponent<Collider>();ballCollider.enabled=false;Destroy(ballCollider);
                 _ball.GetComponent<Renderer>().sharedMaterial=_material;
             }
+            _ballRenderers=_ball.GetComponentsInChildren<Renderer>(true);
             _ball.name = "M0d ball - LOCAL SNAPSHOT VISUAL";
             _ball.layer=gameObject.layer;
             _ball.transform.localScale = Vector3.one * Settings.Diameter;
@@ -184,6 +207,7 @@ namespace DodgeDislodge.M0d
             _shadow.layer=gameObject.layer;
             var shadowCollider=_shadow.GetComponent<Collider>();shadowCollider.enabled=false;Destroy(shadowCollider); _shadow.transform.localScale = new Vector3(0.38f, 0.01f, 0.38f);
             _shadow.GetComponent<Renderer>().sharedMaterial = _shadowMaterial;
+            _shadowRenderers=_shadow.GetComponentsInChildren<Renderer>(true);
         }
         private void OnGUI()
         {

@@ -1,7 +1,7 @@
 using System;using Unity.Collections;using Unity.Netcode;using UnityEngine;using DodgeDislodge.M1;
 namespace DodgeDislodge.M4b {
 public enum M4bKind:byte {None,Glove,Glue,Heal}
-public enum M4bAction:byte {Use,PlaceGlue,CancelHeal,ChargeStart,ChargeStop,Drop}
+public enum M4bAction:byte {Use,PlaceGlue,CancelHeal,ChargeStart,ChargeStop,Drop,AimGlue,CancelGlue}
 public struct M4bItem:INetworkSerializable,IEquatable<M4bItem> {
  public ulong Id;
  public M4bKind Kind;
@@ -19,6 +19,9 @@ public struct M4bPeer:INetworkSerializable,IEquatable<M4bPeer> {
  public M4bItem E;
  public bool Glove;
  public bool Charging;
+ public bool GlueAiming;
+ public ulong GlueItem,GlueBody;
+ public int GlueCell;
  public bool Healing;
  public int HealCell;
  public ulong HealItem;
@@ -35,6 +38,7 @@ s.SerializeValue(ref Q);
 s.SerializeValue(ref E);
 s.SerializeValue(ref Glove);
 s.SerializeValue(ref Charging);
+s.SerializeValue(ref GlueAiming);s.SerializeValue(ref GlueItem);s.SerializeValue(ref GlueBody);s.SerializeValue(ref GlueCell);
 s.SerializeValue(ref Healing);
 s.SerializeValue(ref HealCell);
 s.SerializeValue(ref HealItem);
@@ -44,7 +48,7 @@ s.SerializeValue(ref Client);
 s.SerializeValue(ref Sequence);
 s.SerializeValue(ref LastReason);
 }
- public bool Equals(M4bPeer b)=>Q.Equals(b.Q)&&E.Equals(b.E)&&Glove.Equals(b.Glove)&&Charging.Equals(b.Charging)&&Healing.Equals(b.Healing)&&HealCell.Equals(b.HealCell)&&HealItem.Equals(b.HealItem)&&HealBody.Equals(b.HealBody)&&HealDeadline.Equals(b.HealDeadline)&&HealStopId==b.HealStopId&&HealStopMotion.Equals(b.HealStopMotion)&&Client.Equals(b.Client)&&Sequence.Equals(b.Sequence)&&LastReason.Equals(b.LastReason);
+ public bool Equals(M4bPeer b)=>GlueAiming==b.GlueAiming&&GlueItem==b.GlueItem&&GlueBody==b.GlueBody&&GlueCell==b.GlueCell&&Q.Equals(b.Q)&&E.Equals(b.E)&&Glove.Equals(b.Glove)&&Charging.Equals(b.Charging)&&Healing.Equals(b.Healing)&&HealCell.Equals(b.HealCell)&&HealItem.Equals(b.HealItem)&&HealBody.Equals(b.HealBody)&&HealDeadline.Equals(b.HealDeadline)&&HealStopId==b.HealStopId&&HealStopMotion.Equals(b.HealStopMotion)&&Client.Equals(b.Client)&&Sequence.Equals(b.Sequence)&&LastReason.Equals(b.LastReason);
 }
 public struct M4bDrop:INetworkSerializable,IEquatable<M4bDrop> {
  public M4bItem Item;
@@ -63,14 +67,20 @@ public struct M4bZone:INetworkSerializable,IEquatable<M4bZone> {
  public ulong Id;
  public int Placer;
  public Vector3 Center;
+ public Vector3 Start,Aim;
+ public ulong Body;
+ public double ReleaseAt,ImpactAt;
+ public float ArcHeight,FlightSeconds;
+ public bool Released;
+ public bool Active(double game)=>Id!=0&&game>=ImpactAt&&game<ExpiresAt&&(Released||FlightSeconds<=0);
  public double ExpiresAt;
  public void NetworkSerialize<T>(BufferSerializer<T> s)where T:IReaderWriter{
 s.SerializeValue(ref Id);
 s.SerializeValue(ref Placer);
-s.SerializeValue(ref Center);
+s.SerializeValue(ref Center);s.SerializeValue(ref Start);s.SerializeValue(ref Aim);s.SerializeValue(ref Body);s.SerializeValue(ref ReleaseAt);s.SerializeValue(ref ImpactAt);s.SerializeValue(ref ArcHeight);s.SerializeValue(ref FlightSeconds);s.SerializeValue(ref Released);
 s.SerializeValue(ref ExpiresAt);
 }
- public bool Equals(M4bZone b)=>Id.Equals(b.Id)&&Placer.Equals(b.Placer)&&Center.Equals(b.Center)&&ExpiresAt.Equals(b.ExpiresAt);
+ public bool Equals(M4bZone b)=>Start==b.Start&&Aim==b.Aim&&Body==b.Body&&ReleaseAt==b.ReleaseAt&&ImpactAt==b.ImpactAt&&ArcHeight==b.ArcHeight&&FlightSeconds==b.FlightSeconds&&Released==b.Released&&Id.Equals(b.Id)&&Placer.Equals(b.Placer)&&Center.Equals(b.Center)&&ExpiresAt.Equals(b.ExpiresAt);
 }
 public struct M4bParameters:INetworkSerializable,IEquatable<M4bParameters> {
  public float SpawnSeconds;
@@ -82,6 +92,7 @@ public struct M4bParameters:INetworkSerializable,IEquatable<M4bParameters> {
  public int Attempts;
  public float GloveMultiplier;
  public float GloveCharge;
+ public float GlueReleaseDelay,GlueArcBase,GlueArcPerMeter,GlueArcMax,GlueFlightMin,GlueFlightMax,GlueFlightSpeed;
  public float GlueRadius;
  public float GlueSeconds;
  public float GlueSlow;
@@ -97,6 +108,7 @@ s.SerializeValue(ref Inset);
 s.SerializeValue(ref Attempts);
 s.SerializeValue(ref GloveMultiplier);
 s.SerializeValue(ref GloveCharge);
+s.SerializeValue(ref GlueReleaseDelay);s.SerializeValue(ref GlueArcBase);s.SerializeValue(ref GlueArcPerMeter);s.SerializeValue(ref GlueArcMax);s.SerializeValue(ref GlueFlightMin);s.SerializeValue(ref GlueFlightMax);s.SerializeValue(ref GlueFlightSpeed);
 s.SerializeValue(ref GlueRadius);
 s.SerializeValue(ref GlueSeconds);
 s.SerializeValue(ref GlueSlow);
@@ -104,7 +116,7 @@ s.SerializeValue(ref HealSeconds);
 s.SerializeValue(ref HalfWidth);
 s.SerializeValue(ref HalfDepth);
 }
- public bool Equals(M4bParameters b)=>SpawnSeconds.Equals(b.SpawnSeconds)&&Lifetime.Equals(b.Lifetime)&&DroppedLifetime.Equals(b.DroppedLifetime)&&PickupRange.Equals(b.PickupRange)&&ItemRadius.Equals(b.ItemRadius)&&Inset.Equals(b.Inset)&&Attempts.Equals(b.Attempts)&&GloveMultiplier.Equals(b.GloveMultiplier)&&GloveCharge.Equals(b.GloveCharge)&&GlueRadius.Equals(b.GlueRadius)&&GlueSeconds.Equals(b.GlueSeconds)&&GlueSlow.Equals(b.GlueSlow)&&HealSeconds.Equals(b.HealSeconds)&&HalfWidth.Equals(b.HalfWidth)&&HalfDepth.Equals(b.HalfDepth);
+ public bool Equals(M4bParameters b)=>GlueReleaseDelay==b.GlueReleaseDelay&&GlueArcBase==b.GlueArcBase&&GlueArcPerMeter==b.GlueArcPerMeter&&GlueArcMax==b.GlueArcMax&&GlueFlightMin==b.GlueFlightMin&&GlueFlightMax==b.GlueFlightMax&&GlueFlightSpeed==b.GlueFlightSpeed&&SpawnSeconds.Equals(b.SpawnSeconds)&&Lifetime.Equals(b.Lifetime)&&DroppedLifetime.Equals(b.DroppedLifetime)&&PickupRange.Equals(b.PickupRange)&&ItemRadius.Equals(b.ItemRadius)&&Inset.Equals(b.Inset)&&Attempts.Equals(b.Attempts)&&GloveMultiplier.Equals(b.GloveMultiplier)&&GloveCharge.Equals(b.GloveCharge)&&GlueRadius.Equals(b.GlueRadius)&&GlueSeconds.Equals(b.GlueSeconds)&&GlueSlow.Equals(b.GlueSlow)&&HealSeconds.Equals(b.HealSeconds)&&HalfWidth.Equals(b.HalfWidth)&&HalfDepth.Equals(b.HalfDepth);
 }
 public struct M4bSnapshot:INetworkSerializable,IEquatable<M4bSnapshot> {
  public bool Enabled;

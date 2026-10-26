@@ -23,9 +23,10 @@ namespace DodgeDislodge.M1 {
   public float GripReachError{get;private set;}
   public float GripGameplaySurfaceGap{get;private set;}
   public bool GripActive{get;private set;}
-  public Vector3 GripContactPosition=>gripHand?gripHand.TransformPoint(gripLocal):Vector3.zero;
+  public Vector3 GripContactPosition=>gripHand?gripHand.TransformPoint(HasPowerGlove&&wornSettings?wornSettings.BallContact:gripLocal):Vector3.zero;
   Transform gripClavicle,gripUpper,gripFore,gripHand,leftClavicle;
   Transform[] gripBones;
+  readonly Quaternion[] healGripBlend=new Quaternion[4];
   Vector3 gripLocal,lastGripSocket;
   Quaternion[] lastGripRotations;
   bool haveGrip,throwScopeValid,throwActive;
@@ -72,6 +73,11 @@ namespace DodgeDislodge.M1 {
   void ApplyGripAndFollowThrough(M0bMatchState match,M1MovementSnapshot motion,int slot,bool held){
    if(!gripHand||match?.Ready!=true)return;
    if(held){
+    // Accepted heal frees both hands. Blend back into the existing grip before
+    // the shared ball renderer becomes visible; gameplay holding is unchanged.
+    if(Mathf.Max(PresentedHealWeight,PresentedGlueWeight)>=.999f)return;
+    var healSocket=gripClavicle.localPosition;
+    for(int i=0;i<4;i++)healGripBlend[i]=gripBones[i].localRotation;
     // Clavicles are children of Head. The wind-up clip also keys socket translation
     // behind the torso, separately from Spine yaw. Keep the right attachment at its
     // bind location during a front grip; this is a pose override, not a rest-pose edit.
@@ -86,16 +92,17 @@ namespace DodgeDislodge.M1 {
     if(!GripEnabled){GripSurfaceGapAfter=GripSurfaceGapBefore;GripReachError=0;return;}
     Vector3 up=Vector3.up,forward=motion.Aim.normalized;var right=Vector3.Cross(up,forward);
     var rotation=Quaternion.LookRotation(-up,forward);var contact=ball+(right-up*.15f-forward*(PresentedCharacter==1?FemaleGripBackFraction:0)).normalized*(radius+.024f);
-    Vector3 wrist=contact-rotation*gripLocal;
-    SolveClearArm(rightArm,wrist,rotation,true);ClearFreeArm(leftArm);
-    GripReachError=Vector3.Distance(gripHand.position,wrist);GripSurfaceGapAfter=Vector3.Distance(GripContactPosition,ball)-radius;GripGameplaySurfaceGap=Vector3.Distance(GripContactPosition,match.Snapshot.Ball.Position)-radius;GripActive=true;
+    Vector3 wrist=contact-rotation*(HasPowerGlove&&wornSettings?wornSettings.BallContact:gripLocal);
+    SolveClearArm(rightArm,wrist,rotation,true);if(PresentedHealWeight<=0)ClearFreeArm(leftArm);
+    GripReachError=Vector3.Distance(gripHand.position,wrist);GripSurfaceGapAfter=Vector3.Distance(GripContactPosition,ball)-radius;GripGameplaySurfaceGap=Vector3.Distance(GripContactPosition,match.Snapshot.Ball.Position)-radius;GripActive=PresentedHealWeight<=0&&PresentedGlueWeight<=0;
+    if(Mathf.Max(PresentedHealWeight,PresentedGlueWeight)>0){gripClavicle.localPosition=Vector3.Lerp(gripClavicle.localPosition,healSocket,Mathf.Max(PresentedHealWeight,PresentedGlueWeight));for(int i=0;i<4;i++)gripBones[i].localRotation=Quaternion.Slerp(gripBones[i].localRotation,healGripBlend[i],Mathf.Max(PresentedHealWeight,PresentedGlueWeight));}
     for(int i=0;i<4;i++)lastGripRotations[i]=gripBones[i].localRotation;lastGripSocket=gripClavicle.localPosition;haveGrip=true;
    }else if(throwActive){
     if(haveGrip&&throwAge<.06){float blend=Mathf.SmoothStep(0,1,(float)throwAge/.06f);gripClavicle.localPosition=Vector3.Lerp(lastGripSocket,gripClavicle.localPosition,blend);for(int i=0;i<4;i++)gripBones[i].localRotation=Quaternion.Slerp(lastGripRotations[i],gripBones[i].localRotation,blend);}
     float yaw=Mathf.Clamp(Vector3.SignedAngle(motion.Aim,activeThrow.Aim,Vector3.up),-75,75)*PresentedReleaseWeight;
     var turn=Quaternion.AngleAxis(yaw,Vector3.up);gripClavicle.rotation=turn*gripClavicle.rotation;leftClavicle.rotation=turn*leftClavicle.rotation;
    }
-   if(!held){
+   if(!held&&PresentedHealWeight<=0&&PresentedGlueWeight<=0){
     compactPoleBias=FreeIdle?Mathf.Lerp(.35f,.15f,PresentedRunMix*walkWeight):.35f;
     float compact=CompactFreeRunArms&&!throwActive&&motion.Grounded&&!motion.Jumping&&!motion.Dashing?(FreeIdle?1:Mathf.SmoothStep(0,1,walkWeight))*(1-Mathf.SmoothStep(0,1,PresentedCrouch))*(1-jumpWeight)*(1-dashWeight):0;
     ClearLocomotionArm(rightArm,compact);ClearLocomotionArm(leftArm,compact);

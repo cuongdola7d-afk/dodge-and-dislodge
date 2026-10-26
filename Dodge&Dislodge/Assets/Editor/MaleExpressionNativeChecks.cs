@@ -13,7 +13,7 @@ using UnityEditor;
 using UnityEngine;
 namespace DodgeDislodge.Editor {
  public static partial class M1MaleGameplayChecks {
-  static bool Expressions=>M0aLocalSettings.Argument(Environment.GetCommandLineArgs(),"-dd-male-check","")=="expressions";
+  static bool Expressions=>new[]{"expressions","female-current","arena-current"}.Contains(M0aLocalSettings.Argument(Environment.GetCommandLineArgs(),"-dd-male-check",""));
   public static void RunExpressionBatch(){RunChargeAimBatch();}
   [Serializable]class ExpressionRow {public int frame;public string test;public bool enabled,visible,stun,jump,dash,paused;public float blink,peerBlink,otherBlink,gaze,idle,feetShift,clock,crouch,release,gripGap;public ulong generation;}
   static readonly List<ExpressionRow> expressionRows=new List<ExpressionRow>();static bool expressionBlinkPicture;
@@ -23,6 +23,8 @@ namespace DodgeDislodge.Editor {
    if(!expressionBlinkPicture&&capture.Side&&v.PresentedBlink>.8f){expressionBlinkPicture=true;ToyRender(capture.SideCamera,Path.Combine(M1MaleIntegrationTools.Evidence,"Blink_Closed_Unity.png"));}
   }
   static async Task ExpressionSuite(){
+   if(M0aLocalSettings.Argument(Environment.GetCommandLineArgs(),"-dd-male-check","")=="arena-current"){await GymArenaSuite();return;}
+   if(M0aLocalSettings.Argument(Environment.GetCommandLineArgs(),"-dd-male-check","")=="female-current"){await FemaleCurrentSuite();return;}
    if(M0aLocalSettings.Argument(Environment.GetCommandLineArgs(),"-dd-expression-audit","")=="grip"){await ExpressionGripAudit();return;}
    M1ToyLook.SetTrial(true,true);foreach(var v in UnityEngine.Object.FindObjectsByType<M1CharacterVisual>())v.ShowCapsuleWire=false;
    var framing=M1Prototype.Instance;framing.enabled=false;M1CameraControls.FrameBroadcast(framing.CourtCamera,16f/9,framing.Settings.CourtHalfWidth,framing.Settings.CourtHalfDepth,framing.BroadcastActionHeight,framing.BroadcastPitch,framing.BroadcastFov,framing.CameraMargin);

@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e187bf97e32f4a5a9bc46c6454124af7, type: 3}
+  m_Name: GlueVisualSettings
+  m_EditorClassIdentifier: Assembly-CSharp::DodgeDislodge.M4b.M4bGlueVisualSettings
+  Aim: {fileID: 7400000, guid: 494bf914ac16070408c9876c4591a4ef, type: 2}
+  Throw: {fileID: 7400000, guid: cadf045c6299d5043b2aa941532d8879, type: 2}
+  Grenade: {fileID: 5158533053063472247, guid: 59cf09b86205bbc4aac7620c22f801e1, type: 3}
+  Line: {fileID: 2100000, guid: a7bddffd8431a844dbd1f20838df5416, type: 2}
+  Puddle: {fileID: 2100000, guid: d9f7bec74b2ad7f4fadf3e8d742b6622, type: 2}
+  PuddleMesh: {fileID: 4300000, guid: 1f8937363b6da244da8264fc96489d93, type: 2}
+  Droplet: {fileID: 4300000, guid: 684500936aa0d5a4e9839290f91dbb56, type: 2}
+  PropScale: 0.42
+  BlendSeconds: 0.12
+  RecoverSeconds: 0.22
+  FloorLift: 0.018
+  SplashSeconds: 0.36
+  FadeSeconds: 0.18

@@ -13,6 +13,7 @@ namespace DodgeDislodge.M1
         [Min(0.01f)] public float JumpHeight=1.4f, JumpSeconds=1;
         [Min(0.01f)] public float DashDistance=2.5f, DashSeconds=0.15f, DashCooldown=3;
         public float CourtHalfWidth=10, CourtHalfDepth=6;
+        public float InitialSpawnX=5,RoundSpawnX=6;
         [Range(0.002f,0.02f)] public float MaxStep=1f/120;
     }
 }

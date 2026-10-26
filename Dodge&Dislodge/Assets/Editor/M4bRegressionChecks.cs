@@ -84,22 +84,23 @@ namespace DodgeDislodge.Editor {
  Check(!M4bRules.Action(ref m,0,0,q,M4bAction.PlaceGlue,new Vector3(-2,0,0),motion,0)&&m.Utilities.Left.Q.Id==q,"invalid glue center retains item");
  Check(M4bRules.Action(ref m,0,0,q,M4bAction.PlaceGlue,new Vector3(.8f,0,0),motion,0)&&!m.Utilities.Left.Q.Exists&&m.Utilities.Left.E.Id==e,"valid glue consumes correct cell");
  Check(M4bRules.Action(ref m,0,1,e,M4bAction.PlaceGlue,new Vector3(.8f,0,0),motion,2),"second independent zone");
- Check(m.Utilities.Zone(0).ExpiresAt==5&&m.Utilities.Zone(1).ExpiresAt==7,"independent deadlines");
- Check(M4bRules.InGlue(m.Utilities,new Vector3(-1,0,0),0)&&M4bRules.InGlue(m.Utilities,new Vector3(1,0,0),0),"both sides affected crossing center");
- Check(!M4bRules.InGlue(m.Utilities,new Vector3(1,.1f,0),0),"air ignores glue");
+ Check(m.Utilities.Zone(0).ExpiresAt==m.Utilities.Zone(0).ImpactAt+5&&m.Utilities.Zone(1).ExpiresAt==m.Utilities.Zone(1).ImpactAt+5,"lifetime starts at each independent landing");
+ Check(!M4bRules.InGlue(m.Utilities,new Vector3(1,0,0),0),"accepted flight is not an active zone");Tick(ref m,2);double landed=m.Utilities.Zone(1).ImpactAt+.01;Tick(ref m,landed);
+ Check(M4bRules.InGlue(m.Utilities,new Vector3(-1,0,0),landed)&&M4bRules.InGlue(m.Utilities,new Vector3(1,0,0),landed),"both sides affected crossing center");
+ Check(!M4bRules.InGlue(m.Utilities,new Vector3(1,.1f,0),landed),"air ignores glue");
  foreach(int stance in new[]{0,1,2}){
  var normal=m.Bodies.Left.Motion;normal.Feet=new Vector3(-1,0,0);var glued=normal;var input=new M1MovementInput{Direction=Vector3.forward,Aim=Vector3.forward,Sprint=stance==1,Crouch=stance==2};
- M1MovementRules.Step(ref normal,move,input,.1f,0,false);M1MovementRules.Step(ref glued,move,input,.1f,0,false,m.Utilities,0);
+ M1MovementRules.Step(ref normal,move,input,.1f,0,false);M1MovementRules.Step(ref glued,move,input,.1f,0,false,m.Utilities,landed);
  Check(Mathf.Abs((glued.Feet.z)/(normal.Feet.z)-.5f)<.001f,"50% walk/sprint/crouch, overlaps not stacked");Check(glued.Stamina==normal.Stamina,"glue doesn't refund sprint stamina");
  }
- var jump=m.Bodies.Left.Motion;jump.Feet=new Vector3(-1,0,0);M1MovementRules.Step(ref jump,move,new M1MovementInput{JumpPressed=true,Direction=Vector3.forward},.1f,0,false,m.Utilities,0);
+ var jump=m.Bodies.Left.Motion;jump.Feet=new Vector3(-1,0,0);M1MovementRules.Step(ref jump,move,new M1MovementInput{JumpPressed=true,Direction=Vector3.forward},.1f,0,false,m.Utilities,landed);
  Check(!jump.Jumping&&jump.Grounded&&jump.Feet.y==0,"grounded glue blocks jump");
- var blocked=m.Bodies.Left.Motion;blocked.Feet=new Vector3(-1,0,0);M1MovementRules.Step(ref blocked,move,new M1MovementInput{DashPressed=true},.01f,0,false,m.Utilities,0);Check(!blocked.Dashing&&blocked.DashCooldown==0,"can't start dash in glue");
+ var blocked=m.Bodies.Left.Motion;blocked.Feet=new Vector3(-1,0,0);M1MovementRules.Step(ref blocked,move,new M1MovementInput{DashPressed=true},.01f,0,false,m.Utilities,landed);Check(!blocked.Dashing&&blocked.DashCooldown==0,"can't start dash in glue");
  var dash=m.Bodies.Left.Motion;dash.Feet=new Vector3(-3,0,0);float oldStep=move.MaxStep;move.MaxStep=.25f;
- M1MovementRules.Step(ref dash,move,new M1MovementInput{DashPressed=true,Direction=Vector3.right},.15f,0,false,m.Utilities,0);move.MaxStep=oldStep;
+ M1MovementRules.Step(ref dash,move,new M1MovementInput{DashPressed=true,Direction=Vector3.right},.15f,0,false,m.Utilities,landed);move.MaxStep=oldStep;
  Check(!dash.Dashing&&Mathf.Abs(dash.Feet.x+1.2f)<.002f&&dash.DashCooldown>0,"swept dash clips entry, cooldown spent");
- Check(M4bRules.GlueEntry(m.Utilities,new Vector3(-3,0,0),new Vector3(5,0,0),0)<.3f,"full segment through zone detected");
- var pending=m.Utilities;m.GameplayPaused=true;Tick(ref m,6);Check(m.Utilities.Equals(pending),"paused region lifetimes");m.GameplayPaused=false;Tick(ref m,5);Check(m.Utilities.Zone(0).Id==0&&m.Utilities.Zone(1).Id!=0,"expire one overlap only");
+ Check(M4bRules.GlueEntry(m.Utilities,new Vector3(-3,0,0),new Vector3(5,0,0),landed)<.3f,"full segment through zone detected");
+ var pending=m.Utilities;m.GameplayPaused=true;Tick(ref m,6);Check(m.Utilities.Equals(pending),"paused region lifetimes");m.GameplayPaused=false;Tick(ref m,m.Utilities.Zone(0).ExpiresAt);Check(m.Utilities.Zone(0).Id==0&&m.Utilities.Zone(1).Id!=0,"expire one overlap only");
  // Healing is deferred until the hit/elimination stage has completed.
  for(int side=0;side<2;side++){
  var h=New();if(side==0)h.Left.Hp=2;else h.Right.Hp=2;var mot=h.Bodies.Body(side).Motion;M4bRules.Grant(ref h.Utilities,side,M4bKind.Heal);ulong id=h.Utilities.Peer(side).Q.Id;

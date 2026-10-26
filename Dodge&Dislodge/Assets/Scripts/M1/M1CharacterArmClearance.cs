@@ -40,21 +40,21 @@ namespace DodgeDislodge.M1 {
    direction=new Vector3(a.side,Mathf.Clamp(direction.y/outward,-.25f,.25f),Mathf.Clamp(direction.z/outward,-.35f,.35f)).normalized;
    TurnBone(a.clav,a.upper.position-a.clav.position,clearanceHead.TransformDirection(direction));
   }
-  void SolveClearArm(ClearArm a,Vector3 wantedWrist,Quaternion handRotation,bool pinHand,bool compact=false){
+  void SolveClearArm(ClearArm a,Vector3 wantedWrist,Quaternion handRotation,bool pinHand,bool compact=false,bool heal=false,bool glue=false){
    var shoulder=a.upper.position;float upper=Vector3.Distance(shoulder,a.fore.position),fore=Vector3.Distance(a.fore.position,a.hand.position);
    var preferredElbow=a.fore.position;var localHand=a.hand.localRotation;
    int passes=pinHand||compact?1:3;
    for(int pass=0;pass<passes;pass++){
     if(ArmBodyClearance&&!pinHand){
-     wantedWrist=ClearPoint(wantedWrist,compact?.035f:.065f,a.side);
-     var palm=wantedWrist+handRotation*a.palm;wantedWrist+=ClearPoint(palm,compact?.09f:.125f,a.side)-palm;
+     wantedWrist=ClearPoint(wantedWrist,heal?.025f:compact?.035f:.065f,a.side);
+     var palm=wantedWrist+handRotation*a.palm;wantedWrist+=ClearPoint(palm,heal?.075f:compact?.09f:.125f,a.side)-palm;
     }
     Vector3 delta=wantedWrist-shoulder;float distance=Mathf.Clamp(delta.magnitude,Mathf.Abs(upper-fore)+.0001f,upper+fore-.0001f);
     var direction=delta.sqrMagnitude>.000001f?delta.normalized:clearanceHead.right*a.side;var target=shoulder+direction*distance;
     float along=(upper*upper-fore*fore+distance*distance)/(2*distance),radial=Mathf.Sqrt(Mathf.Max(0,upper*upper-along*along));var center=shoulder+direction*along;
     Vector3 pole=Vector3.ProjectOnPlane(preferredElbow-center,direction);
     if(compact)pole=Vector3.ProjectOnPlane(-Character.transform.forward+Character.transform.right*(a.side*compactPoleBias),direction);
-    if(pinHand)pole=Vector3.ProjectOnPlane(clearanceHead.right*a.side-Vector3.up*.2f,direction);
+    if(pinHand)pole=Vector3.ProjectOnPlane(glue?Character.transform.forward-Vector3.up:clearanceHead.right*a.side-Vector3.up*.2f,direction);
     if(pole.sqrMagnitude<.00001f)pole=Vector3.ProjectOnPlane(clearanceHead.forward,direction);pole.Normalize();var tangent=Vector3.Cross(direction,pole);
     Vector3 elbow=center+pole*radial;float best=float.PositiveInfinity,bestPenalty=0;
     int candidates=ArmBodyClearance?48:1;
@@ -64,9 +64,9 @@ namespace DodgeDislodge.M1 {
      float angle=compact?(i==0?0:Mathf.Lerp(-.25f,.25f,(i-1f)/(candidates-2))):2*Mathf.PI*i/candidates;var candidate=center+(pole*Mathf.Cos(angle)+tangent*Mathf.Sin(angle))*radial;
      float penalty=0;
      if(ArmBodyClearance){
-      for(int j=0;j<=5;j++){float t=j/5f;float p=Intrusion(Vector3.Lerp(candidate,target,t),compact?.025f:.047f,a.side);penalty+=p*p;
+      for(int j=0;j<=5;j++){float t=j/5f;float p=Intrusion(Vector3.Lerp(candidate,target,t),heal?.025f:compact?.025f:.047f,a.side);penalty+=p*p;
        // The proximal arm attaches to the torso; exclude the intentional socket seam.
-       p=Intrusion(Vector3.Lerp(shoulder,candidate,compact?.6f+.4f*t:.3f+.7f*t),compact?.025f:.04f,a.side);penalty+=p*p;}
+       p=Intrusion(Vector3.Lerp(shoulder,candidate,compact?.6f+.4f*t:.3f+.7f*t),heal?.025f:compact?.025f:.04f,a.side);penalty+=p*p;}
      }
      float score=penalty*10000+(candidate-(center+pole*radial)).sqrMagnitude;
      if(score<best){best=score;elbow=candidate;bestPenalty=penalty;}

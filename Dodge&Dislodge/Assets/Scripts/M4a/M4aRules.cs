@@ -40,7 +40,7 @@ namespace DodgeDislodge.M4a {
  for(int i=0;i<2;i++){
  var prev=old.Body(i);ulong gen=prev.Generation+1;
  var motion=M1MovementRules.Create(move,m.RoomId.ToString(),m.Slot(i).AuthenticationId.ToString(),i,epoch);
- motion.Feet=M1MovementRules.Clamp(new Vector3(i==0?-6:6,0,0),i,move);motion.Aim=i==0?Vector3.right:Vector3.left;
+ motion.Feet=M1MovementRules.Clamp(new Vector3(i==0?-move.RoundSpawnX:move.RoundSpawnX,0,0),i,move);motion.Aim=i==0?Vector3.right:Vector3.left;
  motion.BodyGeneration=gen;motion.Revision=prev.Motion.Revision+1;
  var b=new M3Body{Enabled=true,AuthenticationId=m.Slot(i).AuthenticationId,Slot=i,Round=m.Round,Generation=gen,InputGeneration=prev.InputGeneration+1,Phase=M3Phase.Playing,Motion=motion,SafeFeet=motion.Feet,SimulatedSeconds=m.MatchSeconds,LastGameplayClock=m.MatchSeconds};
  M3Rules.Layout(ref b,motion.Feet,Quaternion.LookRotation(motion.Aim),Vector3.zero,Vector3.zero);m.Bodies.Set(i,b);

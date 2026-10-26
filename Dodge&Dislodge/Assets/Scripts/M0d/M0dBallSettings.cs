@@ -12,6 +12,9 @@ namespace DodgeDislodge.M0d
         [Tooltip("HIGH launch height reduction at full crouch. Sampled once at release; independent of held grip.")]
         [Min(0)] public float HighCrouchDrop = .57f;
         public float SlowSpeed = 12, FastSpeed = 22;
+        [Header("Presentation decision only; no physics changes")]
+        [Min(0)] public float FireLaunchSpeed=27f;
+        [Min(0)] public float FireStopSpeed=.01f,FireStopSeconds=.12f;
         public float CapsuleRadius = 0.5f, CapsuleHeight = 2;
         public float CourtHalfWidth = 10, CourtHalfDepth = 6;
         [Header("Authority integration / contacts and damage")]

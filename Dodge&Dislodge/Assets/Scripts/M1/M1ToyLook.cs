@@ -3,6 +3,7 @@ using System.Linq;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.SceneManagement;
+using UnityEngine.Rendering.Universal;
 namespace DodgeDislodge.M1 {
  // Opt-in presentation experiment. No input polling, animation or gameplay writes.
  public sealed class M1ToyLook:MonoBehaviour {
@@ -13,6 +14,8 @@ namespace DodgeDislodge.M1 {
   Light key;Quaternion rotation;Color color;float intensity,strength,bias,normalBias;LightShadows shadows;
   AmbientMode ambientMode;Color sky,equator,ground;DefaultReflectionMode reflectionMode;Texture reflection;float reflectionIntensity;
   bool captured,applied;
+  Texture originalCookie;Vector3 originalPosition;Vector2 originalCookieSize,originalCookieOffset;
+  bool originalPipelineBias;
   [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
   static void Boot(){
    Settings=Resources.Load<M1ToyLookSettings>("MaleToyLookSettings");if(!Settings)return;
@@ -34,13 +37,22 @@ namespace DodgeDislodge.M1 {
    if(!LightingEnabled){Restore();return;}if(applied)return;
    if(!captured){key=RenderSettings.sun;if(!key)key=UnityEngine.Object.FindObjectsByType<Light>(FindObjectsSortMode.None).FirstOrDefault(l=>l.type==LightType.Directional&&l.enabled);if(!key)return;
     rotation=key.transform.rotation;color=key.color;intensity=key.intensity;shadows=key.shadows;strength=key.shadowStrength;bias=key.shadowBias;normalBias=key.shadowNormalBias;
-    ambientMode=RenderSettings.ambientMode;sky=RenderSettings.ambientSkyColor;equator=RenderSettings.ambientEquatorColor;ground=RenderSettings.ambientGroundColor;reflectionMode=RenderSettings.defaultReflectionMode;reflection=RenderSettings.customReflectionTexture;reflectionIntensity=RenderSettings.reflectionIntensity;captured=true;
+    ambientMode=RenderSettings.ambientMode;sky=RenderSettings.ambientSkyColor;equator=RenderSettings.ambientEquatorColor;ground=RenderSettings.ambientGroundColor;reflectionMode=RenderSettings.defaultReflectionMode;reflection=RenderSettings.customReflectionTexture;reflectionIntensity=RenderSettings.reflectionIntensity;
+    originalCookie=key.cookie;originalPosition=key.transform.position;var data=key.GetUniversalAdditionalLightData();originalCookieSize=data.lightCookieSize;originalCookieOffset=data.lightCookieOffset;originalPipelineBias=data.usePipelineSettings;captured=true;
    }
-   key.transform.rotation=Quaternion.Euler(Settings.KeyEuler);key.color=Settings.KeyColor;key.intensity=Settings.KeyIntensity;key.shadows=LightShadows.Soft;key.shadowStrength=Settings.ShadowStrength;key.shadowBias=.025f;key.shadowNormalBias=.12f;
-   RenderSettings.ambientMode=AmbientMode.Trilight;RenderSettings.ambientSkyColor=Settings.Sky;RenderSettings.ambientEquatorColor=Settings.Equator;RenderSettings.ambientGroundColor=Settings.Ground;
-   RenderSettings.defaultReflectionMode=DefaultReflectionMode.Custom;RenderSettings.customReflectionTexture=Settings.Reflection;RenderSettings.reflectionIntensity=Settings.ReflectionIntensity;applied=true;
+   // Scene lighting and approved character material mapping share one lighting owner.
+   // Other scenes keep the original ToyLook settings; no second LateUpdate light writer.
+   var local=UnityEngine.Object.FindFirstObjectByType<M1ArenaLayout>();var lighting=local&&local.LightingOverride?local.LightingOverride:Settings;
+   ApplyEnvironment(lighting,key);applied=true;
   }
-  void Restore(){if(!applied)return;if(key){key.transform.rotation=rotation;key.color=color;key.intensity=intensity;key.shadows=shadows;key.shadowStrength=strength;key.shadowBias=bias;key.shadowNormalBias=normalBias;}RenderSettings.ambientMode=ambientMode;RenderSettings.ambientSkyColor=sky;RenderSettings.ambientEquatorColor=equator;RenderSettings.ambientGroundColor=ground;RenderSettings.defaultReflectionMode=reflectionMode;RenderSettings.customReflectionTexture=reflection;RenderSettings.reflectionIntensity=reflectionIntensity;applied=false;}
+  public static void ApplyEnvironment(M1ToyLookSettings lighting,Light sun){
+   sun.transform.rotation=Quaternion.Euler(lighting.KeyEuler);sun.color=lighting.KeyColor;sun.intensity=lighting.KeyIntensity;sun.shadows=LightShadows.Soft;sun.shadowStrength=lighting.ShadowStrength;sun.shadowBias=lighting.ShadowBias;sun.shadowNormalBias=lighting.ShadowNormalBias;
+   sun.cookie=lighting.WindowCookie;if(lighting.WindowCookie)sun.transform.position=lighting.CookieOrigin;
+   var data=sun.GetUniversalAdditionalLightData();data.lightCookieSize=lighting.CookieSize;data.lightCookieOffset=lighting.CookieOffset;data.usePipelineSettings=!lighting.CustomShadowBias;
+   RenderSettings.ambientMode=AmbientMode.Trilight;RenderSettings.ambientSkyColor=lighting.Sky;RenderSettings.ambientEquatorColor=lighting.Equator;RenderSettings.ambientGroundColor=lighting.Ground;
+   RenderSettings.defaultReflectionMode=DefaultReflectionMode.Custom;RenderSettings.customReflectionTexture=lighting.Reflection;RenderSettings.reflectionIntensity=lighting.ReflectionIntensity;
+  }
+  void Restore(){if(!applied)return;if(key){key.transform.rotation=rotation;key.transform.position=originalPosition;key.cookie=originalCookie;var data=key.GetUniversalAdditionalLightData();data.lightCookieSize=originalCookieSize;data.lightCookieOffset=originalCookieOffset;data.usePipelineSettings=originalPipelineBias;key.color=color;key.intensity=intensity;key.shadows=shadows;key.shadowStrength=strength;key.shadowBias=bias;key.shadowNormalBias=normalBias;}RenderSettings.ambientMode=ambientMode;RenderSettings.ambientSkyColor=sky;RenderSettings.ambientEquatorColor=equator;RenderSettings.ambientGroundColor=ground;RenderSettings.defaultReflectionMode=reflectionMode;RenderSettings.customReflectionTexture=reflection;RenderSettings.reflectionIntensity=reflectionIntensity;applied=false;}
   void OnDestroy(){SceneManager.sceneLoaded-=Loaded;Restore();if(instance==this)instance=null;}
  }
  // Arrays are cached once. Preserve material property blocks used by tint systems.

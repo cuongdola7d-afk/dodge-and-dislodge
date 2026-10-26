@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8b6a77d90bee276469af2aa6c25ab169, type: 3}
+  m_Name: FemaleExpressionSettings
+  m_EditorClassIdentifier: Assembly-CSharp::DodgeDislodge.M1.M1ExpressionSettings
+  Enabled: 1
+  OriginalBody: {fileID: 2715020296355762222, guid: 8784c1f0993fd754ab5b0cf3ae8e8cda, type: 3}
+  ExpressionBody: {fileID: 4300000, guid: 6ac118561f371ea429e2b206e4cb416b, type: 2}
+  BlinkSeconds: 0.15
+  MinimumRest: 3
+  MaximumRest: 6
+  BreathMeters: 0.0025
+  SwayMeters: 0.001
+  BreathPeriod: 4.2
+  GazeDegrees: 20
+  GazeSmoothSeconds: 0.12
+  IdleBlendSeconds: 0.2

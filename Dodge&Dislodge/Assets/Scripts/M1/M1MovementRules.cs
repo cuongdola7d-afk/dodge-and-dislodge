@@ -16,7 +16,7 @@ namespace DodgeDislodge.M1
             && !(s.Crouch.Progress>0 && (!s.Grounded || s.Jumping || s.Dashing));
         public static M1MovementSnapshot Create(M1MovementSettings c,string room,string id,int slot,ulong epoch)
             => new M1MovementSnapshot { Enabled=true,RoomId=new FixedString64Bytes(room),AuthenticationId=new FixedString64Bytes(id),
-                Epoch=epoch,Revision=1,Grounded=true,Feet=new Vector3(slot==0?-5:5,0,0),Aim=Vector3.forward,
+                Epoch=epoch,Revision=1,Grounded=true,Feet=Clamp(new Vector3(slot==0?-c.InitialSpawnX:c.InitialSpawnX,0,0),slot,c),Aim=Vector3.forward,
                 Height=c.StandingHeight,Radius=c.Radius,Stamina=c.StaminaCapacity };
         public static Vector3 Clamp(Vector3 feet,int slot,M1MovementSettings c)
         {

@@ -7,9 +7,10 @@ namespace DodgeDislodge.M4b {
  var old=u;u=new M4bSnapshot{Enabled=true,Round=round,MatchGeneration=match,Parameters=parameters,NextId=old.NextId,NextSpawnAt=game+parameters.SpawnSeconds};
  u.Left.Client=old.Left.Client;u.Left.Sequence=old.Left.Sequence;u.Right.Client=old.Right.Client;u.Right.Sequence=old.Right.Sequence;
  }
+ public static void ClearGlue(ref M4bPeer p){p.GlueAiming=false;p.GlueItem=p.GlueBody=0;p.GlueCell=-1;}
  public static void ClearHeal(ref M4bPeer p){p.Healing=false;p.HealCell=-1;p.HealItem=0;p.HealBody=0;p.HealDeadline=0;}
- public static void End(ref M4bSnapshot u){if(!u.Enabled)return;var a=u.Left;var b=u.Right;a.Q=a.E=default;b.Q=b.E=default;a.Glove=b.Glove=false;a.HealStopId=b.HealStopId=0;a.HealStopMotion=b.HealStopMotion=default;ClearHeal(ref a);ClearHeal(ref b);a.Charging=b.Charging=false;a.LastReason=b.LastReason=new FixedString64Bytes("Round/Match ended");u.Left=a;u.Right=b;for(int i=0;i<M4bSnapshot.DropCapacity;i++)u.SetDrop(i,default);for(int i=0;i<16;i++)u.SetZone(i,default);}
- public static void Pause(ref M4bSnapshot u){u.Left.Charging=u.Right.Charging=false;}
+ public static void End(ref M4bSnapshot u){if(!u.Enabled)return;var a=u.Left;var b=u.Right;a.Q=a.E=default;b.Q=b.E=default;a.Glove=b.Glove=false;a.HealStopId=b.HealStopId=0;a.HealStopMotion=b.HealStopMotion=default;ClearHeal(ref a);ClearHeal(ref b);ClearGlue(ref a);ClearGlue(ref b);a.Charging=b.Charging=false;a.LastReason=b.LastReason=new FixedString64Bytes("Round/Match ended");u.Left=a;u.Right=b;for(int i=0;i<M4bSnapshot.DropCapacity;i++)u.SetDrop(i,default);for(int i=0;i<16;i++)u.SetZone(i,default);}
+ public static void Pause(ref M4bSnapshot u){u.Left.Charging=u.Right.Charging=false;ClearGlue(ref u.Left);ClearGlue(ref u.Right);}
  public static bool Current(M0bMatchSnapshot m,string room,ulong match,int round,ulong body,ulong input,int slot)=>Playing(m)&&m.RoomId.ToString()==room&&m.Loop.MatchGeneration==match&&m.Round==round&&slot>=0&&slot<2&&M3Rules.InputCurrent(m,slot,body,input)&&M3Rules.Allows(m,slot);
  public static bool Remember(ref M4bSnapshot u,int slot,ulong client,ulong seq){
  var p=u.Peer(slot);if(seq==0||p.Client==client&&seq<=p.Sequence)return false;p.Client=client;p.Sequence=seq;u.SetPeer(slot,p);return true;
@@ -50,10 +51,19 @@ namespace DodgeDislodge.M4b {
  Expire(ref u,game);
  for(int slot=0;slot<2;slot++){
  var p=u.Peer(slot);var motion=slot==0?left:right;
+ if(p.GlueAiming&&(!M3Rules.Allows(m,slot)||p.GlueBody!=m.Bodies.Body(slot).Generation||p.Item(p.GlueCell).Id!=p.GlueItem))ClearGlue(ref p);
  if(!M3Rules.Allows(m,slot)){if(p.Healing||p.Charging)p.LastReason=new FixedString64Bytes("Action cancelled: body unavailable");ClearHeal(ref p);p.Charging=false;}
  else if(p.Healing&&((!Stationary(motion)||!DodgeDislodge.M4c.M4cFloor.Support(m.Arena,motion.Feet))||p.HealBody!=m.Bodies.Body(slot).Generation||p.Item(p.HealCell).Id!=p.HealItem)){ClearHeal(ref p);p.LastReason=new FixedString64Bytes("Heal cancelled: movement/body/item");}
  u.SetPeer(slot,p);
- }m.Utilities=u;
+ }
+ // Reserve a zone slot on acceptance, but activate only after the shared flight.
+ // Release samples the authority motion once; subsequent movement/hits cannot steer it.
+ for(int i=0;i<16;i++){var z=u.Zone(i);if(z.Id==0||z.Released||game<z.ReleaseAt)continue;
+ var motion=z.Placer==0?left:right;
+ if(motion.Enabled&&motion.BodyGeneration==z.Body){z.Start=M4bGlueTrajectory.Start(motion,u.Peer(z.Placer).Glove);z.Aim=motion.Aim;M4bGlueTrajectory.Configure(ref z,u.Parameters);}
+ z.Released=true;u.SetZone(i,z);
+ }
+ m.Utilities=u;
  }
  public static string PickupReason(M0bMatchSnapshot m,int slot,Vector3 feet,double game,out int nearest){
  nearest=-1;if(!Playing(m))return "UtilitiesNotPlaying";
@@ -112,18 +122,20 @@ namespace DodgeDislodge.M4b {
  }
  public static bool Stationary(M1MovementSnapshot s)=>s.Enabled&&s.Grounded&&!s.Jumping&&!s.Dashing&&!s.Sprinting&&new Vector2(s.Velocity.x,s.Velocity.z).sqrMagnitude<.0004f;
  public static bool Action(ref M0bMatchSnapshot m,int slot,int cell,ulong itemId,M4bAction action,Vector3 center,M1MovementSnapshot motion,double game,Func<Vector3,bool> floor=null){
- if(!Playing(m)||!M3Rules.Allows(m,slot)||cell<0||cell>1||action<M4bAction.Use||action>M4bAction.Drop)return false;
+ if(!Playing(m)||!M3Rules.Allows(m,slot)||cell<0||cell>1||action<M4bAction.Use||action>M4bAction.CancelGlue)return false;
  if(action==M4bAction.Drop)return DropItem(ref m,slot,cell,itemId,motion,game,floor);
  var u=m.Utilities;var p=u.Peer(slot);bool accepted=false;string reason="Rejected";
- if(action==M4bAction.CancelHeal){ClearHeal(ref p);reason="Heal cancelled by input";accepted=true;}
- else if(action==M4bAction.ChargeStart){ClearHeal(ref p);p.Charging=true;reason="Charge started";accepted=true;}
+ if(action==M4bAction.CancelGlue){ClearGlue(ref p);reason="Glue aim cancelled";accepted=true;}
+ else if(action==M4bAction.AimGlue){var selected=p.Item(cell);if(selected.Kind==M4bKind.Glue&&selected.Id==itemId){ClearHeal(ref p);p.Charging=false;p.GlueAiming=true;p.GlueBody=m.Bodies.Body(slot).Generation;p.GlueItem=itemId;p.GlueCell=cell;reason="Glue aiming";accepted=true;}else reason="Glue aim item expired";}
+ else if(action==M4bAction.CancelHeal){ClearHeal(ref p);reason="Heal cancelled by input";accepted=true;}
+ else if(action==M4bAction.ChargeStart){ClearGlue(ref p);ClearHeal(ref p);p.Charging=true;reason="Charge started";accepted=true;}
  else if(action==M4bAction.ChargeStop){p.Charging=false;reason="Charge stopped";accepted=true;}
  else {
  var item=p.Item(cell);if(item.Exists&&item.Id==itemId&&action==M4bAction.Use&&p.Healing&&(cell!=p.HealCell||item.Kind!=M4bKind.Heal))ClearHeal(ref p);
  if(!item.Exists||item.Id!=itemId)reason="Item token expired";
  else if(action==M4bAction.PlaceGlue){
  if(item.Kind!=M4bKind.Glue||!Floor(u,center,1-slot)||(floor!=null&&!floor(center)))reason="Invalid opponent floor";
- else {int free=-1;for(int i=0;i<16;i++)if(u.Zone(i).Id==0){free=i;break;}if(free<0)reason="Glue region cap";else{ClearHeal(ref p);p.Charging=false;p.Set(cell,default);u.SetZone(free,new M4bZone{Id=++u.NextId,Placer=slot,Center=center,ExpiresAt=game+u.Parameters.GlueSeconds});reason="Glue placed";accepted=true;}}
+ else {int free=-1;for(int i=0;i<16;i++)if(u.Zone(i).Id==0){free=i;break;}if(free<0)reason="Glue region cap";else{ClearHeal(ref p);ClearGlue(ref p);p.Charging=false;p.Set(cell,default);var projectile=new M4bZone{Id=++u.NextId,Placer=slot,Body=motion.BodyGeneration,Center=center,Aim=motion.Aim,Start=M4bGlueTrajectory.Start(motion,p.Glove),ReleaseAt=game+Mathf.Max(0,u.Parameters.GlueReleaseDelay)};M4bGlueTrajectory.Configure(ref projectile,u.Parameters);u.SetZone(free,projectile);reason="Glue throw accepted";accepted=true;}}
  }
  else if(item.Kind==M4bKind.Glove){
  if(p.Charging)reason="Glove rejected while charging";else if(p.Glove)reason="Glove already pending";else{ClearHeal(ref p);p.Glove=true;p.Set(cell,default);reason="Glove queued for next accepted throw";accepted=true;}
@@ -131,7 +143,7 @@ namespace DodgeDislodge.M4b {
  else if(item.Kind==M4bKind.Heal){
  if(m.Slot(slot).Hp>=M0bMatchRules.MaximumHp)reason="HP full";else if(!HealEligible(motion)||!DodgeDislodge.M4c.M4cFloor.Support(m.Arena,motion.Feet))reason="Heal requires grounded, no jump/dash";
  else if(p.Healing)reason="Heal already active";
- else {p.Charging=false;p.Healing=true;p.HealCell=cell;p.HealItem=itemId;p.HealBody=m.Bodies.Body(slot).Generation;p.HealDeadline=game+u.Parameters.HealSeconds;p.HealStopId=++u.NextId;p.HealStopMotion=Stop(motion,p.HealStopId);var body=m.Bodies.Body(slot);body.Motion=p.HealStopMotion;m.Bodies.Set(slot,body);reason="Heal started: movement stopped";accepted=true;}
+ else {ClearGlue(ref p);p.Charging=false;p.Healing=true;p.HealCell=cell;p.HealItem=itemId;p.HealBody=m.Bodies.Body(slot).Generation;p.HealDeadline=game+u.Parameters.HealSeconds;p.HealStopId=++u.NextId;p.HealStopMotion=Stop(motion,p.HealStopId);var body=m.Bodies.Body(slot);body.Motion=p.HealStopMotion;m.Bodies.Set(slot,body);reason="Heal started: movement stopped";accepted=true;}
  }else reason="Select glue locally then confirm";
  }
  p.LastReason=new FixedString64Bytes(reason);u.SetPeer(slot,p);m.Utilities=u;return accepted;
@@ -153,13 +165,13 @@ namespace DodgeDislodge.M4b {
  public static bool JumpAllowed(M0bMatchSnapshot m,int slot,M1MovementSnapshot motion,double game)=>Playing(m)&&M3Rules.Allows(m,slot)&&motion.Enabled&&DodgeDislodge.M4c.M4cFloor.Support(m.Arena,motion.Feet)&&motion.Grounded&&!motion.Jumping&&!motion.Dashing&&!JumpLocked(m.Utilities,motion,game);
  public static bool InGlue(M4bSnapshot u,Vector3 feet,double game){
  if(!u.Enabled||Mathf.Abs(feet.y)>.03f)return false;
- for(int i=0;i<16;i++){var z=u.Zone(i);if(z.Id!=0&&z.ExpiresAt>game&&Floor(u,new Vector3(feet.x,0,feet.z),feet.x<0?0:1)&&new Vector2(feet.x-z.Center.x,feet.z-z.Center.z).sqrMagnitude<=u.Parameters.GlueRadius*u.Parameters.GlueRadius)return true;}return false;
+ for(int i=0;i<16;i++){var z=u.Zone(i);if(z.Active(game)&&Floor(u,new Vector3(feet.x,0,feet.z),feet.x<0?0:1)&&new Vector2(feet.x-z.Center.x,feet.z-z.Center.z).sqrMagnitude<=u.Parameters.GlueRadius*u.Parameters.GlueRadius)return true;}return false;
  }
  // Exact segment-circle entry, catches a full dash passing through a region in one step.
  public static float GlueEntry(M4bSnapshot u,Vector3 from,Vector3 to,double game){
  if(!u.Enabled||Mathf.Abs(from.y)>.03f)return 1;float earliest=1;Vector2 a=new Vector2(from.x,from.z),d=new Vector2(to.x-from.x,to.z-from.z);float dd=d.sqrMagnitude;
  if(!DodgeDislodge.M4c.M4cFloor.Clip(u.Parameters.HalfWidth,u.Parameters.HalfDepth,from,to-from,1,out float floorLo,out float floorHi))return 1;
- for(int i=0;i<16;i++){var z=u.Zone(i);if(z.Id==0||z.ExpiresAt<=game)continue;Vector2 q=a-new Vector2(z.Center.x,z.Center.z);float c=q.sqrMagnitude-u.Parameters.GlueRadius*u.Parameters.GlueRadius;if(c<=0&&floorLo==0)return 0;if(dd<1e-12f)continue;float b=Vector2.Dot(q,d),disc=b*b-dd*c;if(disc<0)continue;float t=Mathf.Max(floorLo,(-b-Mathf.Sqrt(disc))/dd),exit=(-b+Mathf.Sqrt(disc))/dd;if(t>=0&&t<earliest&&t<=floorHi&&t<=exit)earliest=t;}return earliest;
+ for(int i=0;i<16;i++){var z=u.Zone(i);if(!z.Active(game))continue;Vector2 q=a-new Vector2(z.Center.x,z.Center.z);float c=q.sqrMagnitude-u.Parameters.GlueRadius*u.Parameters.GlueRadius;if(c<=0&&floorLo==0)return 0;if(dd<1e-12f)continue;float b=Vector2.Dot(q,d),disc=b*b-dd*c;if(disc<0)continue;float t=Mathf.Max(floorLo,(-b-Mathf.Sqrt(disc))/dd),exit=(-b+Mathf.Sqrt(disc))/dd;if(t>=0&&t<earliest&&t<=floorHi&&t<=exit)earliest=t;}return earliest;
  }
  public static Vector3 Walk(M4bSnapshot u,Vector3 from,Vector3 displacement,double game,bool grounded){
  if(!grounded||!u.Enabled)return from+displacement;
@@ -167,7 +179,7 @@ namespace DodgeDislodge.M4b {
  float length=displacement.magnitude;if(length<1e-8f)return from;var dir=displacement/length;
  if(!DodgeDislodge.M4c.M4cFloor.Clip(u.Parameters.HalfWidth,u.Parameters.HalfDepth,from,dir,length,out float floorLo,out float floorHi))return from+displacement;
  var intervals=new System.Collections.Generic.List<Vector2>();Vector2 a=new Vector2(from.x,from.z),v=new Vector2(dir.x,dir.z);
- for(int i=0;i<16;i++){var z=u.Zone(i);if(z.Id==0||z.ExpiresAt<=game)continue;Vector2 q=a-new Vector2(z.Center.x,z.Center.z);float b=Vector2.Dot(q,v),disc=b*b-(q.sqrMagnitude-u.Parameters.GlueRadius*u.Parameters.GlueRadius);if(disc<0)continue;float lo=Mathf.Max(floorLo,-b-Mathf.Sqrt(disc)),hi=Mathf.Min(floorHi,-b+Mathf.Sqrt(disc));if(hi>lo)intervals.Add(new Vector2(lo,hi));}
+ for(int i=0;i<16;i++){var z=u.Zone(i);if(!z.Active(game))continue;Vector2 q=a-new Vector2(z.Center.x,z.Center.z);float b=Vector2.Dot(q,v),disc=b*b-(q.sqrMagnitude-u.Parameters.GlueRadius*u.Parameters.GlueRadius);if(disc<0)continue;float lo=Mathf.Max(floorLo,-b-Mathf.Sqrt(disc)),hi=Mathf.Min(floorHi,-b+Mathf.Sqrt(disc));if(hi>lo)intervals.Add(new Vector2(lo,hi));}
  intervals.Sort((a1,b1)=>a1.x.CompareTo(b1.x));float at=0,budget=length,coveredEnd=0;
  foreach(var iv in intervals){float lo=Mathf.Max(coveredEnd,iv.x),hi=iv.y;if(hi<=lo)continue;float gap=lo-at;if(budget<=gap)return from+dir*(at+budget);budget-=gap;at=lo;float cost=(hi-lo)/u.Parameters.GlueSlow;if(budget<=cost)return from+dir*(at+budget*u.Parameters.GlueSlow);budget-=cost;at=hi;coveredEnd=hi;}
  return from+dir*(at+budget);

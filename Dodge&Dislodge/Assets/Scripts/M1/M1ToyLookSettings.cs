@@ -9,5 +9,10 @@ namespace DodgeDislodge.M1 {
   public Color KeyColor=new Color(1,.97f,.93f);
   public Vector3 KeyEuler=new Vector3(48,-32,0);
   public float KeyIntensity=1.5f,ShadowStrength=.45f,ReflectionIntensity=1f;
+  public Texture2D WindowCookie;
+  public Vector2 CookieSize=new Vector2(42,38),CookieOffset;
+  public Vector3 CookieOrigin=new Vector3(0,12,0);
+  public float ShadowBias=.025f,ShadowNormalBias=.12f;
+  public bool CustomShadowBias;
  }
 }

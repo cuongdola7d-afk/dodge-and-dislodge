@@ -17,6 +17,7 @@ namespace DodgeDislodge.M3 {
   }
  }
  public sealed class M3ModelVisual:IDisposable {
+  public bool WornGloveVisible=>worn!=null&&worn.Visible;M1WornGlove worn;bool glove;public void SetGlove(bool value){glove=value;}
   public readonly GameObject Root;public readonly ulong Generation;public readonly string AuthenticationId;
   public float FloorLift{get;private set;}public float LowestSample{get;private set;}
   public float MaximumLengthError{get;private set;}public M3Phase Phase{get;private set;}
@@ -39,7 +40,7 @@ namespace DodgeDislodge.M3 {
   public M3ModelVisual(M3ModelSettings config,M3Body body,M1CharacterVisual source){
    settings=config;Generation=body.Generation;AuthenticationId=body.AuthenticationId.ToString();
    Root=UnityEngine.Object.Instantiate(config.Prefab);Root.name="Male visual ONLY / "+AuthenticationId+" / generation "+Generation;
-   if(config==Resources.Load<M3ModelSettings>("MaleRagdollVisualSettings"))M1ToyLook.Attach(Root);
+   M1ToyLook.Attach(Root);
    var animator=Root.GetComponent<Animator>();if(animator){animator.runtimeAnimatorController=null;animator.applyRootMotion=false;animator.enabled=false;}
    skins=Root.GetComponentsInChildren<SkinnedMeshRenderer>(true);bones=skins.First(s=>s.name.Contains("Body")).bones;
    restP=bones.Select(t=>t.localPosition).ToArray();restR=bones.Select(t=>t.localRotation).ToArray();restScale=bones.Select(t=>t.localScale).ToArray();lengths=restP.Select(p=>p.magnitude).ToArray();
@@ -48,7 +49,7 @@ namespace DodgeDislodge.M3 {
    limbs=new[]{Make("L",2,true),Make("R",3,true),Make("L",4,false),Make("R",5,false)};
    foreach(var skin in skins){skin.updateWhenOffscreen=true;skin.forceMatrixRecalculationPerRender=true;for(int i=0;i<skin.sharedMesh.blendShapeCount;i++)skin.SetBlendShapeWeight(i,0);CacheSurface(skin);}
    SelectHair(source?source.HairIndex:0,source?source.HairVisible:true);
-   Phase=body.Phase;blendAt=body.SimulatedSeconds;
+   worn=new M1WornGlove(Root.transform,skins);Phase=body.Phase;blendAt=body.SimulatedSeconds;
    // Only a newly accepted hit can blend from a live animation. Late join/restore samples current pose directly.
    if(source&&source.ModelVisible&&(body.Phase==M3Phase.Ragdoll||body.Phase==M3Phase.Eliminated)&&body.SimulatedSeconds-body.PhaseAt<.15){
     var live=source.Character.GetComponentsInChildren<Transform>(true).GroupBy(t=>t.name).ToDictionary(g=>g.Key,g=>g.First());
@@ -114,9 +115,9 @@ namespace DodgeDislodge.M3 {
    if(halo){float top=float.IsFinite(headTop)?headTop+FloorLift:head.position.y+.65f;var anchor=head.TransformPoint(haloAnchorLocal);halo.SetPositionAndRotation(new Vector3(anchor.x,Mathf.Max(top,anchor.y)+settings.StunHaloLift,anchor.z),Quaternion.Euler(0,(float)(body.SimulatedSeconds*settings.StunOrbitDegreesPerSecond%360),0));}
    LowestSample=min+FloorLift;MaximumLengthError=0;
    for(int i=0;i<bones.Length;i++)if(bones[i].name.StartsWith("ForeArm.")||bones[i].name.StartsWith("Hand.")||bones[i].name.StartsWith("Shin.")||bones[i].name.StartsWith("Foot."))MaximumLengthError=Mathf.Max(MaximumLengthError,Mathf.Abs(bones[i].localPosition.magnitude-lengths[i]));
-   Root.SetActive(visible);
+   worn.Draw(glove,Root.layer);Root.SetActive(visible);
   }
   public M3VisualPose Capture()=>M3VisualPose.Capture(Root.transform,bones);
-  public void Dispose(){if(!Root)return;Root.SetActive(false);if(Application.isPlaying)UnityEngine.Object.Destroy(Root);else UnityEngine.Object.DestroyImmediate(Root);}
+  public void Dispose(){worn?.Dispose();if(!Root)return;Root.SetActive(false);if(Application.isPlaying)UnityEngine.Object.Destroy(Root);else UnityEngine.Object.DestroyImmediate(Root);}
  }
 }

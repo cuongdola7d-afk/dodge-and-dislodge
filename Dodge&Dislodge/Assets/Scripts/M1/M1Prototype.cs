@@ -15,6 +15,8 @@ namespace DodgeDislodge.M1
         public float FramingHeight=7, CameraMargin=0.8f;
         public bool BroadcastCamera=true;
         public float BroadcastPitch=35,BroadcastFov=48,BroadcastActionHeight=4.2f;
+        public float BroadcastHorizontalFill=.92f,BroadcastVerticalFill=.80f;
+        public float BroadcastTargetHeight=-1;
         private bool _debug;
         public Rect HudRect=>new Rect((Screen.width-410)*0.5f,DodgeDislodge.M4a.M4aMatchLoop.Find(M0aSessionController.Instance?.Netcode)?.Panel.yMax+8??12,410,_debug?156:65);
         private void Awake(){Instance=this;}
@@ -34,7 +36,7 @@ namespace DodgeDislodge.M1
         private void LateUpdate()
         {
             if(CourtCamera==null)return;
-            if(BroadcastCamera){M1CameraControls.FrameBroadcast(CourtCamera,(float)Screen.width/Mathf.Max(1,Screen.height),Settings.CourtHalfWidth,Settings.CourtHalfDepth,BroadcastActionHeight,BroadcastPitch,BroadcastFov,CameraMargin);return;}
+            if(BroadcastCamera){M1CameraControls.FrameBroadcast(CourtCamera,(float)Screen.width/Mathf.Max(1,Screen.height),Settings.CourtHalfWidth,Settings.CourtHalfDepth,BroadcastActionHeight,BroadcastPitch,BroadcastFov,CameraMargin,BroadcastHorizontalFill,BroadcastVerticalFill,BroadcastTargetHeight);return;}
             CourtCamera.rect=new Rect(0,0,1,1);CourtCamera.orthographic=true;
             CourtCamera.transform.SetPositionAndRotation(new Vector3(0,20+FramingHeight*0.5f,-20/Mathf.Tan(60*Mathf.Deg2Rad)),Quaternion.Euler(60,0,0));
             CourtCamera.orthographicSize=FrameSize((float)Screen.width/Mathf.Max(1,Screen.height),

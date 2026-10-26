@@ -17,14 +17,14 @@ namespace DodgeDislodge.M1 {
   public int BlinkCount {get;private set;}
   void ResetExpressionPose(){RemoveExpressionOffsets();if(expressionSkin&&blinkShape>=0){expressionSkin.SetBlendShapeWeight(blinkShape,0);expressionSkin.SetBlendShapeWeight(gazeShape,0);}PresentedBlink=PresentedGaze=PresentedIdle=0;idleBlend=0;expressionScope=false;}
   void ApplyExpressions(M1MovementSnapshot s,float dt,bool paused,bool held,bool charging,bool changedScope){
-   var settings=M1ExpressionSettings.Current;
-   bool enabled=PresentedCharacter==0&&settings&&M1ExpressionSettings.TrialEnabled;
+   var settings=M1ExpressionSettings.ForCharacter(PresentedCharacter);
+   bool enabled=settings&&M1ExpressionSettings.TrialEnabled;
    if(expressionCharacter!=Character){expressionCharacter=Character;expressionSkin=null;expressionScope=false;}
-   if(!expressionSkin&&PresentedCharacter==0&&settings){
+   if(!expressionSkin&&settings){
     expressionSkin=skins.FirstOrDefault(r=>r.sharedMesh==settings.OriginalBody||r.sharedMesh==settings.ExpressionBody);
     if(expressionSkin){expressionHead=expressionSkin.bones.First(t=>t.name=="Head");expressionShoulderL=expressionSkin.bones.First(t=>t.name=="Clavicle.L");expressionShoulderR=expressionSkin.bones.First(t=>t.name=="Clavicle.R");expressionFootL=expressionSkin.bones.First(t=>t.name=="Foot.L");expressionFootR=expressionSkin.bones.First(t=>t.name=="Foot.R");}
    }
-   if(!expressionSkin||PresentedCharacter!=0)return;
+   if(!expressionSkin||!settings)return;
    if(!enabled){ResetExpressionPose();expressionSkin.sharedMesh=settings.OriginalBody;blinkShape=gazeShape=-1;return;}
    if(expressionSkin.sharedMesh!=settings.ExpressionBody){expressionSkin.sharedMesh=settings.ExpressionBody;blinkShape=expressionSkin.sharedMesh.GetBlendShapeIndex("ExpressionBlink");gazeShape=expressionSkin.sharedMesh.GetBlendShapeIndex("ExpressionGazeHorizontal");expressionScope=false;}
    if(blinkShape<0||gazeShape<0)return;
@@ -34,7 +34,7 @@ namespace DodgeDislodge.M1 {
    }
    float Rest()=>Mathf.Lerp(Mathf.Max(.2f,settings.MinimumRest),Mathf.Max(settings.MinimumRest,settings.MaximumRest),(float)expressionRandom.NextDouble());
    float step=paused?0:Mathf.Min(.05f,Mathf.Max(0,dt));expressionTime+=step;
-   bool yielding=s.Jumping||s.Dashing||PresentedJumpPreview||PresentedReleaseWeight>0||ReturningFromBody;
+   bool yielding=PresentedGlueWeight>.001f||PresentedHealWeight>.001f||s.Jumping||s.Dashing||PresentedJumpPreview||PresentedReleaseWeight>0||ReturningFromBody;
    if(ReturningFromBody){blinkAge=-1;blinkAt=expressionTime+Rest();}
    else if(blinkAge<0&&expressionTime>=blinkAt){blinkAge=0;BlinkCount++;}
    if(blinkAge>=0){blinkAge+=step;float p=blinkAge/Mathf.Max(.08f,settings.BlinkSeconds);PresentedBlink=p<=.4f?Mathf.SmoothStep(0,1,p/.4f):Mathf.SmoothStep(1,0,(p-.4f)/.6f);if(p>=1){blinkAge=-1;blinkAt=expressionTime+Rest();PresentedBlink=0;}}else PresentedBlink=0;

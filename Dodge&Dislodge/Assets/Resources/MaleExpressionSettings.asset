@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8b6a77d90bee276469af2aa6c25ab169, type: 3}
   m_Name: MaleExpressionSettings
   m_EditorClassIdentifier: Assembly-CSharp::DodgeDislodge.M1.M1ExpressionSettings
-  Enabled: 0
+  Enabled: 1
   OriginalBody: {fileID: 127639274298838630, guid: ea30dce1226b6944d8f3fce4432c4c55, type: 3}
   ExpressionBody: {fileID: 4300000, guid: c971f971eb6e89e429711b662801cb84, type: 2}
   BlinkSeconds: 0.15

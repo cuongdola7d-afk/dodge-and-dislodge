@@ -32,6 +32,11 @@ namespace DodgeDislodge.M0d
             else { b.RightClient = client; b.RightSequence = sequence; }
         }
         // Shared with the local aim ribbon. Direction is the accepted horizontal aim.
+        public static void UpdateFireRest(ref M0dBallSnapshot b,M0dBallSettings settings){
+            if(!b.FireActive)return;
+            if(b.Velocity.sqrMagnitude<=1e-12f){b.FireActive=false;return;}
+            if(b.Grounded&&b.Velocity.magnitude<=settings.FireStopSpeed){if(b.FireStillSince<=0)b.FireStillSince=b.SimulatedSeconds;if(b.SimulatedSeconds-b.FireStillSince>=settings.FireStopSeconds)b.FireActive=false;}else b.FireStillSince=0;
+        }
         public static Vector3 LaunchPosition(M0dBallSettings settings, Vector3 origin, Vector3 direction, M0dShotKind kind, float crouchProgress = 0)
         {
             float p = Mathf.Clamp01(crouchProgress);
@@ -64,7 +69,7 @@ namespace DodgeDislodge.M0d
             b.Position = LaunchPosition(settings, origin, direction, kind, crouchProgress);
             b.GloveApplied=false;b.ShotSpeedMultiplier=1;b.AppliedChargeSeconds=0;
             b.LaunchSpeed = fast ? settings.FastSpeed : settings.SlowSpeed;
-            b.Velocity = direction * b.LaunchSpeed; b.SimulatedSeconds = activeSeconds;
+            b.Velocity = direction * b.LaunchSpeed;b.FireActive=b.Velocity.magnitude>=settings.FireLaunchSpeed;b.FireStillSince=0; b.SimulatedSeconds = activeSeconds;
             m.Ball = b; return true;
         }
         public static bool Reset(ref M0bMatchSnapshot m, int slot, ulong client, ulong sequence, ulong shot, ulong generation)
@@ -72,7 +77,7 @@ namespace DodgeDislodge.M0d
             var b = m.Ball;
             if (!RequestCurrent(b, shot, generation, slot, client, sequence)) return false;
             Remember(ref b, slot, client, sequence);
-            b.ResetGeneration++; b.Mode = M0dBallMode.Absent; b.CanDamage = false; b.Position = b.Velocity = default;
+            b.ResetGeneration++; b.Mode = M0dBallMode.Absent; b.FireActive=false;b.CanDamage = false; b.Position = b.Velocity = default;
             b.HasTouchedFloor = b.Grounded = false; b.WallBounces = 0;
             m.Ball = b; return true;
         }
@@ -82,7 +87,7 @@ namespace DodgeDislodge.M0d
             if (m.GameplayPaused || m.Phase != M0bPhase.Playing || b.Mode != M0dBallMode.Attack || !b.CanDamage || b.ShotId == 0
                 || b.LastHitShotId == b.ShotId || target < 0 || target > 1 || target == b.ThrowerSlot || !DodgeDislodge.M3.M3Rules.Allows(m,target)) return false;
             // Spend the attack even if a debug action already brought the victim to zero HP.
-            b.CanDamage = false; b.Mode = M0dBallMode.Free; DodgeDislodge.M2.M2BallRules.BecameFree(ref b);
+            b.CanDamage = false;b.FireActive=false; b.Mode = M0dBallMode.Free; DodgeDislodge.M2.M2BallRules.BecameFree(ref b);
             if (m.Slot(target).Hp > 0)
             {
                 if (target == 0) m.Left.Hp--; else m.Right.Hp--;
@@ -258,7 +263,7 @@ namespace DodgeDislodge.M0d
                 if (kind == ContactKind.Player && (b.Mode != M0dBallMode.Attack || !b.CanDamage)) continue;
                 // A damaging contact at the deadline wins over an old rest wait.
                 if (kind == ContactKind.Player || kind == ContactKind.Wall)
-                    DodgeDislodge.M2.M2BallRules.DisturbRetrieval(ref b);
+                    { b.FireActive=false;DodgeDislodge.M2.M2BallRules.DisturbRetrieval(ref b); }
                 m.Ball=b; bool recalled=DodgeDislodge.M2.M2BallRules.Tick(ref m,settings,b.SimulatedSeconds); b=m.Ball;
                 if(recalled)continue;
                 if (kind == ContactKind.Player)
@@ -332,6 +337,7 @@ namespace DodgeDislodge.M0d
                 ExpireDamage(ref b); // floor restitution may cross the cutoff
             }
             b.SimulatedSeconds = cursor + elapsed;
+            UpdateFireRest(ref b,settings);
             m.Ball = b;
             // Observe contact/rest state even when a contact lands at the final instant.
             DodgeDislodge.M2.M2BallRules.Tick(ref m,settings,b.SimulatedSeconds);
