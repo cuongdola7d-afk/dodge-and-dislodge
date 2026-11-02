@@ -99,7 +99,7 @@ namespace DodgeDislodge.M1
         {
             if(!IsOwner || !held.Enabled || held.RoomId.ToString()!=room || held.AuthenticationId.ToString()!=id
                 || !M1MovementRules.Valid(held,room,id,held.Epoch))return false;
-            held.Epoch=epoch;held.Revision++;_motion.Value=held;_inputArmed=false;Apply(held,true);
+            held.Epoch=epoch;held.Velocity.x=held.Velocity.z=0;held.Revision++;_motion.Value=held;_inputArmed=false;Apply(held,true);
             Debug.Log($"[M1] RESTORED auth={id} slot={slot} epoch={epoch} jump={held.JumpElapsed:F3} dash={held.DashElapsed:F3} crouch={held.Crouch.Phase}/{held.Crouch.Progress:F3} stamina={held.Stamina:F3} cooldown={held.DashCooldown:F3}");
             return true;
         }
@@ -161,7 +161,7 @@ namespace DodgeDislodge.M1
                     if(input&&!_healCancelSent&&(frame.Direction.sqrMagnitude>0||frame.Sprint||frame.JumpPressed||frame.DashPressed)){
                         utilities.Request(healPeer.Healing?healPeer.HealCell:0,DodgeDislodge.M4b.M4bAction.CancelHeal);_healCancelSent=true;_healPendingUntil=0;
                     }
-                    frame.Direction=Vector3.zero;frame.Sprint=false;
+                    frame.Direction=Vector3.zero;frame.Sprint=false;s.Velocity.x=s.Velocity.z=0;
                 }else _healCancelSent=false;
                 if(!input)JumpGate.Cancel();
                 if(frame.JumpPressed){utilities.RequestJump(this);frame.JumpPressed=false;}
@@ -172,7 +172,7 @@ namespace DodgeDislodge.M1
             frame.Charging=DodgeDislodge.M2.M2Prototype.Instance?.Charge.Active==true;
             frame.Aim=M1CameraControls.Facing(s.Aim,frame.Direction,DodgeDislodge.M2.M2Prototype.Instance?.Charge.Active==true,s.Dashing);
             var glue=DodgeDislodge.M4b.M4bPrototype.Instance;
-            if(input&&glue&&glue.GluePreviewActive){var facing=glue.GlueTarget-s.Feet;facing.y=0;if(facing.sqrMagnitude>.01f)frame.Aim=facing.normalized;}
+            if(input&&glue&&glue.GluePreviewActive){var facing=glue.GlueTarget-s.Feet;facing.y=0;if(facing.sqrMagnitude>.01f){frame.Aim=facing.normalized;frame.ImmediateAim=true;}}
             M1MovementRules.Step(ref s,Settings,frame,Time.deltaTime,slot,false,match.Snapshot.Utilities,match.Snapshot.MatchElapsed(match.ClockNow),match.Snapshot.Arena);
             _motion.Value=s;Apply(s,false);
         }
@@ -190,6 +190,9 @@ namespace DodgeDislodge.M1
             transform.SetPositionAndRotation(s.Feet,Quaternion.LookRotation(s.Aim));
             if(IsOwner || !GameplayAllowed)_displayFeet=s.Feet;
             else _displayFeet=Vector3.Lerp(_displayFeet,s.Feet,1-Mathf.Exp(-Time.deltaTime/0.06f));
+            // Jump pose samples the current gameplay phase. Do not low-pass its height
+            // toward an older phase; retain the existing horizontal peer interpolation.
+            _displayFeet.y=s.Feet.y;
             if(BodyVisual!=null)BodyVisual.position=_displayFeet+Vector3.up*s.Height*0.5f;
             if(AimVisual!=null)
             {AimVisual.position=_displayFeet+Vector3.up*(s.Height*0.55f)+s.Aim*0.55f;AimVisual.rotation=Quaternion.LookRotation(s.Aim);}

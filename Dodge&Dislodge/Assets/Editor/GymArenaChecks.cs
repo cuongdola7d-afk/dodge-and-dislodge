@@ -19,14 +19,12 @@ namespace DodgeDislodge.Editor {
   }
   static bool GymCurrent=>DodgeDislodge.M0a.M0aLocalSettings.Argument(Environment.GetCommandLineArgs(),"-dd-male-check","")=="arena-current";
   static async Task GymSourceHud(){
-   var ui=UnityEngine.Object.FindAnyObjectByType<DodgeDislodge.M6b.M6bMatchUi>();var doc=ui.GetComponent<UIDocument>();var panel=UnityEngine.Object.Instantiate(doc.panelSettings);var uiTarget=new RenderTexture(capture.Width,capture.Height,0,RenderTextureFormat.ARGB32);uiTarget.Create();panel.targetTexture=uiTarget;panel.clearColor=true;panel.colorClearValue=Color.clear;
+   var ui=UnityEngine.Object.FindAnyObjectByType<DodgeDislodge.M6b.M6bMatchUi>();var doc=ui.GetComponent<UIDocument>();var panel=UnityEngine.Object.Instantiate(doc.panelSettings);var uiTarget=new RenderTexture(capture.Width,capture.Height,24,RenderTextureFormat.ARGB32);uiTarget.Create();panel.targetTexture=uiTarget;panel.clearColor=true;panel.colorClearValue=Color.clear;
    typeof(DodgeDislodge.M6b.M6bMatchUi).GetMethod("Unsubscribe",F).Invoke(ui,null);doc.panelSettings=panel;doc.enabled=true;doc.rootVisualElement.Add((VisualElement)typeof(DodgeDislodge.M6b.M6bMatchUi).GetField("tree",F).GetValue(ui));Set(ui,"documentRoot",doc.rootVisualElement);
    var front=doc.rootVisualElement.Q("frontend");if(front!=null)front.style.display=DisplayStyle.None;
    Set(ui,"localSlot",0);typeof(DodgeDislodge.M6b.M6bMatchUi).GetProperty("ScreenState").SetValue(ui,DodgeDislodge.M6b.M6bScreen.Hud);ui.Root.style.display=DisplayStyle.Flex;
    Action refresh=()=>{Set(ui,"snapshot",match.Snapshot);Set(ui,"recovery",recovery.Snapshot);Set(ui,"motion",left.Snapshot);Set(ui,"now",match.ClockNow);Set(ui,"game",match.Snapshot.MatchElapsed(match.ClockNow));Set(ui,"roundClock",match.Snapshot.RoundElapsed(match.ClockNow));typeof(DodgeDislodge.M6b.M6bMatchUi).GetMethod("RenderHud",F).Invoke(ui,null);typeof(DodgeDislodge.M6b.M6bMatchUi).GetMethod("RenderCharge",F).Invoke(ui,null);
-    // The evidence HUD targets a texture, not the Editor Game View. Preserve source logic,
-    // converting only the charge badge coordinates to that texture's panel viewport.
-    if(DodgeDislodge.M2.M2Prototype.Instance.Charge.Active){var q=capture.GameplayCamera.WorldToViewportPoint(left.Snapshot.Feet+Vector3.up*.15f);var badge=ui.Root.Q("charge");badge.style.left=Mathf.Clamp(q.x*ui.Root.worldBound.width-61,0,ui.Root.worldBound.width-122);badge.style.top=Mathf.Clamp((1-q.y)*ui.Root.worldBound.height+20,0,ui.Root.worldBound.height-50);}
+    // No recorder-only charge coordinate correction; the HUD trial runs the production follower.
    };refresh();typeof(DodgeDislodge.M6b.M6bMatchUi).GetMethod("RenderOverlay",F).Invoke(ui,new object[]{false});capture.UiRefresh=refresh;await Delay(.25);capture.UiOverlay=uiTarget;
    Check(ui.Root.resolvedStyle.display==DisplayStyle.Flex&&ui.Root.worldBound.width>0,"existing gameplay HUD rendered with real snapshots; no physical UI input claim");
   }

@@ -18,7 +18,8 @@ namespace DodgeDislodge.M1
                 if(k.f10Key.wasPressedThisFrame)v.SetHairVisible(!v.HairVisible);
             }
         }
-        void OnGUI(){var all=FindObjectsByType<M1CharacterVisual>(FindObjectsSortMode.None);if(all.Length==0)return;
+        public bool LobbyHidesDebug => DodgeDislodge.M6a.M6aFrontend.RoomLobbyOnScreen;
+        void OnGUI(){if(LobbyHidesDebug)return;var all=FindObjectsByType<M1CharacterVisual>(FindObjectsSortMode.None);if(all.Length==0)return;
             GUI.Label(new Rect(12,Screen.height-28,Screen.width-24,24),"Male rig trial | F6 capsule wire | F7 model/capsule | F9 hair | F10 hide hair | nominal walk; crouch-move/jump/dash/release animations missing");
         }
     }

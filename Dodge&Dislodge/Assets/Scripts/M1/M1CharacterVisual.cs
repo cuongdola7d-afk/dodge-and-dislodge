@@ -18,6 +18,11 @@ namespace DodgeDislodge.M1
     [DefaultExecutionOrder(250)]
     public sealed partial class M1CharacterVisual : MonoBehaviour
     {
+        M1ShrinkDamageFlash shrinkFlash;
+        public float ShrinkFlashSeconds=.18f,ShrinkFlashAttack=.018f;
+        public Color ShrinkFlashTint=new Color(1,.055f,.075f,1);
+        public float ShrinkFlashStrength=>shrinkFlash?.Strength??0;
+        public int ShrinkFlashCount=>shrinkFlash?.PulseCount??0;
         M1WornGlove wornGlove;M1GloveVisualSettings wornSettings;public bool HasPowerGlove{get;private set;}public bool WornGloveVisible=>wornGlove!=null&&wornGlove.Visible;
 
         public M1Movement Movement;
@@ -156,6 +161,11 @@ namespace DodgeDislodge.M1
             UpdateWire(visible);
             ObserveAcceptedThrow(match,s,slot,visible&&UseModel);
             HasPowerGlove=match?.Ready==true&&slot>=0&&match.Snapshot.Utilities.Enabled&&match.Snapshot.Utilities.Peer(slot).Glove;
+            shrinkFlash??=new M1ShrinkDamageFlash();
+            var shrinkRecovery=match?.GetComponent<M0cRecoveryState>();
+            bool shrinkPaused=match?.Snapshot.GameplayPaused==true||shrinkRecovery?.GameplayPaused==true;
+            double shrinkNow=match?match.Snapshot.PresentationElapsed(Math.Min(match.ClockNow,shrinkRecovery?.PredictedPauseAt??double.PositiveInfinity)):0;
+            shrinkFlash.Observe(match?match.Snapshot:default,slot,s.BodyGeneration,shrinkNow,shrinkPaused,visible&&UseModel,ShrinkFlashSeconds,ShrinkFlashAttack,ShrinkFlashTint);
             if(!visible||!UseModel){if(wornGlove!=null)wornGlove.Draw(false,gameObject.layer);ResetGlueVisual();ResetHealVisual();ResetExpressionPose();clockValid=false;return;}
             Character.transform.SetPositionAndRotation(Movement.PresentationFeet,Quaternion.LookRotation(s.Aim.sqrMagnitude>.001f?s.Aim:Vector3.forward));
             Character.transform.localScale=Vector3.one;
@@ -207,6 +217,8 @@ namespace DodgeDislodge.M1
             foreach(var r in skins){int index=r.sharedMesh.GetBlendShapeIndex("CrouchClothTuck");if(index>=0)r.SetBlendShapeWeight(index,tuck);}
             BlendBodyReturn(match,s,paused,dt);
             if(wornGlove==null)wornGlove=new M1WornGlove(Character.transform,skins);wornGlove.Draw(HasPowerGlove,gameObject.layer);
+            shrinkFlash.Targets(skins,wornGlove.Renderers);
+            shrinkFlash.Apply();
         }
         static float DirectionWeight(Vector3 local,int index){float total=Mathf.Abs(local.x)+Mathf.Abs(local.z);if(total<.001f)return index==0?1:0;return Mathf.Max(0,index==0?local.z:index==1?-local.z:index==2?-local.x:local.x)/total;}
         // Speed the leg tuck at takeoff; keep apex and landing aligned to gameplay.
@@ -267,7 +279,7 @@ namespace DodgeDislodge.M1
                 wires[j].enabled=true;wires[j].SetPositions(points);
             }
         }
-        void OnDisable(){wornGlove?.Dispose();wornGlove=null;ResetGlueVisual();ResetHealVisual();ResetExpressionPose();ClearBodyReturn();if(graph.IsValid())graph.Destroy();if(chargeHandles.IsCreated)chargeHandles.Dispose();if(chargeUpperBody.IsCreated)chargeUpperBody.Dispose();clockValid=false;throwScopeValid=throwActive=haveGrip=false;if(capsule)capsule.enabled=true;if(aim)aim.enabled=false;if(Character)Character.gameObject.SetActive(false);if(wires!=null)foreach(var w in wires)if(w)w.enabled=false;}
-        void OnDestroy(){DisposeGlue();DisposeHealProps();if(wireMaterial)Destroy(wireMaterial);}
+        void OnDisable(){shrinkFlash?.Dispose();shrinkFlash=null;wornGlove?.Dispose();wornGlove=null;ResetGlueVisual();ResetHealVisual();ResetExpressionPose();ClearBodyReturn();if(graph.IsValid())graph.Destroy();if(chargeHandles.IsCreated)chargeHandles.Dispose();if(chargeUpperBody.IsCreated)chargeUpperBody.Dispose();clockValid=false;throwScopeValid=throwActive=haveGrip=false;if(capsule)capsule.enabled=true;if(aim)aim.enabled=false;if(Character)Character.gameObject.SetActive(false);if(wires!=null)foreach(var w in wires)if(w)w.enabled=false;}
+        void OnDestroy(){shrinkFlash?.Dispose();shrinkFlash=null;DisposeGlue();DisposeHealProps();if(wireMaterial)Destroy(wireMaterial);}
     }
 }

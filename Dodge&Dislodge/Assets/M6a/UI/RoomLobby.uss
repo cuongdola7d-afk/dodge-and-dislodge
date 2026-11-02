@@ -1,0 +1,57 @@
+/* Scoped to the real Room Lobby. Main, Play, Character and match HUD keep their styles. */
+.frontend.room-lobby-active > .background, .frontend.room-lobby-active > .wash,
+.frontend.room-lobby-active > .art-note { visibility: hidden; }
+.room-lobby { -unity-background-scale-mode: scale-and-crop; color: rgb(8,39,70); }
+.room-lobby Label { margin: 0; padding: 0; -unity-font-style: normal; -unity-text-align: middle-center; }
+.room-lobby .room-paper { border-width: 5px; border-color: rgb(10,38,65); border-radius: 38px; background-color: rgb(255,249,237); }
+.room-lobby .room-heading { position: absolute; left: 34%; top: 6.5%; width: 32%; height: 104px; font-size: 82px; padding: 0 22px 8px; border-radius: 42px; }
+.room-lobby .room-private { position: absolute; left: 40.5%; width: 19%; top: 16.7%; height: 43px; font-size: 30px; padding-bottom: 3px; border-width: 2px; border-radius: 24px; }
+.room-lobby .room-code { position: absolute; right: 3.4%; top: 6.7%; width: 21%; height: 144px; border-radius: 30px; padding: 7px 18px 13px; }
+.room-lobby .room-code-caption { height: 35px; font-size: 27px; }
+.room-lobby .room-code-row { flex-direction: row; flex-grow: 1; align-items: center; }
+.room-lobby .room-code-value { flex-grow: 1; flex-shrink: 1; height: 80px; font-size: 64px; padding-right: 8px; padding-bottom: 4px; }
+.room-lobby .room-copy { width: 73px; min-width: 73px; height: 73px; margin: 0; padding: 0; border-radius: 17px; border-width: 3px; border-color: rgb(15,76,116); background-color: rgb(31,177,231); }
+.room-lobby .room-copy:hover, .room-lobby .room-copy:focus { background-color: rgb(75,202,246); }
+.room-lobby .room-copy:active { background-color: rgb(0,139,205); }
+.room-lobby .room-copy-back, .room-lobby .room-copy-front { position: absolute; width: 29px; height: 35px; border-width: 3px; border-radius: 5px; border-color: white; }
+.room-lobby .room-copy-back { left: 16px; top: 13px; }
+.room-lobby .room-copy-front { left: 25px; top: 23px; background-color: rgb(31,177,231); }
+.room-lobby .room-player { position: absolute; top: 23%; width: 28%; height: 59%; border-radius: 42px; overflow: hidden; }
+.room-lobby .room-left { left: 18%; }
+.room-lobby .room-right { right: 18%; }
+.room-lobby .room-name { height: 84px; width: 100%; border-top-left-radius: 36px; border-top-right-radius: 36px; border-bottom-width: 3px; border-bottom-color: rgb(15,67,101); color: white; font-size: 58px; padding: 0 28px 4px; }
+.room-lobby .room-empty .room-name { color: rgb(10,38,65); border-bottom-color: rgb(190,183,162); }
+.room-lobby .room-you { position: absolute; top: 88px; align-self: center; height: 34px; min-width: 92px; padding: 0 16px 2px; font-size: 25px; color: rgb(11,94,133); background-color: rgb(203,238,242); border-radius: 19px; }
+.room-lobby .room-model { position: absolute; top: 101px; bottom: 69px; left: 8px; right: 8px; }
+.room-lobby .room-empty-art { position: absolute; top: 105px; bottom: 123px; left: 10%; right: 10%; -unity-background-scale-mode: scale-to-fit; }
+.room-lobby .room-question { position: absolute; top: 33%; left: 25%; width: 50%; height: 150px; font-size: 150px; color: rgb(11,40,72); -unity-text-outline-width: 0; }
+.room-lobby .room-waiting { position: absolute; bottom: 72px; left: 4%; width: 92%; height: 45px; font-size: 34px; color: rgb(10,38,65); -unity-text-outline-width: 0; }
+.room-lobby .room-share { position: absolute; bottom: 31px; left: 3%; width: 94%; height: 35px; font-size: 27px; color: rgb(49,77,104); -unity-text-outline-width: 0; }
+.room-lobby .room-status { position: absolute; bottom: 17px; height: 62px; align-self: center; flex-direction: row; justify-content: center; align-items: center; background-color: rgb(255,226,212); border-width: 2px; border-color: rgb(244,184,162); border-radius: 32px; padding: 0 20px; }
+.room-lobby .room-state-label { font-size: 34px; color: rgb(194,64,29); padding: 0 4px 4px 9px; }
+.room-lobby .room-state-icon { width: 34px; height: 34px; -unity-background-scale-mode: scale-to-fit; }
+.room-lobby .room-is-ready { background-color: rgb(225,245,196); border-color: rgb(159,195,112); }
+.room-lobby .room-is-ready .room-state-label { color: rgb(58,143,46); }
+.room-lobby .room-vs { position: absolute; left: 44%; top: 43%; width: 12%; height: 170px; }
+.room-lobby .room-vs-label { position: absolute; width: 100%; height: 100%; font-size: 145px; rotate: -6deg; -unity-text-outline-width: 5px; -unity-text-outline-color: rgb(255,255,248); padding-bottom: 12px; }
+.room-lobby .room-vs-flare { position: absolute; width: 50px; height: 17px; background-color: rgb(255,144,57); border-radius: 10px; }
+.room-lobby .room-flare-left { left: -15px; top: 39px; rotate: 28deg; }
+.room-lobby .room-flare-left-bottom { left: -15px; top: 98px; rotate: -28deg; }
+.room-lobby .room-flare-right { right: -15px; top: 39px; rotate: -28deg; }
+.room-lobby .room-flare-right-bottom { right: -15px; top: 98px; rotate: 28deg; }
+.room-lobby .room-message { position: absolute; top: 82.6%; left: 16%; width: 68%; height: 35px; font-size: 29px; color: rgb(10,38,65); -unity-text-outline-width: 0; }
+.room-lobby .room-ready { position: absolute; left: 35.5%; width: 29%; height: 9.45%; bottom: 4%; }
+.room-lobby .room-ready .action { flex-grow: 1; width: 100%; height: 100%; min-height: 0; margin: 0; padding: 0 16px 5px; border-radius: 30px; border-width: 4px; border-color: rgb(12,61,100); font-size: 64px; color: white; scale: 1 1; -unity-font-style: normal; -unity-text-outline-width: 1px; -unity-text-outline-color: rgb(0,130,190); }
+.room-lobby .room-ready .action:hover, .room-lobby .room-ready .action:focus { scale: 1 1; -unity-background-image-tint-color: rgb(220,248,255); border-color: rgb(6,78,119); }
+.room-lobby .room-ready .action:active { scale: 1 1; -unity-background-image-tint-color: rgb(173,216,235); }
+.room-lobby .room-ready .action:disabled { opacity: .62; }
+.room-lobby .room-leave { position: absolute; left: 3%; bottom: 2.2%; height: 61px; padding: 0 10px 3px 64px; margin: 0; border-width: 0; background-color: rgba(255,248,224,.58); border-radius: 20px; color: rgb(8,39,70); font-size: 29px; -unity-text-align: middle-left; }
+.room-lobby .room-leave:hover, .room-lobby .room-leave:focus { background-color: rgb(255,245,216); }
+.room-lobby .room-leave-arrow { position: absolute; left: 3px; top: -9px; height: 70px; width: 58px; -unity-background-scale-mode: scale-to-fit; }
+.room-lobby .room-copy-status { position: absolute; top: 21%; right: 3.5%; width: 21%; height: 36px; font-size: 26px; color: rgb(20,85,75); -unity-text-outline-width: 0; }
+
+.room-lobby .room-shadow { position: absolute; top: 23%; width: 28%; height: 59%; translate: 5px 9px; -unity-slice-left: 64; -unity-slice-right: 64; -unity-slice-top: 64; -unity-slice-bottom: 64; -unity-slice-scale: 0.75; }
+.room-lobby .room-shadow-left { left: 18%; }
+.room-lobby .room-shadow-right { right: 18%; }
+
+.room-lobby .room-vs-shadow { color: rgba(5,28,49,.22); -unity-text-outline-color: rgba(5,28,49,.22); translate: 3px 4px; }

@@ -11,6 +11,7 @@ namespace DodgeDislodge.M1 {
   public static bool MaterialsEnabled {get;private set;}
   public static bool LightingEnabled {get;private set;}
   static M1ToyLook instance;
+  static M1ToyLookSettings presentationLighting;
   Light key;Quaternion rotation;Color color;float intensity,strength,bias,normalBias;LightShadows shadows;
   AmbientMode ambientMode;Color sky,equator,ground;DefaultReflectionMode reflectionMode;Texture reflection;float reflectionIntensity;
   bool captured,applied;
@@ -18,6 +19,7 @@ namespace DodgeDislodge.M1 {
   bool originalPipelineBias;
   [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
   static void Boot(){
+   presentationLighting=null;
    Settings=Resources.Load<M1ToyLookSettings>("MaleToyLookSettings");if(!Settings)return;
    string mode=DodgeDislodge.M0a.M0aLocalSettings.Argument(Environment.GetCommandLineArgs(),"-dd-male-look","");
    MaterialsEnabled=mode=="toy"||mode=="materials"||(mode==""&&Settings.EnableMaterials);
@@ -32,17 +34,18 @@ namespace DodgeDislodge.M1 {
    applied=false;captured=false;ApplyLighting();
   }
   public static void SetTrial(bool materials,bool lighting){MaterialsEnabled=materials;LightingEnabled=lighting;if(instance)instance.ApplyLighting();foreach(var b in UnityEngine.Object.FindObjectsByType<M1ToyLookBinding>(FindObjectsInactive.Include,FindObjectsSortMode.None))b.Refresh();}
+  public static void SetPresentationLighting(M1ToyLookSettings lighting){presentationLighting=lighting;if(instance){instance.Restore();instance.ApplyLighting();}}
   public static void Attach(GameObject root){if(!root||!Settings)return;var b=root.GetComponent<M1ToyLookBinding>();if(!b)b=root.AddComponent<M1ToyLookBinding>();b.Refresh();}
   void ApplyLighting(){
-   if(!LightingEnabled){Restore();return;}if(applied)return;
-   if(!captured){key=RenderSettings.sun;if(!key)key=UnityEngine.Object.FindObjectsByType<Light>(FindObjectsSortMode.None).FirstOrDefault(l=>l.type==LightType.Directional&&l.enabled);if(!key)return;
+   if(!LightingEnabled){Restore();return;}if(!key){captured=false;applied=false;}if(applied)return;
+   if(!captured){key=RenderSettings.sun;if(!key)key=UnityEngine.Object.FindObjectsByType<Light>(FindObjectsSortMode.None).FirstOrDefault(l=>l.type==LightType.Directional&&l.enabled&&l.name!=DodgeDislodge.M6b.M6bGraphics.FillLightName);if(!key)return;
     rotation=key.transform.rotation;color=key.color;intensity=key.intensity;shadows=key.shadows;strength=key.shadowStrength;bias=key.shadowBias;normalBias=key.shadowNormalBias;
     ambientMode=RenderSettings.ambientMode;sky=RenderSettings.ambientSkyColor;equator=RenderSettings.ambientEquatorColor;ground=RenderSettings.ambientGroundColor;reflectionMode=RenderSettings.defaultReflectionMode;reflection=RenderSettings.customReflectionTexture;reflectionIntensity=RenderSettings.reflectionIntensity;
     originalCookie=key.cookie;originalPosition=key.transform.position;var data=key.GetUniversalAdditionalLightData();originalCookieSize=data.lightCookieSize;originalCookieOffset=data.lightCookieOffset;originalPipelineBias=data.usePipelineSettings;captured=true;
    }
    // Scene lighting and approved character material mapping share one lighting owner.
    // Other scenes keep the original ToyLook settings; no second LateUpdate light writer.
-   var local=UnityEngine.Object.FindFirstObjectByType<M1ArenaLayout>();var lighting=local&&local.LightingOverride?local.LightingOverride:Settings;
+   var local=UnityEngine.Object.FindFirstObjectByType<M1ArenaLayout>();var lighting=presentationLighting?presentationLighting:local&&local.LightingOverride?local.LightingOverride:Settings;
    ApplyEnvironment(lighting,key);applied=true;
   }
   public static void ApplyEnvironment(M1ToyLookSettings lighting,Light sun){
@@ -57,9 +60,9 @@ namespace DodgeDislodge.M1 {
  }
  // Arrays are cached once. Preserve material property blocks used by tint systems.
  public sealed class M1ToyLookBinding:MonoBehaviour {
-  Renderer[] renderers;Material[][] original,trial;bool? applied;
+  Renderer[] renderers;Material[][] original,trial;bool? applied;int qualityRevision=-1;
   void Awake(){renderers=GetComponentsInChildren<Renderer>(true);original=renderers.Select(r=>r.sharedMaterials).ToArray();var settings=M1ToyLook.Settings;trial=original.Select(a=>a.Select(m=>{int i=Array.IndexOf(settings.Originals,m);return i>=0&&i<settings.Trial.Length?settings.Trial[i]:m;}).ToArray()).ToArray();}
   void OnEnable(){Refresh();}
-  public void Refresh(){if(renderers==null)return;bool enabled=M1ToyLook.MaterialsEnabled;if(applied==enabled)return;for(int i=0;i<renderers.Length;i++)if(renderers[i])renderers[i].sharedMaterials=enabled?trial[i]:original[i];applied=enabled;}
+  public void Refresh(){if(renderers==null)return;bool enabled=M1ToyLook.MaterialsEnabled;int revision=DodgeDislodge.M6b.M6bGraphics.Revision;if(applied==enabled&&qualityRevision==revision)return;for(int i=0;i<renderers.Length;i++)if(renderers[i])renderers[i].sharedMaterials=(enabled?trial[i]:original[i]).Select(DodgeDislodge.M6b.M6bGraphics.Resolve).ToArray();applied=enabled;qualityRevision=revision;}
  }
 }

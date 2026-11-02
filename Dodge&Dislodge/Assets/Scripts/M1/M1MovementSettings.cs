@@ -6,6 +6,11 @@ namespace DodgeDislodge.M1
     {
         public const float DefaultCrouchSeconds=0.15f;
         [Min(0)] public float WalkSpeed=4.5f, SprintSpeed=7, CrouchSpeed=2.2f;
+        [Header("Movement response")]
+        [Min(0.001f)] public float GroundAccelerationSeconds=.10f, GroundBrakeSeconds=.055f;
+        [Min(0.001f)] public float AirAccelerationSeconds=.04f, AirBrakeSeconds=.03f;
+        [Min(1)] public float FacingDegreesPerSecond=1080;
+        [Min(1)] public float AirFacingDegreesPerSecond=2400;
         [Min(0.01f)] public float StaminaCapacity=3, StaminaRefillSeconds=6, StaminaDelay=1;
         [Min(0.01f)] public float StandingHeight=1.8f, CrouchingHeight=0.8f, Radius=0.35f;
         [Header("Trial crouch timing (full 0-to-1 / 1-to-0 travel, gameplay-owned)")]

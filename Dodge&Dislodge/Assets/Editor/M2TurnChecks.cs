@@ -17,7 +17,7 @@ namespace DodgeDislodge.Editor {
    var frozen=m.Ball;m.GameplayPaused=true;
    M0bMatchRules.TakeOver(ref m,m.Right.AuthenticationId.ToString(),true);
    Check(m.Ball.Equals(frozen),"takeover exact "+label);
-   using(var w=new FastBufferWriter(4096,Allocator.Temp)) {
+   using(var w=new FastBufferWriter(65536,Allocator.Temp)) {
     w.WriteNetworkSerializable(m);using(var r=new FastBufferReader(w,Allocator.Temp)){
      r.ReadNetworkSerializable(out M0bMatchSnapshot copy);
      Check(copy.Equals(m)&&copy.Ball.Loop.ReceiverSlot==frozen.Loop.ReceiverSlot

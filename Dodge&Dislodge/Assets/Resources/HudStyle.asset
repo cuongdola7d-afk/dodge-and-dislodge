@@ -1,0 +1,39 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8e0c231bfaeb70d45a013a2c7c734bf1, type: 3}
+  m_Name: HudStyle
+  m_EditorClassIdentifier: Assembly-CSharp::DodgeDislodge.M6b.M6bHudStyle
+  Paper: {r: 1, g: 0.9529412, b: 0.8745098, a: 1}
+  Ink: {r: 0.08235294, g: 0.19607843, b: 0.30980393, a: 1}
+  Blue: {r: 0.09803922, g: 0.4627451, b: 0.9098039, a: 1}
+  Orange: {r: 1, g: 0.54509807, b: 0.17254902, a: 1}
+  Coral: {r: 1, g: 0.3647059, b: 0.3019608, a: 1}
+  Stamina: {r: 0.39607844, g: 0.9098039, b: 0.30980393, a: 1}
+  StaminaTrack: {r: 0.07058824, g: 0.2, b: 0.14509805, a: 1}
+  MalePortrait: {fileID: 2800000, guid: c08bc1aec9009c14ba8e28aa19263fcd, type: 3}
+  FemalePortrait: {fileID: 2800000, guid: f542651148c38c14ca75c1ef713375aa, type: 3}
+  HealIcon: {fileID: 2800000, guid: d928f23d393054b4898602772e47b94b, type: 3}
+  GloveIcon: {fileID: 2800000, guid: f8de499702b2bd9478d3c068f191c334, type: 3}
+  GlueIcon: {fileID: 2800000, guid: 860687d3b69ed7c4883b4333239e6a64, type: 3}
+  BlueHeart: {fileID: 2800000, guid: 43d01ecbb0b19a8408b5a085d1417887, type: 3}
+  CoralHeart: {fileID: 2800000, guid: 0c6f68c8260a02041981af9b7494833f, type: 3}
+  EmptyHeart: {fileID: 2800000, guid: fe5b26c1af40b254abf38a8996f76e9f, type: 3}
+  HeadingFont: {fileID: 12800000, guid: 2699e1051a848bf41a4fb87be712d714, type: 3}
+  BodyFont: {fileID: 12800000, guid: ee06d44e1ba198a48a92c89590d08983, type: 3}
+  RingDiameter: 36
+  RingThickness: 5
+  RingGap: 7
+  BodyHalfWidth: 0.56
+  BodyAnchorHeight: 1.04
+  CrouchAnchorDrop: 0.57
+  FullHoldSeconds: 0.8
+  FadeSeconds: 0.18

@@ -1,0 +1,42 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0968e17b67234e00b9a217784a33aec9, type: 3}
+  m_Name: M6bGraphicsProfile
+  m_EditorClassIdentifier: Assembly-CSharp::DodgeDislodge.M6b.M6bGraphicsProfile
+  HighPipeline: {fileID: 11400000, guid: 8bb73dd211e2c154cb9c4adaf447760b, type: 2}
+  HighLighting: {fileID: 11400000, guid: d13dc5145911cbc448ae87342e6d9273, type: 2}
+  LowGrading: {fileID: 11400000, guid: 9b29240de46e40a42855253534c05a95, type: 2}
+  HighGrading: {fileID: 11400000, guid: 5b7db94433f46c344a084faae6a0764a, type: 2}
+  FillColor: {r: 0.86, g: 0.93, b: 1, a: 1}
+  FillEuler: {x: 22, y: -55, z: 0}
+  FillIntensity: 0.28
+  Materials:
+  - Low: {fileID: 2100000, guid: b2eb0fe59db297f48a116ebc71e0bcee, type: 2}
+    High: {fileID: 2100000, guid: 5c679d20047e781469965f6ad9ba0bf6, type: 2}
+  - Low: {fileID: 2100000, guid: 6dcdda3f8546b77449d0da7cca4adecd, type: 2}
+    High: {fileID: 2100000, guid: a1104bd09b8a51c44b654e43ccb19648, type: 2}
+  - Low: {fileID: 2100000, guid: d7bfe430bb5482147949a5425baf6b1a, type: 2}
+    High: {fileID: 2100000, guid: 2660344d16ceeb3438fbd7f352de7b9a, type: 2}
+  - Low: {fileID: 2100000, guid: 838e3c016a3e9f641b21aa94774d4ad2, type: 2}
+    High: {fileID: 2100000, guid: 657b06e3eeb1bf14d9d5e9da6693ea7e, type: 2}
+  - Low: {fileID: 2100000, guid: a66d07e84c99bbf4891f8298204cf8d6, type: 2}
+    High: {fileID: 2100000, guid: ee1f748ea8c101e47b1f9c6d2f06e20b, type: 2}
+  - Low: {fileID: 2100000, guid: 53950bf7e3ae95c4cb062c06581c4fee, type: 2}
+    High: {fileID: 2100000, guid: 25336c886e8ddd34f8ebaa9bd81206ec, type: 2}
+  - Low: {fileID: 2100000, guid: 0e70f49533d5c5740a22a248b305df74, type: 2}
+    High: {fileID: 2100000, guid: d83d09f0c57dd7c46835f056609fa48d, type: 2}
+  - Low: {fileID: 2100000, guid: 38a8df4d390098546af96c6c08e0d4a8, type: 2}
+    High: {fileID: 2100000, guid: 0832db507c8fbb24b9b89dd9e762ab7a, type: 2}
+  - Low: {fileID: 2100000, guid: bba585d9b88a8cf48a476470f5a7ebb6, type: 2}
+    High: {fileID: 2100000, guid: 96a7f265f9e6915479ff92582b07d646, type: 2}
+  - Low: {fileID: 2100000, guid: 7fd540708b4744f41b48df60c145430f, type: 2}
+    High: {fileID: 2100000, guid: 7482d537bd2283543a8e5b4590eb40d4, type: 2}

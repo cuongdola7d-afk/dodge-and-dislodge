@@ -18,7 +18,7 @@ using UnityEngine.UIElements;
 namespace DodgeDislodge.M6b
 {
     [DefaultExecutionOrder(-1000), RequireComponent(typeof(M6aFrontend), typeof(UIDocument))]
-    public sealed class M6bMatchUi : MonoBehaviour
+    public sealed partial class M6bMatchUi : MonoBehaviour
     {
         public VisualTreeAsset MatchTree;
         public static M6bMatchUi Instance { get; private set; }
@@ -38,7 +38,7 @@ namespace DodgeDislodge.M6b
         readonly M6bInputFence inputFence = new M6bInputFence();
         readonly string[] names = { "Player", "Player" };
         readonly string[] ids = { "", "" };
-        readonly Label[][] hearts = new Label[2][];
+        readonly UnityEngine.UIElements.Image[][] hearts = new UnityEngine.UIElements.Image[2][];
         M0bMatchSnapshot snapshot;
         M0cRecoverySnapshot recovery;
         M0bMatchState live;
@@ -46,6 +46,7 @@ namespace DodgeDislodge.M6b
         M1MovementSnapshot motion;
         bool hadGameplay, dismissed, menu, settings, confirm, leaving, active, alive;
         bool subscribed, rematchPending;
+        DropdownField graphicsQuality;
         string room = "", scope = "", actionMessage = "";
         int localSlot = -1, lifetime;
         double now, game, roundClock, recoveryRemaining;
@@ -67,6 +68,7 @@ namespace DodgeDislodge.M6b
             root.style.color = frontend.Theme.Ink;
             root.Query<VisualElement>(className: "paper").ForEach(x => x.style.backgroundColor = frontend.Theme.Paper);
             Image("left-avatar", frontend.Theme.BluePortrait); Image("right-avatar", frontend.Theme.OrangePortrait); Image("ball-icon", frontend.Theme.BallIcon);
+            InitializeHudStyle();
             // HUD is informational: only the menu button accepts UI events. Bounds still gate gameplay clicks.
             hud.Query<VisualElement>().ForEach(x => x.pickingMode = PickingMode.Ignore);
             menuButton = root.Q<Button>("match-menu"); menuButton.pickingMode = PickingMode.Position;
@@ -74,12 +76,17 @@ namespace DodgeDislodge.M6b
             hud.Query<VisualElement>().ForEach(x => { x.focusable = false; x.tabIndex = -1; });
             primary = root.Q<Button>("primary"); secondary = root.Q<Button>("secondary"); tertiary = root.Q<Button>("tertiary");
             volume = root.Q<Slider>("match-volume"); volume.SetValueWithoutNotify(AudioListener.volume);
+            if (M6bGraphics.Instance != null)
+            {
+                graphicsQuality = new DropdownField("Graphics", new List<string> { "Low", "High" }, M6bGraphics.Instance.High ? 1 : 0) { name = "match-graphics-quality" };
+                E("match-settings").Add(graphicsQuality);
+            }
             for (int side = 0; side < 2; side++)
             {
-                hearts[side] = new Label[M0bMatchRules.MaximumHp];
+                hearts[side] = new UnityEngine.UIElements.Image[M0bMatchRules.MaximumHp];
                 var row = E(side == 0 ? "left-hp" : "right-hp");
                 for (int i = 0; i < hearts[side].Length; i++)
-                { var heart = new Label("♥") { pickingMode = PickingMode.Ignore }; heart.AddToClassList("heart"); row.Add(heart); hearts[side][i] = heart; }
+                { var heart = new UnityEngine.UIElements.Image { pickingMode = PickingMode.Ignore, scaleMode = ScaleMode.ScaleToFit }; heart.AddToClassList("heart"); row.Add(heart); hearts[side][i] = heart; }
             }
             root.style.display = DisplayStyle.None;
             Subscribe();
@@ -91,6 +98,7 @@ namespace DodgeDislodge.M6b
             if (subscribed) return;
             primary.clicked += Primary; secondary.clicked += Secondary; tertiary.clicked += Tertiary; menuButton.clicked += OpenMenu;
             volume.RegisterValueChangedCallback(VolumeChanged);
+            graphicsQuality?.RegisterValueChangedCallback(GraphicsChanged);
             root.RegisterCallback<PointerDownEvent>(PointerDown, TrickleDown.TrickleDown);
             documentRoot.RegisterCallback<NavigationSubmitEvent>(Submit, TrickleDown.TrickleDown);
             documentRoot.RegisterCallback<NavigationMoveEvent>(Navigate, TrickleDown.TrickleDown);
@@ -101,6 +109,7 @@ namespace DodgeDislodge.M6b
             if (!subscribed) return;
             primary.clicked -= Primary; secondary.clicked -= Secondary; tertiary.clicked -= Tertiary; menuButton.clicked -= OpenMenu;
             volume.UnregisterValueChangedCallback(VolumeChanged);
+            graphicsQuality?.UnregisterValueChangedCallback(GraphicsChanged);
             root.UnregisterCallback<PointerDownEvent>(PointerDown, TrickleDown.TrickleDown);
             documentRoot.UnregisterCallback<NavigationSubmitEvent>(Submit, TrickleDown.TrickleDown);
             documentRoot.UnregisterCallback<NavigationMoveEvent>(Navigate, TrickleDown.TrickleDown);
@@ -111,6 +120,7 @@ namespace DodgeDislodge.M6b
             AudioListener.volume = e.newValue;
             PlayerPrefs.SetFloat("dd.m6a.volume", e.newValue); // Same local setting as M6a.
         }
+        void GraphicsChanged(ChangeEvent<string> e) => M6bGraphics.Instance?.SetQuality(e.newValue == "High");
         void PointerDown(PointerDownEvent e) => FenceActions();
         void Submit(NavigationSubmitEvent e)
         {
@@ -157,6 +167,7 @@ namespace DodgeDislodge.M6b
             if (!string.IsNullOrEmpty(currentRoom) && currentRoom != room)
             {
                 room = currentRoom; snapshot = default; hadGameplay = dismissed = menu = settings = confirm = rematchPending = false;
+                ResetStamina();
                 names[0] = names[1] = "Player"; ids[0] = ids[1] = ""; scope = ""; actionMessage = ""; FenceActions();
             }
             if (current.Initialized && current.RoomId.ToString() == room) snapshot = current;
@@ -229,7 +240,6 @@ namespace DodgeDislodge.M6b
             c.ExternalUiBlocksInput = inputFence.Block(blocks || uiFocused, Application.isFocused, ActionHeld());
             if (Time.unscaledTime >= nextRefresh)
             { RenderHud(); RenderOverlay(false); nextRefresh = Time.unscaledTime + .05f; }
-            RenderCharge();
         }
 
         public bool PointerOverUi(Vector2 screenPosition)
@@ -241,7 +251,7 @@ namespace DodgeDislodge.M6b
             { var element = E(id); if (element.resolvedStyle.display != DisplayStyle.None && element.worldBound.Contains(point)) return true; }
             return false;
         }
-        static readonly string[] HitRegions = { "left-card", "right-card", "scoreboard", "local-kit", "utility-status", "ball-context", "match-menu" };
+        static readonly string[] HitRegions = { "match-menu" };
         VisualElement E(string id)
         { if (!elements.TryGetValue(id, out var value)) elements[id] = value = root.Q(id); return value; }
         Label L(string id)
@@ -261,10 +271,10 @@ namespace DodgeDislodge.M6b
                 {
                     bool empty = i >= snapshot.Slot(side).Hp;
                     hearts[side][i].EnableInClassList("empty", empty);
-                    string symbol = empty ? "♡" : "♥";
-                    if (hearts[side][i].text != symbol) hearts[side][i].text = symbol;
+                    if (hudStyle) hearts[side][i].image = empty ? hudStyle.EmptyHeart : side == 0 ? hudStyle.BlueHeart : hudStyle.CoralHeart;
                 }
                 E(prefix + "-hp").tooltip = "HP " + snapshot.Slot(side).Hp + "/" + M0bMatchRules.MaximumHp;
+                RenderPortrait(side, prefix);
             }
             Text("round", "ROUND " + snapshot.Round + "/" + M4aRules.MaximumRounds); Text("round-clock", M6bPresentation.Clock(roundClock));
             bool danger = motion.Enabled && M4cFloor.Danger(snapshot.Arena, motion.Feet);
@@ -275,8 +285,6 @@ namespace DodgeDislodge.M6b
             if (localSlot < 0) return;
             var peer = snapshot.Utilities.Peer(localSlot);
             Item("q", peer.Q); Item("e", peer.E);
-            var moveSettings = M1Prototype.Instance?.Settings;
-            Fill("stamina-fill", motion.Enabled && moveSettings != null ? motion.Stamina / Math.Max(.001f, moveSettings.StaminaCapacity) : 0);
             Text("dash-time", !motion.Enabled ? "—" : motion.DashCooldown > 0 ? motion.DashCooldown.ToString("F1") + "s" : "READY");
             string utility = peer.Healing ? "HEALING " + Math.Max(0, peer.HealDeadline - game).ToString("F1") + "s" : "";
             if (peer.Glove) utility += (utility.Length > 0 ? "  •  " : "") + "GLOVE READY";
@@ -287,9 +295,8 @@ namespace DodgeDislodge.M6b
         void Item(string prefix, M4bItem item)
         {
             var kind = item.Exists ? item.Kind : M4bKind.None;
-            Text(prefix + "-item", kind == M4bKind.None ? "EMPTY" : kind.ToString().ToUpperInvariant());
-            Text(prefix + "-icon", kind == M4bKind.Heal ? "+" : kind == M4bKind.Glue ? "✳" : kind == M4bKind.Glove ? "◆" : "–");
-            foreach (string type in new[] { "heal", "glue", "glove" }) E(prefix + "-icon").EnableInClassList(type, kind.ToString().ToLowerInvariant() == type);
+            Text(prefix + "-item", kind == M4bKind.None ? "—" : kind == M4bKind.Heal ? "HEALPACK" : kind == M4bKind.Glove ? "POWER GLOVE" : "GLUE");
+            RenderItemIcon(prefix, kind);
         }
         string BallMessage()
         {
@@ -306,21 +313,6 @@ namespace DodgeDislodge.M6b
             if (motion.Enabled && M4bRules.PickupReason(snapshot, localSlot, motion.Feet, game, out _) == null) return "F  PICK UP UTILITY";
             return yours ? "YOUR BALL • WAIT FOR PICKUP" : "OPPONENT'S BALL";
         }
-        void RenderCharge()
-        {
-            var charge = M2Prototype.Instance?.Charge;
-            bool visible = ScreenState == M6bScreen.Hud && charge?.Active == true && localSlot >= 0 && motion.Enabled && Camera.main != null;
-            Show("charge", visible);
-            if (!visible) return;
-            Fill("charge-fill", charge.Seconds / Math.Max(.01f, M4bRules.ChargeSeconds(snapshot, localSlot)));
-            var screen = Camera.main.WorldToScreenPoint(motion.Feet + Vector3.up * .15f);
-            if (screen.z <= 0) { Show("charge", false); return; }
-            var point = RuntimePanelUtils.ScreenToPanel(root.panel, new Vector2(screen.x, Screen.height - screen.y));
-            point = root.WorldToLocal(point);
-            E("charge").style.left = Mathf.Clamp(point.x - 61, 0, Mathf.Max(0, root.resolvedStyle.width - 122));
-            E("charge").style.top = Mathf.Clamp(point.y + 20, 0, Mathf.Max(0, root.resolvedStyle.height - 50));
-        }
-
         void RenderOverlay(bool focus)
         {
             var state = ScreenState; bool result = state == M6bScreen.RoundEnd || state == M6bScreen.MatchEnd;
@@ -425,7 +417,7 @@ namespace DodgeDislodge.M6b
         void Secondary()
         {
             if (!CanAct()) return; FenceActions();
-            if (ScreenState == M6bScreen.Menu) { settings = true; volume.SetValueWithoutNotify(AudioListener.volume); }
+            if (ScreenState == M6bScreen.Menu) { settings = true; volume.SetValueWithoutNotify(AudioListener.volume); graphicsQuality?.SetValueWithoutNotify(M6bGraphics.Instance?.High == true ? "High" : "Low"); }
             else if (ScreenState == M6bScreen.Leave || ScreenState == M6bScreen.MatchEnd) _ = Leave();
             nextRefresh = 0;
         }
@@ -461,6 +453,7 @@ namespace DodgeDislodge.M6b
         void OnDisable()
         {
             alive = false; lifetime++; Unsubscribe(); Blur(); inputFence.Fence();
+            ResetStamina();
             if (root != null) root.style.display = DisplayStyle.None;
             if (c != null) { c.MatchUiOwnsOverlay = false; c.ExternalUiBlocksInput = frontend?.Visible == true; }
             active = leaving = false; PlayerPrefs.Save();

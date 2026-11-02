@@ -1,6 +1,8 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements">
     <ui:Template name="ActionButton" src="ActionButton.uxml" />
     <ui:Style src="Frontend.uss" />
+    <ui:Style src="RoomLobby.uss" />
+    <ui:Style src="Play.uss" />
     <ui:VisualElement name="frontend" class="frontend">
         <ui:VisualElement name="background-a" class="background" picking-mode="Ignore" />
         <ui:VisualElement name="background-b" class="background" picking-mode="Ignore" />
@@ -24,60 +26,103 @@
             </ui:VisualElement>
         </ui:VisualElement>
         <ui:VisualElement name="play-screen" class="screen play-screen">
-            <ui:Label text="PLAY" class="page-heading" />
-            <ui:VisualElement class="name-entry">
-                <ui:Label text="PLAYER NAME" class="eyebrow" />
-                <ui:TextField name="player-name" max-length="24" class="entry" tooltip="Display name; separate from your anonymous identity" />
+            <ui:VisualElement class="play-brand" picking-mode="Ignore">
+                <ui:VisualElement name="play-logo-ball" picking-mode="Ignore" />
+                <ui:Label text="Dodge" class="play-brand-blue" picking-mode="Ignore" />
+                <ui:Label text="&amp; Dislodge" class="play-brand-orange" picking-mode="Ignore" />
             </ui:VisualElement>
-            <ui:VisualElement class="room-options">
-                <ui:VisualElement class="card room-option">
-                    <ui:Label text="CREATE ROOM" class="card-heading" />
-                    <ui:VisualElement name="create-image" class="option-image" picking-mode="Ignore" />
-                    <ui:Label text="Start a private match for two." class="subtitle" />
-                    <ui:Instance template="ActionButton" name="create-action" />
+            <ui:VisualElement class="play-content">
+                <ui:Label text="PLAY" class="play-heading" picking-mode="Ignore" />
+                <ui:VisualElement class="play-name-area">
+                    <ui:Label text="PLAYER NAME" class="play-caption" picking-mode="Ignore" />
+                    <ui:TextField name="player-name" max-length="24" class="play-input" tooltip="Your display name, up to 24 characters" />
+                    <ui:Label name="name-error" class="play-feedback" picking-mode="Ignore" />
                 </ui:VisualElement>
-                <ui:VisualElement class="card room-option">
-                    <ui:Label text="JOIN ROOM" class="card-heading" />
-                    <ui:VisualElement name="join-image" class="option-image" picking-mode="Ignore" />
-                    <ui:Label text="ROOM CODE" class="eyebrow" />
-                    <ui:TextField name="room-code" max-length="20" class="entry code-entry" />
-                    <ui:Instance template="ActionButton" name="join-action" />
+                <ui:VisualElement class="play-cards">
+                    <ui:VisualElement class="play-card-shell">
+                        <ui:VisualElement class="play-card-shadow" picking-mode="Ignore" />
+                        <ui:VisualElement name="create-card" class="play-card">
+                            <ui:Label text="CREATE ROOM" class="play-card-heading" picking-mode="Ignore" />
+                            <ui:VisualElement name="create-image" class="play-icon" picking-mode="Ignore" />
+                            <ui:VisualElement class="play-card-details">
+                                <ui:Label text="Start a private match for two.
+Share your code and hit the court!" class="play-description" picking-mode="Ignore" />
+                            </ui:VisualElement>
+                            <ui:Label name="create-feedback" class="play-feedback" picking-mode="Ignore" />
+                            <ui:Instance template="ActionButton" name="create-action" class="play-action" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+                    <ui:VisualElement class="play-card-shell">
+                        <ui:VisualElement class="play-card-shadow" picking-mode="Ignore" />
+                        <ui:VisualElement name="join-card" class="play-card">
+                            <ui:Label text="JOIN ROOM" class="play-card-heading" picking-mode="Ignore" />
+                            <ui:VisualElement name="join-image" class="play-icon" picking-mode="Ignore" />
+                            <ui:VisualElement class="play-card-details">
+                                <ui:Label text="ROOM CODE" class="play-caption" picking-mode="Ignore" />
+                                <ui:TextField name="room-code" max-length="20" class="play-input play-code" tooltip="Paste the room code shared by your friend" />
+                            </ui:VisualElement>
+                            <ui:Label name="join-feedback" class="play-feedback" picking-mode="Ignore" />
+                            <ui:Instance template="ActionButton" name="join-action" class="play-action" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
                 </ui:VisualElement>
+                <ui:Label name="play-status" class="play-status" picking-mode="Ignore" />
             </ui:VisualElement>
-            <ui:Label name="play-status" class="status" />
-            <ui:Button name="back" text="BACK" class="back" />
+            <ui:Button name="back" text="BACK" class="play-back" />
         </ui:VisualElement>
-        <ui:VisualElement name="lobby" class="screen lobby-screen">
-            <ui:Label text="ROOM LOBBY" class="page-heading" />
-            <ui:Label text="PRIVATE ROOM" class="private-tag" />
-            <ui:VisualElement class="room-code-card card">
-                <ui:Label text="ROOM CODE" class="eyebrow" />
-                <ui:VisualElement class="code-row">
-                    <ui:Label name="lobby-code" class="code-value" />
-                    <ui:Button name="copy" class="icon-button" tooltip="Copy room code"><ui:VisualElement name="copy-image" class="icon-image" picking-mode="Ignore" /></ui:Button>
+        <ui:VisualElement name="lobby" class="screen room-lobby">
+            <ui:Label name="room-heading" text="ROOM LOBBY" class="room-heading room-paper" />
+            <ui:Label text="PRIVATE ROOM" class="room-private room-paper" />
+            <ui:VisualElement name="room-code-card" class="room-code room-paper">
+                <ui:Label text="ROOM CODE" class="room-code-caption" />
+                <ui:VisualElement class="room-code-row">
+                    <ui:Label name="lobby-code" class="room-code-value" />
+                    <ui:Button name="copy" class="room-copy" tooltip="Copy room code">
+                        <ui:VisualElement name="copy-image" class="room-copy-back" picking-mode="Ignore" />
+                        <ui:VisualElement class="room-copy-front" picking-mode="Ignore" />
+                    </ui:Button>
                 </ui:VisualElement>
             </ui:VisualElement>
-            <ui:VisualElement class="players">
-                <ui:VisualElement name="left-card" class="card player-card">
-                    <ui:Label name="left-name" class="player-name blue-header" />
-                    <ui:Label name="left-you" text="YOU" class="you" />
-                    <ui:VisualElement name="left-portrait" class="portrait" picking-mode="Ignore" />
-                    <ui:Label name="left-ready" class="ready-state" />
-                </ui:VisualElement>
-                <ui:Label text="VS" class="versus" />
-                <ui:VisualElement name="right-card" class="card player-card">
-                    <ui:Label name="right-name" class="player-name orange-header" />
-                    <ui:Label name="right-you" text="YOU" class="you" />
-                    <ui:VisualElement name="right-portrait" class="portrait" picking-mode="Ignore" />
-                    <ui:Label name="right-ready" class="ready-state" />
+            <ui:VisualElement class="room-shadow room-shadow-left" picking-mode="Ignore" />
+            <ui:VisualElement name="left-card" class="room-player room-left room-paper">
+                <ui:Label name="left-name" class="room-name" />
+                <ui:Label name="left-you" text="YOU" class="room-you" />
+                <ui:VisualElement name="left-portrait" class="room-model" picking-mode="Ignore" />
+                <ui:VisualElement name="left-empty" class="room-empty-art" picking-mode="Ignore" />
+                <ui:Label name="left-question" text="?" class="room-question" picking-mode="Ignore" />
+                <ui:Label name="left-waiting" text="Waiting for player..." class="room-waiting" />
+                <ui:Label name="left-share" text="Share the room code to invite!" class="room-share" />
+                <ui:VisualElement name="left-status" class="room-status">
+                    <ui:VisualElement name="left-state-icon" class="room-state-icon" picking-mode="Ignore" />
+                    <ui:Label name="left-ready" class="room-state-label" />
                 </ui:VisualElement>
             </ui:VisualElement>
-            <ui:VisualElement class="lobby-actions">
-                <ui:Label name="lobby-status" class="subtitle" />
-                <ui:Instance template="ActionButton" name="ready-action" />
+            <ui:VisualElement class="room-shadow room-shadow-right" picking-mode="Ignore" />
+            <ui:VisualElement name="right-card" class="room-player room-right room-paper">
+                <ui:Label name="right-name" class="room-name" />
+                <ui:Label name="right-you" text="YOU" class="room-you" />
+                <ui:VisualElement name="right-portrait" class="room-model" picking-mode="Ignore" />
+                <ui:VisualElement name="right-empty" class="room-empty-art" picking-mode="Ignore" />
+                <ui:Label name="right-question" text="?" class="room-question" picking-mode="Ignore" />
+                <ui:Label name="right-waiting" text="Waiting for player..." class="room-waiting" />
+                <ui:Label name="right-share" text="Share the room code to invite!" class="room-share" />
+                <ui:VisualElement name="right-status" class="room-status">
+                    <ui:VisualElement name="right-state-icon" class="room-state-icon" picking-mode="Ignore" />
+                    <ui:Label name="right-ready" class="room-state-label" />
+                </ui:VisualElement>
             </ui:VisualElement>
-            <ui:Button name="leave" text="LEAVE ROOM" class="back" />
-            <ui:Label name="copy-status" class="copy-status" />
+            <ui:VisualElement class="room-vs" picking-mode="Ignore">
+                <ui:VisualElement class="room-vs-flare room-flare-left" picking-mode="Ignore" />
+                <ui:VisualElement class="room-vs-flare room-flare-right" picking-mode="Ignore" />
+                <ui:VisualElement class="room-vs-flare room-flare-left-bottom" picking-mode="Ignore" />
+                <ui:VisualElement class="room-vs-flare room-flare-right-bottom" picking-mode="Ignore" />
+                <ui:Label text="VS" class="room-vs-label room-vs-shadow" picking-mode="Ignore" />
+                <ui:Label text="VS" class="room-vs-label" picking-mode="Ignore" />
+            </ui:VisualElement>
+            <ui:Label name="lobby-status" class="room-message" />
+            <ui:Instance template="ActionButton" name="ready-action" class="room-ready" />
+            <ui:Button name="leave" text="LEAVE ROOM" class="room-leave"><ui:VisualElement class="room-leave-arrow" picking-mode="Ignore" /></ui:Button>
+            <ui:Label name="copy-status" class="room-copy-status" />
         </ui:VisualElement>
         <ui:VisualElement name="character-screen" class="screen placeholder-screen">
             <ui:Label text="CHARACTER" class="page-heading" />

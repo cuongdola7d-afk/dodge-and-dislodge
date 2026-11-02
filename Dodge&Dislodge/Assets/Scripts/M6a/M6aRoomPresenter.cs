@@ -35,19 +35,29 @@ namespace DodgeDislodge.M6a
             && c.MemberReadiness(c.PlayerId) == M0aMemberReadiness.Ready && c.Recovery.AllowsGameplay;
         public bool LocalReady => CanReady && Match.Snapshot.Loop.Ready(Match.FindSlot(c.PlayerId));
         public void Ready() { if (CanReady) M4aMatchLoop.Find(c.Netcode)?.RequestReady(!LocalReady); }
-        public struct Card { public string Name, State; public bool You, Ready, Empty; }
+        public struct Card { public string Name, State, PlayerId; public byte Character; public bool You, Ready, Empty, Synchronized, HasAppearance; }
         public Card Player(int slot)
         {
-            var empty = new Card { Name = "Waiting for player", State = "Share the room code", Empty = true };
-            if (c?.Session == null || Match?.Ready != true) return empty;
-            string id = (slot == 0 ? Match.Snapshot.Left.AuthenticationId : Match.Snapshot.Right.AuthenticationId).ToString();
+            var empty = new Card { Name = "OPEN SLOT", State = "Share the room code", Empty = true };
+            if (c?.Session == null) return empty;
+            string left=Match?.Ready==true?Match.Snapshot.Left.AuthenticationId.ToString():"";
+            string right=Match?.Ready==true?Match.Snapshot.Right.AuthenticationId.ToString():"";
+            // Membership can precede authority slot assignment. Show CONNECTING for that
+            // real member, rather than claiming an occupied room still has an OPEN SLOT.
+            if(string.IsNullOrEmpty(left))foreach(var member in c.Session.Players)if(member.Id!=right){left=member.Id;break;}
+            if(string.IsNullOrEmpty(right))foreach(var member in c.Session.Players)if(member.Id!=left){right=member.Id;break;}
+            string id=slot==0?left:right;
             foreach (var player in c.Session.Players)
                 if (player.Id == id)
                 {
                     bool synchronized = c.MemberReadiness(id) == M0aMemberReadiness.Ready;
-                    bool ready = synchronized && Match.Snapshot.Loop.Ready(slot);
+                    bool ready = synchronized && Match?.Ready == true && Match.Snapshot.Loop.Ready(slot);
+                    byte character=0;bool appearance=false;
+                    if(c.Netcode?.SpawnManager!=null)foreach(var obj in c.Netcode.SpawnManager.SpawnedObjects.Values)
+                    { var capsule=obj.GetComponent<M0aCapsule>();if(capsule&&capsule.AuthenticationId==id){character=capsule.CharacterChoice;appearance=true;break;} }
                     return new Card {
                         Name = player.Properties.TryGetValue(M0aLocalSettings.DisplayNameKey, out var prop) ? prop.Value : "Player",
+                        PlayerId=id, Character=character, HasAppearance=appearance, Synchronized=synchronized,
                         You = id == c.PlayerId, Ready = ready,
                         State = !synchronized ? "Connecting / synchronizing..." : ready ? "READY" : "NOT READY"
                     };

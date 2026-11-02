@@ -15,6 +15,12 @@ MonoBehaviour:
   WalkSpeed: 4.5
   SprintSpeed: 7
   CrouchSpeed: 2.2
+  GroundAccelerationSeconds: 0.1
+  GroundBrakeSeconds: 0.055
+  AirAccelerationSeconds: 0.04
+  AirBrakeSeconds: 0.03
+  FacingDegreesPerSecond: 1080
+  AirFacingDegreesPerSecond: 2400
   StaminaCapacity: 3
   StaminaRefillSeconds: 6
   StaminaDelay: 1
@@ -24,7 +30,7 @@ MonoBehaviour:
   ExitCrouchSeconds: 0.15
   Radius: 0.35
   JumpHeight: 1.4
-  JumpSeconds: 0.7
+  JumpSeconds: 0.58
   DashDistance: 2.5
   DashSeconds: 0.15
   DashCooldown: 3

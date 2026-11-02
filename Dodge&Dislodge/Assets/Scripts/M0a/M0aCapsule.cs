@@ -88,8 +88,12 @@ namespace DodgeDislodge.M0a
             if (direction.sqrMagnitude > 0) transform.rotation = Quaternion.LookRotation(direction);
         }
 
+        // IMGUI labels are screen overlays, so camera culling cannot hide them behind lobby UI.
+        // Keep the existing gameplay nametag; suppress it only while Room Lobby is on screen.
+        public bool LobbyHidesNameTag => DodgeDislodge.M6a.M6aFrontend.RoomLobbyOnScreen;
         private void OnGUI()
         {
+            if (LobbyHidesNameTag) return;
             if (!IsSpawned || Camera.main == null) return;
             var point = Camera.main.WorldToScreenPoint(transform.position + Vector3.up * 1.5f);
             if (point.z <= 0) return;

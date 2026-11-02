@@ -1,0 +1,269 @@
+using System;
+using System.Linq;
+using DodgeDislodge.M1;
+using UnityEngine;
+using UnityEngine.Animations;
+using UnityEngine.Playables;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
+using UnityEngine.UIElements;
+using Object = UnityEngine.Object;
+
+namespace DodgeDislodge.M6a
+{
+    // A visual-only, manually rendered stage. No network/player components are cloned.
+    // Renderers are forced off outside this synchronous render, and lights use a private
+    // rendering layer. Neither the world camera nor the world lights see the stage.
+    public sealed class M6aLobbyPreview : IDisposable
+    {
+        readonly M6aLobbyStyle style;
+        readonly GameObject stage;
+        readonly Camera camera;
+        readonly Light key, fill;
+        readonly Slot[] slots = new Slot[2];
+        readonly Material shadowMaterial;
+        readonly Texture2D shadowTexture;
+        readonly Mesh shadowQuad;
+        readonly UniversalRenderPipeline.SingleCameraRequest request=new UniversalRenderPipeline.SingleCameraRequest();
+        bool visible;
+        double next;
+        readonly System.Diagnostics.Stopwatch watch=new System.Diagnostics.Stopwatch();
+        public int RenderCount { get; private set; }
+        public int BlinkCount { get; private set; }
+        public int PlayerBlinkCount(int index)=>slots[index].Blinks;
+        public float MaximumIdleFootShift { get; private set; }
+        public double LastRenderMilliseconds { get; private set; }
+        sealed class Slot
+        {
+            public Image Image;
+            public RenderTexture Target;
+            public GameObject Model, Shadow;
+            public Renderer[] Renderers;
+            public PlayableGraph Graph;
+            public AnimationClipPlayable Idle, Scratch, Look;
+            public AnimationMixerPlayable Mixer;
+            public Transform ThighL, ShinL, ThighR, ShinR, Hips;
+            public Vector3 AnchorL, AnchorR;
+            public Quaternion FootRotationL, FootRotationR;
+            public float Clock, IdlePhase, NextGesture, GestureAge;
+            public int Gesture, LastGesture, ScratchStarts, LookStarts;
+            public System.Random MotionRandom;
+            public SkinnedMeshRenderer Eyes;
+            public Transform Head, ShoulderL, ShoulderR, FootL, FootR;
+            public Transform ContactL, ContactR;
+            public Vector3 HeadOffset, LeftOffset, RightOffset;
+            public M1ExpressionSettings Settings;
+            public int Blink = -1, Gaze=-1, Blinks;
+            public byte Choice;
+            public string Identity;
+            public float Time, BlinkAt, BlinkAge = -1;
+            public System.Random Random;
+        }
+        public M6aLobbyPreview(M6aLobbyStyle settings, VisualElement root)
+        {
+            style = settings;
+            stage = new GameObject("Room Lobby - isolated visual stage");
+            camera = new GameObject("Room Lobby - manual preview camera").AddComponent<Camera>();
+            camera.transform.SetParent(stage.transform, false);
+            camera.enabled = false; camera.cameraType = CameraType.Preview;
+            camera.orthographic = true; camera.orthographicSize = 1.10f;
+            camera.nearClipPlane = .1f; camera.farClipPlane = 12;
+            camera.clearFlags = CameraClearFlags.SolidColor; camera.backgroundColor = Color.clear;
+            camera.allowHDR = false; camera.allowMSAA = false;
+            var data = camera.GetUniversalAdditionalCameraData();
+            data.renderPostProcessing = false; data.renderShadows = false;
+            data.requiresColorOption = data.requiresDepthOption = CameraOverrideOption.Off;
+            key = MakeLight("Room Lobby key", new Vector3(30,150,0), 1.55f, new Color(1,.96f,.88f));
+            fill = MakeLight("Room Lobby fill", new Vector3(10,-45,0), .45f, new Color(.81f,.91f,1));
+            shadowQuad=new Mesh { name="Lobby shared shadow quad" };
+            shadowQuad.vertices=new[]{new Vector3(-.5f,0,-.5f),new Vector3(.5f,0,-.5f),new Vector3(.5f,0,.5f),new Vector3(-.5f,0,.5f)};
+            shadowQuad.uv=new[]{Vector2.zero,Vector2.right,Vector2.one,Vector2.up};shadowQuad.triangles=new[]{0,2,1,0,3,2};shadowQuad.RecalculateBounds();
+            shadowTexture = new Texture2D(64,64,TextureFormat.RGBA32,false) { name="Lobby shared foot shadow", wrapMode=TextureWrapMode.Clamp, filterMode=FilterMode.Bilinear };
+            var pixels = new Color[4096];
+            for(int y=0;y<64;y++)for(int x=0;x<64;x++)
+            { float r=new Vector2((x-31.5f)/31.5f,(y-31.5f)/31.5f).magnitude;pixels[y*64+x]=new Color(.24f,.20f,.14f,Mathf.Pow(Mathf.Clamp01(1-r),2)*.34f); }
+            shadowTexture.SetPixels(pixels); shadowTexture.Apply(false,true);
+            shadowMaterial=new Material(Shader.Find("Universal Render Pipeline/Unlit")) { name="Lobby shared soft foot shadow" };
+            shadowMaterial.SetFloat("_Surface",1); shadowMaterial.SetFloat("_SrcBlend",(float)BlendMode.SrcAlpha);shadowMaterial.SetFloat("_DstBlend",(float)BlendMode.OneMinusSrcAlpha);
+            shadowMaterial.SetFloat("_SrcBlendAlpha",(float)BlendMode.One);shadowMaterial.SetFloat("_DstBlendAlpha",(float)BlendMode.OneMinusSrcAlpha);
+            shadowMaterial.SetFloat("_ZWrite",0);shadowMaterial.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");shadowMaterial.renderQueue=3000;shadowMaterial.SetTexture("_BaseMap",shadowTexture);
+            for(int i=0;i<2;i++)
+            {
+                var host=root.Q(i==0?"left-portrait":"right-portrait");host.style.backgroundImage=StyleKeyword.None;
+                var image=new Image { name="lobby-model-"+i, scaleMode=ScaleMode.ScaleToFit, pickingMode=PickingMode.Ignore };
+                image.style.position=Position.Absolute;image.style.left=image.style.top=image.style.right=image.style.bottom=0;host.Add(image);
+                var rt=new RenderTexture(512,640,24,RenderTextureFormat.ARGB32) { name="Lobby preview "+i, antiAliasing=1, filterMode=FilterMode.Bilinear, wrapMode=TextureWrapMode.Clamp };rt.Create();image.image=rt;
+                slots[i]=new Slot { Image=image, Target=rt };
+            }
+            stage.SetActive(false);
+        }
+        Light MakeLight(string name,Vector3 rotation,float intensity,Color color)
+        {
+            var light=new GameObject(name).AddComponent<Light>();light.transform.SetParent(stage.transform,false);
+            light.type=LightType.Directional;light.transform.rotation=Quaternion.Euler(rotation);light.color=color;light.intensity=intensity;
+            light.shadows=LightShadows.None;light.GetUniversalAdditionalLightData().renderingLayers=128;light.renderingLayerMask=128;light.cullingMask=(1<<27)|(1<<28);light.enabled=false;return light;
+        }
+        public void SetVisible(bool value) { visible=value;if(stage)stage.SetActive(value);next=0; }
+        public void SetPlayer(int index,string identity,byte choice,bool empty)
+        {
+            var s=slots[index];s.Image.style.display=empty?DisplayStyle.None:DisplayStyle.Flex;
+            if(empty) { Clear(s);return; }
+            if(s.Model&&s.Identity==identity&&s.Choice==choice)return;
+            Clear(s);var prior=RenderTexture.active;RenderTexture.active=s.Target;GL.Clear(true,true,Color.clear);RenderTexture.active=prior;s.Identity=identity;s.Choice=choice;
+            s.Model=Object.Instantiate(choice==1?style.Female:style.Male,stage.transform);
+            s.Model.name="Lobby visual "+index+" "+(choice==1?"female":"male");
+            s.Model.SetActive(true);s.Model.transform.SetPositionAndRotation(new Vector3(10000+index*20,0,0),Quaternion.identity);s.Model.transform.localScale=Vector3.one;
+            foreach(var t in s.Model.GetComponentsInChildren<Transform>(true))t.gameObject.layer=27+index;
+            // These references must be model-only assets, never a player prefab.
+            foreach(var component in s.Model.GetComponentsInChildren<MonoBehaviour>(true))component.enabled=false;
+            foreach(var body in s.Model.GetComponentsInChildren<Rigidbody>(true)){body.isKinematic=true;body.detectCollisions=false;}
+            foreach(var collider in s.Model.GetComponentsInChildren<Collider>(true))collider.enabled=false;
+            foreach(var r in s.Model.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+            {
+                r.gameObject.SetActive(r.name.Contains("Body")||(choice==0?r.name.Contains("CurrentHair"):r.name=="DD_Female_Hair"));
+                r.updateWhenOffscreen=true;r.forceMatrixRecalculationPerRender=true;
+                for(int shape=0;shape<r.sharedMesh.blendShapeCount;shape++)r.SetBlendShapeWeight(shape,0);
+                if(style.Look)r.sharedMaterials=r.sharedMaterials.Select(m=>{int n=Array.IndexOf(style.Look.Originals,m);return n>=0?style.Look.Trial[n]:m;}).ToArray();
+            }
+            s.Settings=choice==1?style.FemaleEyes:style.MaleEyes;
+            if(s.Settings)
+            {
+                s.Eyes=s.Model.GetComponentsInChildren<SkinnedMeshRenderer>(true).FirstOrDefault(r=>r.sharedMesh==s.Settings.OriginalBody||r.sharedMesh==s.Settings.ExpressionBody);
+                if(s.Eyes){s.Eyes.sharedMesh=s.Settings.ExpressionBody;for(int shape=0;shape<s.Eyes.sharedMesh.blendShapeCount;shape++)s.Eyes.SetBlendShapeWeight(shape,0);s.Blink=s.Eyes.sharedMesh.GetBlendShapeIndex("ExpressionBlink");s.Gaze=s.Eyes.sharedMesh.GetBlendShapeIndex("ExpressionGazeHorizontal");}
+            }
+            if(s.Eyes)
+            {
+                Transform Bone(string name)=>s.Eyes.bones.FirstOrDefault(t=>t.name==name);
+                s.ThighL=Bone("Thigh.L");s.ShinL=Bone("Shin.L");s.ThighR=Bone("Thigh.R");s.ShinR=Bone("Shin.R");s.Hips=Bone("Hips");
+                s.Head=Bone("Head");s.ShoulderL=Bone("Clavicle.L");s.ShoulderR=Bone("Clavicle.R");s.FootL=Bone("Foot.L");s.FootR=Bone("Foot.R");
+            }
+            var animator=s.Model.GetComponent<Animator>();if(!animator)animator=s.Model.AddComponent<Animator>();
+            animator.runtimeAnimatorController=null;animator.applyRootMotion=false;animator.cullingMode=AnimatorCullingMode.AlwaysAnimate;
+            s.Graph=PlayableGraph.Create("Room Lobby unified motion "+index);s.Graph.SetTimeUpdateMode(DirectorUpdateMode.Manual);
+            AnimationClipPlayable Make(AnimationClip clip){var p=AnimationClipPlayable.Create(s.Graph,clip);p.SetSpeed(0);p.SetApplyFootIK(false);p.SetApplyPlayableIK(false);return p;}
+            s.Idle=Make(style.LobbyIdleSoft?style.LobbyIdleSoft:style.Idle);s.Scratch=Make(style.LobbyScratchHead?style.LobbyScratchHead:style.Idle);s.Look=Make(style.LobbyLookAround?style.LobbyLookAround:style.Idle);
+            s.Mixer=AnimationMixerPlayable.Create(s.Graph,3);s.Graph.Connect(s.Idle,0,s.Mixer,0);s.Graph.Connect(s.Scratch,0,s.Mixer,1);s.Graph.Connect(s.Look,0,s.Mixer,2);s.Mixer.SetInputWeight(0,1);
+            AnimationPlayableOutput.Create(s.Graph,"One lobby pose and expression owner",animator).SetSourcePlayable(s.Mixer);s.Graph.Play();s.Graph.Evaluate(0);
+            if(s.FootL){s.AnchorL=s.Model.transform.InverseTransformPoint(s.FootL.position);s.FootRotationL=s.FootL.rotation;}
+            if(s.FootR){s.AnchorR=s.Model.transform.InverseTransformPoint(s.FootR.position);s.FootRotationR=s.FootR.rotation;}
+            int seed=17+index;foreach(char ch in identity??"")seed=unchecked(seed*31+ch);s.Random=new System.Random(seed);s.MotionRandom=new System.Random(seed^0x517cc1b7);
+            s.Time=(float)s.Random.NextDouble()*3;s.BlinkAt=s.Time+Rest(s);s.BlinkAge=-1;s.Blinks=0;
+            s.Clock=0;s.IdlePhase=(float)s.MotionRandom.NextDouble()*3.6f;s.NextGesture=GestureRest(s);s.Gesture=0;s.LastGesture=0;s.ScratchStarts=s.LookStarts=0;
+            s.Shadow=new GameObject("Lobby soft foot shadows");s.Shadow.transform.SetParent(stage.transform);s.Shadow.transform.position=s.Model.transform.position;
+            Shadow(s,"Soft body shadow",new Vector3(1.15f,1,.65f),27+index);
+            s.ContactL=Shadow(s,"Left foot contact",new Vector3(.46f,1,.32f),27+index);
+            s.ContactR=Shadow(s,"Right foot contact",new Vector3(.46f,1,.32f),27+index);
+            s.Renderers=s.Model.GetComponentsInChildren<Renderer>(true).Concat(s.Shadow.GetComponentsInChildren<Renderer>()).ToArray();
+            foreach(var r in s.Renderers){r.renderingLayerMask=128;r.shadowCastingMode=ShadowCastingMode.Off;r.forceRenderingOff=true;}
+            next=0;
+        }
+        Transform Shadow(Slot slot,string name,Vector3 scale,int layer)
+        {
+            var quad=new GameObject(name,typeof(MeshFilter),typeof(MeshRenderer));quad.layer=layer;quad.transform.SetParent(slot.Shadow.transform,false);quad.transform.localPosition=Vector3.up*.006f;quad.transform.localScale=scale;
+            quad.GetComponent<MeshFilter>().sharedMesh=shadowQuad;quad.GetComponent<MeshRenderer>().sharedMaterial=shadowMaterial;return quad.transform;
+        }
+        static float Rest(Slot s)
+        {
+            float minimum=s.Settings?Mathf.Max(.2f,s.Settings.MinimumRest):3;
+            float maximum=s.Settings?Mathf.Max(minimum,s.Settings.MaximumRest):6;
+            return Mathf.Lerp(minimum,maximum,(float)s.Random.NextDouble());
+        }
+        float GestureRest(Slot s)=>Mathf.Lerp(Mathf.Max(1,style.GestureMinimumRest),Mathf.Max(style.GestureMinimumRest,style.GestureMaximumRest),(float)s.MotionRandom.NextDouble());
+        static float Soft(float value){float t=Mathf.Clamp01(value);return t*t*t*(10+t*(-15+6*t));}
+        static float EyeLook(float t)
+        {
+            t+=.23f;if(t<.9f)return Soft(t/.9f);if(t<1.5f)return 1;if(t<2.35f)return Mathf.Lerp(1,-.75f,Soft((t-1.5f)/.85f));if(t<2.8f)return -.75f;return Mathf.Lerp(-.75f,0,Soft((t-2.8f)/1f));
+        }
+        void AdvanceMotion(Slot s,float step)
+        {
+            s.Clock+=step;
+            if(s.Gesture==0&&s.Clock>=s.NextGesture)
+            {
+                s.Gesture=s.LastGesture==0?s.MotionRandom.Next(1,3):3-s.LastGesture;s.GestureAge=0;
+                if(s.Gesture==1)s.ScratchStarts++;else s.LookStarts++;
+            }
+            float idleLength=style.LobbyIdleSoft?style.LobbyIdleSoft.length:style.Idle.length;
+            s.Idle.SetTime((s.Clock+s.IdlePhase)%Mathf.Max(.01f,idleLength));float weight=0;
+            if(s.Gesture!=0)
+            {
+                float duration=s.Gesture==1?(style.LobbyScratchHead?style.LobbyScratchHead.length:3.1f):(style.LobbyLookAround?style.LobbyLookAround.length:3.8f);
+                s.GestureAge+=step;
+                if(s.GestureAge>=duration){s.LastGesture=s.Gesture;s.Gesture=0;s.NextGesture=s.Clock+GestureRest(s);}
+                else
+                {
+                    weight=Soft(s.GestureAge/.35f)*Soft((duration-s.GestureAge)/.40f);
+                    if(s.Gesture==1)s.Scratch.SetTime(s.GestureAge);else s.Look.SetTime(s.GestureAge);
+                }
+            }
+            s.Mixer.SetInputWeight(0,1-weight);s.Mixer.SetInputWeight(1,s.Gesture==1?weight:0);s.Mixer.SetInputWeight(2,s.Gesture==2?weight:0);s.Graph.Evaluate(0);
+            // Only correct the tiny nonlinear foot drift introduced by blending two baked IK poses.
+            // This is the same pose owner, after its one graph; no second controller or bone scale.
+            if(s.ThighL&&s.ShinL&&s.FootL)
+            {
+                var target=s.Model.transform.TransformPoint(s.AnchorL);M6aLobbyKinematics.Solve(s.ThighL,s.ShinL,s.FootL,target,s.Model.transform.TransformPoint(new Vector3(-.30f,.30f,.50f)));s.FootL.rotation=s.FootRotationL;
+                MaximumIdleFootShift=Mathf.Max(MaximumIdleFootShift,Vector3.Distance(target,s.FootL.position));
+            }
+            if(s.ThighR&&s.ShinR&&s.FootR)
+            {
+                var target=s.Model.transform.TransformPoint(s.AnchorR);M6aLobbyKinematics.Solve(s.ThighR,s.ShinR,s.FootR,target,s.Model.transform.TransformPoint(new Vector3(.30f,.30f,.50f)));s.FootR.rotation=s.FootRotationR;
+                MaximumIdleFootShift=Mathf.Max(MaximumIdleFootShift,Vector3.Distance(target,s.FootR.position));
+            }
+            if(s.Eyes&&s.Gaze>=0)s.Eyes.SetBlendShapeWeight(s.Gaze,s.Gesture==2?EyeLook(s.GestureAge)*60*weight:s.Gesture==1?12*weight:0);
+        }
+        public readonly struct MotionInfo
+        {
+            public readonly bool Present;public readonly int Gesture,Scratch,Look;public readonly float Clock,Phase,Age;public readonly Vector3 Hips,FeetL,FeetR,Root;public readonly Quaternion RootRotation;public readonly Vector3 Scale;
+            public MotionInfo(bool present,int gesture,int scratch,int look,float clock,float phase,float age,Vector3 hips,Vector3 feetL,Vector3 feetR,Vector3 root,Quaternion rotation,Vector3 scale)
+            {Present=present;Gesture=gesture;Scratch=scratch;Look=look;Clock=clock;Phase=phase;Age=age;Hips=hips;FeetL=feetL;FeetR=feetR;Root=root;RootRotation=rotation;Scale=scale;}
+        }
+        public MotionInfo Motion(int index)
+        {
+            var s=slots[index];return s.Model?new MotionInfo(true,s.Gesture,s.ScratchStarts,s.LookStarts,s.Clock,s.IdlePhase,s.GestureAge,s.Hips.position,s.FootL.position,s.FootR.position,s.Model.transform.position,s.Model.transform.rotation,s.Model.transform.localScale):default;
+        }
+        public void Tick(float delta)
+        {
+            if(!visible)return;
+            foreach(var s in slots)if(s.Model)
+            {
+                float step=Mathf.Min(.1f,Mathf.Max(0,delta));s.Time+=Mathf.Min(.05f,step);AdvanceMotion(s,step);
+                if(s.BlinkAge<0&&s.Time>=s.BlinkAt){s.BlinkAge=0;BlinkCount++;s.Blinks++;}
+                float weight=0;
+                if(s.BlinkAge>=0)
+                {
+                    s.BlinkAge+=Mathf.Min(.05f,delta);float p=s.BlinkAge/Mathf.Max(.08f,s.Settings?s.Settings.BlinkSeconds:.15f);
+                    weight=p<.4f?Mathf.SmoothStep(0,1,p/.4f):Mathf.SmoothStep(1,0,(p-.4f)/.6f);
+                    if(p>=1){weight=0;s.BlinkAge=-1;s.BlinkAt=s.Time+Rest(s);}
+                }
+                if(s.Eyes&&s.Blink>=0)s.Eyes.SetBlendShapeWeight(s.Blink,weight*100);
+                if(s.FootL&&s.ContactL){var p=s.FootL.position;p.y=.008f;s.ContactL.position=p;}
+                if(s.FootR&&s.ContactR){var p=s.FootR.position;p.y=.008f;s.ContactR.position=p;}
+            }
+            if(Time.unscaledTimeAsDouble<next)return;next=Time.unscaledTimeAsDouble+1.0/30;
+            watch.Restart();
+            var mode=RenderSettings.ambientMode;var sky=RenderSettings.ambientSkyColor;var equator=RenderSettings.ambientEquatorColor;var ground=RenderSettings.ambientGroundColor;
+            var reflectionMode=RenderSettings.defaultReflectionMode;var reflection=RenderSettings.customReflection;float strength=RenderSettings.reflectionIntensity;
+            try
+            {
+                RenderSettings.ambientMode=AmbientMode.Trilight;RenderSettings.ambientSkyColor=new Color(.68f,.75f,.83f);RenderSettings.ambientEquatorColor=new Color(.55f,.56f,.57f);RenderSettings.ambientGroundColor=new Color(.4f,.35f,.28f);
+                if(style.Look&&style.Look.Reflection){RenderSettings.defaultReflectionMode=DefaultReflectionMode.Custom;RenderSettings.customReflection=style.Look.Reflection;RenderSettings.reflectionIntensity=.65f;}
+                key.enabled=fill.enabled=true;
+                for(int i=0;i<2;i++)
+                {
+                    var s=slots[i];if(!s.Model)continue;camera.cullingMask=1<<(27+i);
+                    var center=s.Model.transform.position+new Vector3(0,1.025f,0);camera.transform.position=center+new Vector3(.02f,.45f,5);camera.transform.LookAt(center);
+                    foreach(var r in s.Renderers)r.forceRenderingOff=false;
+                    try{request.destination=s.Target;RenderPipeline.SubmitRenderRequest(camera,request);RenderCount++;}
+                    finally{foreach(var r in s.Renderers)r.forceRenderingOff=true;}
+                }
+            }
+            finally
+            {
+                key.enabled=fill.enabled=false;RenderSettings.ambientMode=mode;RenderSettings.ambientSkyColor=sky;RenderSettings.ambientEquatorColor=equator;RenderSettings.ambientGroundColor=ground;
+                RenderSettings.defaultReflectionMode=reflectionMode;RenderSettings.customReflection=reflection;RenderSettings.reflectionIntensity=strength;
+                LastRenderMilliseconds=watch.Elapsed.TotalMilliseconds;
+            }
+        }
+        static void Clear(Slot s){if(s.Graph.IsValid())s.Graph.Destroy();if(s.Model){s.Model.SetActive(false);Object.Destroy(s.Model);}if(s.Shadow){s.Shadow.SetActive(false);Object.Destroy(s.Shadow);}s.Model=null;s.Shadow=null;s.Eyes=null;}
+        public void Dispose(){foreach(var s in slots){Clear(s);s.Image.image=null;s.Target.Release();Object.Destroy(s.Target);}Object.Destroy(stage);Object.Destroy(shadowMaterial);Object.Destroy(shadowTexture);Object.Destroy(shadowQuad);}
+    }
+}

@@ -49,6 +49,6 @@ namespace DodgeDislodge.M1
     public struct M1MovementInput
     {
         public Vector3 Direction, Aim;
-        public bool Sprint, Crouch, JumpPressed, DashPressed, Charging;
+        public bool Sprint, Crouch, JumpPressed, DashPressed, Charging, ImmediateAim;
     }
 }

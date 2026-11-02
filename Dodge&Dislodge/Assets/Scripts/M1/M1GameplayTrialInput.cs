@@ -16,8 +16,11 @@ namespace DodgeDislodge.M1
         NetworkVariable<M1MovementSnapshot> state;
         void Start(){state=(NetworkVariable<M1MovementSnapshot>)typeof(M1Movement).GetField("_motion",BindingFlags.NonPublic|BindingFlags.Instance).GetValue(Movement);}
         void Update(){
-            if(state==null||!Match.Ready||!Recovery.Ready||Recovery.GameplayPaused||Match.Snapshot.Phase!=M0bPhase.Playing)return;
+            if(state==null||!Match.Ready||!Recovery.Ready)return;
+            // Match the real input path: consume round/body resets during Preparing too,
+            // otherwise the fixture sends stale body generations and loses heartbeat leases.
             if(Movement.SyncM3Body(Match,Recovery,Slot))return;
+            if(Recovery.GameplayPaused||Match.Snapshot.Phase!=M0bPhase.Playing)return;
             var input=Input;
             if(DodgeDislodge.M0a.M0aSessionController.Instance?.Netcode==Movement.NetworkManager)
                 input.Charging|=DodgeDislodge.M2.M2Prototype.Instance?.Charge.Active==true;

@@ -72,9 +72,8 @@ namespace DodgeDislodge.M2 {
     player?.SetAcceptedChargeFacing(throwAim);
    }
    if(fire&&engine!=null)engine.RequestThrow(throwAim,kind,charge);
-   // Rejected/cancelled/finished charge cannot leave movement facing latched to mouse.
-   if(wasCharging&&!Charge.Active&&!paused&&player&&player.WorldInputDirection.sqrMagnitude>.001f)
-    player.SetAcceptedChargeFacing(player.WorldInputDirection);
+   // On the next movement update, the uncharged facing turns smoothly toward WASD.
+   // The accepted throw above already captured its exact mouse direction.
    DodgeDislodge.M4b.M4bPickupTrace.Observe(s,r?.Snapshot.Epoch??0);
    if(key?.fKey.wasPressedThisFrame==true) {
     string pickupReason=DodgeDislodge.M4b.M4bPickupInput.Reason(ready,Application.isFocused,c?.InputBlocked!=false,engine?.Playable==true,c?.CanControl==true,bodyAllowed,DodgeDislodge.M4b.M4bPrototype.Instance?.PickupInputBlocked==true);

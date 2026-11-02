@@ -11,10 +11,16 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 namespace DodgeDislodge.Editor {
  public static partial class M1MaleGameplayChecks {
-  static bool JumpResponse=>M0aLocalSettings.Argument(Environment.GetCommandLineArgs(),"-dd-male-check","")=="jump-response";
+  static bool SmoothMovement=>M0aLocalSettings.Argument(Environment.GetCommandLineArgs(),"-dd-male-check","")=="move-smooth";
+  static bool GraphicsTrial=>M0aLocalSettings.Argument(Environment.GetCommandLineArgs(),"-dd-male-check","")=="graphics";
+  static bool CrowdTrial=>M0aLocalSettings.Argument(Environment.GetCommandLineArgs(),"-dd-male-check","")=="crowd";
+  static bool AirShrinkTrial=>M0aLocalSettings.Argument(Environment.GetCommandLineArgs(),"-dd-male-check","")=="air-shrink";
+  static bool HudTrial=>M0aLocalSettings.Argument(Environment.GetCommandLineArgs(),"-dd-male-check","")=="hud";
+  static bool JumpResponse=>HudTrial||AirShrinkTrial||CrowdTrial||GraphicsTrial||SmoothMovement||M0aLocalSettings.Argument(Environment.GetCommandLineArgs(),"-dd-male-check","")=="jump-response";
   const string JumpMatchPath="Assets/Editor/JumpResponseFixture.prefab";
   public static void RunJumpResponseBatch(){Directory.CreateDirectory(M1MaleIntegrationTools.Evidence);batch=true;SessionState.SetBool("dd.male.batch",true);try{
-   EditorSceneManager.OpenScene(M6bProjectTools.ScenePath);
+   if(SmoothMovement)MovementSmoothChecks.Run();if(GraphicsTrial)GraphicsQualityTools.PreparePeerFixture();EditorSceneManager.OpenScene(M6bProjectTools.ScenePath);
+   if(AirShrinkTrial){AirShrinkChecks.Run();MovementSmoothChecks.Run();M4cRegressionChecks.Run();}
    // Current scene's full network behaviour set, including M4b jump RPC, not the old M0b-only prefab.
    var source=UnityEngine.Object.FindFirstObjectByType<DodgeDislodge.M0b.M0bMatchState>();var clone=UnityEngine.Object.Instantiate(source.gameObject);
    PrefabUtility.SaveAsPrefabAsset(clone,JumpMatchPath);UnityEngine.Object.DestroyImmediate(clone);
@@ -37,6 +43,11 @@ namespace DodgeDislodge.Editor {
   static readonly List<JumpRow> jumpRows=new List<JumpRow>();static Transform jumpShin;static Quaternion neutralShin;
   static void JumpAudit(){var v=left.GetComponent<M1CharacterVisual>();var s=left.PresentationSnapshot;jumpRows.Add(new JumpRow{test=capture.Case,frame=Time.frameCount,time=Time.realtimeSinceStartupAsDouble,feetY=s.Feet.y,elapsed=s.JumpElapsed,duration=s.JumpSeconds,sample=v.PresentedJumpSample,shinAngle=Quaternion.Angle(neutralShin,jumpShin.localRotation),jumping=s.Jumping,preview=v.PresentedJumpPreview,pending=left.JumpGate.Pending,aim=s.Aim,direction=drive.Input.Direction,modelForward=v.Character.transform.forward});}
   static async Task JumpResponseSuite(){
+   if(HudTrial){await HudSuite();return;}
+   if(AirShrinkTrial){await AirShrinkSuite();return;}
+   if(CrowdTrial){await CrowdSuite();return;}
+   if(GraphicsTrial){await GraphicsSuite();return;}
+   if(SmoothMovement){await SmoothMovementSuite();return;}
    var framing=M1Prototype.Instance;framing.enabled=false;M1CameraControls.FrameBroadcast(framing.CourtCamera,16f/9,framing.Settings.CourtHalfWidth,framing.Settings.CourtHalfDepth,framing.BroadcastActionHeight,framing.BroadcastPitch,framing.BroadcastFov,framing.CameraMargin);
    foreach(var v in UnityEngine.Object.FindObjectsByType<M1CharacterVisual>())v.ShowCapsuleWire=false;
    drive.FaceMovement=drive.UseJumpGate=true;drive.Input=default;Seed(left,0,new Vector3(-6,0,0));

@@ -72,7 +72,7 @@ namespace DodgeDislodge.Editor {
     M0bMatchRules.TakeOver(ref m,"auth-B",true);Check(m.Ball.Equals(frozen),"takeover ball/holder/deadline");
     m.GameplayPaused=false;M2BallRules.Stop(ref m.Ball);Check(!m.Ball.Loop.ControlActive&&m.Ball.Loop.HolderSlot==-1&&!m.Ball.CanDamage&&m.Ball.ResetGeneration>frozen.ResetGeneration,"terminal invalidation");
     m=Fresh(c,p);Pick(ref m,0,Motion().Feet);frozen=m.Ball;
-    using(var writer=new FastBufferWriter(4096,Unity.Collections.Allocator.Temp)) {
+    using(var writer=new FastBufferWriter(65536,Unity.Collections.Allocator.Temp)) {
      writer.WriteNetworkSerializable(m);using(var reader=new FastBufferReader(writer,Unity.Collections.Allocator.Temp)){reader.ReadNetworkSerializable(out M0bMatchSnapshot copy);Check(copy.Equals(m),"complete snapshot wire roundtrip");}
     }
     Check(m.Ball.Kind==M0dShotKind.None,"private type held");

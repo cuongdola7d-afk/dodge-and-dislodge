@@ -43,7 +43,11 @@ namespace DodgeDislodge.Editor
                 s=M1MovementRules.Create(c,"crouch-test","auth-A",0,7);
                 var start=s.Feet;
                 M1MovementRules.Step(ref s,c,new M1MovementInput{Crouch=true,Direction=Vector3.forward},.3f,0,false);
-                Check(Near(s.Feet.z-start.z,.66f)&&s.Crouched,"crouch movement");
+                // Movement now accelerates from rest; crouch still reaches its configured cap.
+                Check(s.Feet.z-start.z>.5f&&s.Feet.z-start.z<.66f&&s.Crouched&&Near(s.Velocity.z,c.CrouchSpeed),"crouch acceleration and speed cap");
+                start=s.Feet;
+                M1MovementRules.Step(ref s,c,new M1MovementInput{Crouch=true,Direction=Vector3.forward},.1f,0,false);
+                Check(Near(s.Feet.z-start.z,c.CrouchSpeed*.1f),"steady crouch movement");
                 c.EnterCrouchSeconds=.3f; s=M1MovementRules.Create(c,"crouch-test","auth-A",0,7);Step(true,.15f);
                 Check(Near(s.Crouch.Progress,.5f),"editable duration");
                 c.EnterCrouchSeconds=.15f;Step(true,.15f);Check(s.Crouched,"in-flight duration was changed");

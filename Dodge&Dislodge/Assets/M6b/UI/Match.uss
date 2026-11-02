@@ -78,3 +78,73 @@ Button:disabled { opacity: 0.55; }
 .match-ui .hp { height: 44px; flex-shrink: 0; }
 .match-ui .heart { height: 44px; padding: 0; margin-top: 0; margin-bottom: 0; }
 .match-ui .overlay.resume .overlay-title { font-size: 38px; }
+
+/* Gym HUD v001. Dimensions use the existing 1920x1080 reference panel.
+   Menus retain their original layout and event handling. */
+.match-ui { color: rgb(21,50,79); }
+.match-ui .paper { background-color: rgb(255,243,223); border-color: rgb(21,50,79); border-width: 2px; }
+.match-ui .player-card { top: 26px; width: 330px; height: 112px; border-bottom-width: 5px; }
+.match-ui .left-card { left: 30px; }
+.match-ui .right-card { right: 30px; }
+.match-ui .avatar { width: 92px; height: 92px; border-radius: 20px; overflow: hidden; background-color: rgb(247,227,191); }
+.match-ui .player-name { font-size: 22px; color: rgb(21,50,79); }
+.match-ui .heart { font-size: 39px; }
+.match-ui .heart.empty { color: rgb(139,145,149); }
+.match-ui .scoreboard { top: 20px; width: 300px; margin-left: -150px; }
+.match-ui .score-paper { padding: 8px 10px; border-bottom-width: 5px; }
+.match-ui .game-title { font-size: 21px; -unity-text-align: middle-center; }
+.match-ui .score { font-size: 64px; margin-top: -6px; margin-bottom: -5px; }
+.match-ui .round { font-size: 19px; margin-top: 0; }
+.match-ui .pill, .match-ui .key { background-color: rgb(21,50,79); }
+.match-ui .local-kit { bottom: 28px; left: 28px; }
+.match-ui .inventory { width: 250px; padding: 12px; border-bottom-width: 5px; }
+.match-ui .item-icon { width: 84px; height: 74px; -unity-background-scale-mode: scale-to-fit; color: rgb(150,155,158); }
+.match-ui .item-icon.empty { opacity: 0.45; }
+.match-ui .item-name { font-size: 14px; height: 19px; -unity-text-align: middle-center; }
+.match-ui .key { font-size: 22px; padding: 1px 9px; }
+.match-ui .dash { height: 136px; width: 100px; padding: 12px 8px; border-bottom-width: 5px; }
+.match-ui .dash-time { font-size: 21px; }
+.match-ui .utility-status { bottom: 198px; left: 30px; font-size: 18px; }
+.match-ui .ball-context { bottom: 30px; left: 35%; width: 30%; min-height: 57px; }
+.match-ui #ball-message { font-size: 19px; }
+.match-ui .menu-button { bottom: 30px; right: 30px; font-size: 20px; background-color: rgb(21,50,79); }
+
+/* HUD v002: separate square portrait and a lower, shorter HP strip. */
+.match-ui .player-card { width: 318px; height: 126px; padding: 0; border-width: 0; background-color: transparent; align-items: flex-start; }
+.match-ui .avatar { width: 120px; height: 120px; min-width: 120px; min-height: 120px; flex-shrink: 0; border-radius: 18px; border-width: 2px; border-bottom-width: 4px; border-color: rgb(204,187,158); }
+.match-ui .player-data { width: 198px; height: 126px; flex-grow: 0; flex-shrink: 0; padding-top: 24px; justify-content: flex-start; }
+.match-ui .hp-strip { width: 198px; height: 68px; min-height: 68px; align-items: center; justify-content: center; border-radius: 16px; border-color: rgb(204,187,158); border-width: 1px; border-bottom-width: 4px; }
+.match-ui .hp { height: 46px; align-items: center; }
+.match-ui .heart { width: 42px; height: 42px; min-width: 42px; margin-left: 6px; margin-right: 6px; flex-shrink: 0; }
+.match-ui .player-data .player-name { font-size: 17px; height: 24px; margin-top: 3px; }
+.match-ui .game-title { font-size: 22px; letter-spacing: 0; }
+.match-ui .score { font-size: 66px; }
+.match-ui .round { font-size: 20px; }
+.match-ui .round-clock { font-size: 29px; }
+/* HUD v003: reference score-paper 334/86 and inventory 276/118, measured from supplied 1672x941 concept. */
+.match-ui .scoreboard { width: 384px; margin-left: -192px; top: 24px; }
+/* Explicit content tracks: 100 - borders(6) - padding(12) = 82 = 24 + 38 + 20.
+   Middle alignment uses Baloo's full ascender/descender metrics; no translated or overflowing rows. */
+.match-ui .score-paper { height: 100px; padding: 4px 14px 8px; border-radius: 26px; border-width: 2px; border-bottom-width: 4px; }
+.match-ui .game-title { height: 24px; min-height: 24px; font-size: 27px; margin: 0; padding: 0; flex-shrink: 0; -unity-text-align: middle-center; }
+.match-ui .score-row { height: 38px; min-height: 38px; margin: 0; padding: 0; flex-shrink: 0; translate: 0 0; }
+.match-ui .score { height: 38px; min-height: 38px; font-size: 58px; margin: 0 16px; padding: 0; flex-shrink: 0; -unity-text-align: middle-center; }
+.match-ui .score-divider { height: 38px; min-height: 38px; font-size: 38px; margin: 0; padding: 0; flex-shrink: 0; -unity-text-align: middle-center; }
+.match-ui .round { height: 20px; min-height: 20px; font-size: 19px; margin: 0; padding: 0; flex-shrink: 0; -unity-text-align: middle-center; }
+.match-ui .round-clock { height: 39px; min-width: 132px; font-size: 29px; padding: 0 17px; margin-top: 5px; }
+.match-ui .warning-pill { font-size: 17px; padding: 3px 13px; margin-top: 4px; }
+.match-ui .inventory { width: 316px; height: 136px; padding: 8px 10px; border-radius: 25px; }
+.match-ui .inventory-row { height: 113px; }
+.match-ui .item-icon { width: 106px; height: 83px; margin-top: 3px; }
+.match-ui .item-name { display: none; }
+.match-ui .key { font-size: 24px; height: 30px; padding: 0 9px; }
+.match-ui .dash { height: 108px; width: 90px; padding: 6px 7px 8px; justify-content: center; }
+.match-ui .dash .key { height: 28px; min-height: 28px; flex-shrink: 0; margin: 0; padding: 0 9px; -unity-text-align: middle-center; }
+.match-ui .dash .small-label { font-size: 16px; height: 20px; min-height: 20px; flex-shrink: 0; margin: 1px 0 0; padding: 0; -unity-text-align: middle-center; }
+.match-ui .dash-time { font-size: 19px; height: 26px; min-height: 26px; width: 100%; flex-shrink: 0; margin: 1px 0 0; padding: 0; -unity-text-align: middle-center; }
+.match-ui .utility-status { bottom: 169px; }
+/* Exact pre-HUD charge treatment from HEAD Match.uss/uxml, isolated from new theme/font. */
+.match-ui .charge { width: 122px; height: auto; color: white; -unity-font-style: bold; }
+.match-ui .charge .meter { height: 16px; border-width: 3px; border-color: white; background-color: rgb(9,39,70); border-radius: 12px; }
+.match-ui .charge .fill { background-color: rgb(0,215,239); border-radius: 10px; }
+.match-ui .charge .pill { background-color: rgb(9,39,70); color: white; align-self: stretch; font-size: 16px; margin-top: 3px; margin-bottom: 0; padding: 0 5px; }

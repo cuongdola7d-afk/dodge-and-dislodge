@@ -1,0 +1,37 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5c42461d3a41b884fbc60e39ad26dbed, type: 3}
+  m_Name: RoomLobbyStyle
+  m_EditorClassIdentifier: Assembly-CSharp::DodgeDislodge.M6a.M6aLobbyStyle
+  Background: {fileID: 2800000, guid: 70e54b558d8a7e34a941a0d7ee39a3c7, type: 3}
+  Shadow: {fileID: 2800000, guid: 48bbf80f18741cf49bacee9fa5a4c74e, type: 3}
+  Paper: {fileID: 2800000, guid: 48d02df6d65f18c46bf1baef26d36078, type: 3}
+  BlueHeader: {fileID: 2800000, guid: 81c2c666f085fa64aae77073a04fca35, type: 3}
+  OrangeHeader: {fileID: 2800000, guid: 4c0e1d002ecb3ce458b34ad51f4e51bf, type: 3}
+  ReadyButton: {fileID: 2800000, guid: 28a8fe96f6e6b694d98153886d7d849e, type: 3}
+  EmptySlot: {fileID: 2800000, guid: f00f698e456d9c3459a9b294a7248f62, type: 3}
+  Tick: {fileID: 2800000, guid: 3eda6d786c4e9eb4f952bad437a1837d, type: 3}
+  Dot: {fileID: 2800000, guid: 44e71cca1406534469d4eadd4fa41901, type: 3}
+  LeaveArrow: {fileID: 2800000, guid: 9938d52966d7cec42a2df93c8b6b7f57, type: 3}
+  HeadingFont: {fileID: 12800000, guid: 2699e1051a848bf41a4fb87be712d714, type: 3}
+  BodyFont: {fileID: 12800000, guid: ee06d44e1ba198a48a92c89590d08983, type: 3}
+  Male: {fileID: 6765139833550106673, guid: 8ac7feedd86b2354fae15d059f1a8d1a, type: 3}
+  Female: {fileID: 9085906658537565907, guid: 49aafdcdaaa8dcb4d884c8c9bf953bae, type: 3}
+  Idle: {fileID: -42377073501288578, guid: 6b104bb47b3362945954826271ece64a, type: 3}
+  LobbyIdleSoft: {fileID: 7400000, guid: e9e14f15cebc5d84fac994c81d4d7650, type: 2}
+  LobbyScratchHead: {fileID: 7400000, guid: 5b37e47877d2bac469070e3899643712, type: 2}
+  LobbyLookAround: {fileID: 7400000, guid: 54453d21e495c6e4390b8af20c0137cb, type: 2}
+  GestureMinimumRest: 12
+  GestureMaximumRest: 22
+  Look: {fileID: 11400000, guid: f131df66a5e380540b5e54ac137987f9, type: 2}
+  MaleEyes: {fileID: 11400000, guid: a64834db841cdd949b9b4ac54c9dcbaf, type: 2}
+  FemaleEyes: {fileID: 11400000, guid: 9413d9b25dd020041959682ee6a3e4ec, type: 2}

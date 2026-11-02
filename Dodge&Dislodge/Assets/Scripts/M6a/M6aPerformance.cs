@@ -33,6 +33,7 @@ namespace DodgeDislodge.M6a
         CameraClearFlags originalClear;
         CameraOverrideOption originalDepth, originalColor;
         M6aTheme theme; Label performanceLabel; GUIStyle performanceStyle;
+        bool sceneGraphicsManaged;
         public static double Now => (double)Stopwatch.GetTimestamp() / Stopwatch.Frequency;
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Install()
@@ -47,7 +48,8 @@ namespace DodgeDislodge.M6a
             previousTarget = Application.targetFrameRate; previousVSync = QualitySettings.vSyncCount; previousPipeline = QualitySettings.renderPipeline;
             frontend = UnityEngine.Object.FindFirstObjectByType<M6aFrontend>(); theme = frontend?.Theme;
             var args = Environment.GetCommandLineArgs();
-            if (M0a.M0aLocalSettings.Argument(args, "-dd-quality", "") == "low") QualitySettings.renderPipeline = theme?.LowQualityPipeline ?? previousPipeline;
+            sceneGraphicsManaged = M6b.M6bGraphics.Install(gameObject) != null && M6b.M6bGraphics.Instance != null;
+            if (!sceneGraphicsManaged && M0a.M0aLocalSettings.Argument(args, "-dd-quality", "") == "low") QualitySettings.renderPipeline = theme?.LowQualityPipeline ?? previousPipeline;
             int target = theme != null ? theme.TargetFramesPerSecond : 60;
             if (int.TryParse(M0a.M0aLocalSettings.Argument(args, "-dd-fps", ""), out int requested)) target = requested == 0 ? -1 : Mathf.Clamp(requested, 30, 120);
             bool sync = theme != null && theme.VSyncWhenExactMultiple;
@@ -202,7 +204,7 @@ namespace DodgeDislodge.M6a
         {
             SetCoveredWorld(false); SetMeasurement(false); performanceLabel?.RemoveFromHierarchy();
             Application.targetFrameRate = previousTarget; QualitySettings.vSyncCount = previousVSync;
-            QualitySettings.renderPipeline = previousPipeline;
+            if (!sceneGraphicsManaged) QualitySettings.renderPipeline = previousPipeline;
             if (Instance == this) Instance = null;
         }
     }

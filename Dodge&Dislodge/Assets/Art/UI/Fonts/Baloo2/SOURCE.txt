@@ -1,0 +1,5 @@
+Baloo 2 by Ek Type, Copyright 2019 The Baloo 2 Project Authors. SIL OFL 1.1; see OFL.txt.
+Source: https://github.com/google/fonts/tree/main/ofl/baloo2
+Downloaded 2026-10-30, Baloo2[wght].ttf
+Variable SHA256: d47a6852548059b1db49a1319d06d499d546c3fa2237cf9eee9c43c8abb025c2
+Static wght=800 ExtraBold instance generated using fontTools 4.68.0, updateFontNames=True. No outline edits or synthetic weight.

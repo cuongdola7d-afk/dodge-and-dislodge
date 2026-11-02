@@ -12,7 +12,7 @@ namespace DodgeDislodge.Editor {
   static bool Pick(ref M0bMatchSnapshot m,int side,ulong seq,double now)
    =>M2BallRules.Pickup(ref m,side,new Vector3(side==0?-4:4,0,0),(ulong)side+1,seq,m.Ball.ShotId,m.Ball.ResetGeneration,now);
   static M0bMatchSnapshot Wire(M0bMatchSnapshot m) {
-   using(var w=new FastBufferWriter(4096,Allocator.Temp)){w.WriteNetworkSerializable(m);
+   using(var w=new FastBufferWriter(65536,Allocator.Temp)){w.WriteNetworkSerializable(m);
     using(var r=new FastBufferReader(w,Allocator.Temp)){r.ReadNetworkSerializable(out M0bMatchSnapshot copy);Check(copy.Equals(m),"full pickup clock snapshot wire");return copy;}}
   }
   static void Move(ref M0bMatchSnapshot m,Vector3 to,double start,double end) {

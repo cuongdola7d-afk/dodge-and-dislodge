@@ -20,19 +20,20 @@ namespace DodgeDislodge.Editor
    {
     var s=Fresh(c);s.Feet=new Vector3(-5,0,-5);var before=s.Feet;
     M1MovementRules.Step(ref s,c,new M1MovementInput{Direction=Vector3.forward},1,0,false);
-    Check(Near(Vector3.Distance(s.Feet,before),4.5f),"Walk 4.5m/s");
+    float walkDistance=Vector3.Distance(s.Feet,before);Check(walkDistance>4.2f&&walkDistance<4.51f&&Near(s.Velocity.magnitude,4.5f),"Walk reaches 4.5m/s after acceleration");
     s=Fresh(c);s.Feet=new Vector3(-8,0,-4);before=s.Feet;
     M1MovementRules.Step(ref s,c,new M1MovementInput{Direction=new Vector3(1,0,1)},1,0,false);
-    Check(Near(Vector3.Distance(s.Feet,before),4.5f),"Diagonal normalized");
+    Debug.Log("[M1] AxisDistance="+walkDistance+" diagonal="+Vector3.Distance(s.Feet,before)+" speed="+s.Velocity.magnitude);
+    Check(Near(Vector3.Distance(s.Feet,before),walkDistance)&&Near(s.Velocity.magnitude,4.5f),"Diagonal normalized");
     s=Fresh(c);before=s.Feet;M1MovementRules.Step(ref s,c,new M1MovementInput{Direction=Vector3.forward,Sprint=true},0.1f,0,false);
-    Check(Near(Vector3.Distance(s.Feet,before),0.7f)&&Near(s.Stamina,2.9f),"Sprint speed/drain");
+    Check(Vector3.Distance(s.Feet,before)>.3f&&Vector3.Distance(s.Feet,before)<.45f&&Near(s.Velocity.magnitude,7f)&&Near(s.Stamina,2.9f),"Sprint acceleration/top speed/drain");
     M1MovementRules.Step(ref s,c,new M1MovementInput{Direction=Vector3.forward,Sprint=true},2.9f,0,false);
     Check(Near(s.Stamina,0)&&s.SprintExhausted,"3s stamina exhaustion");
     M1MovementRules.Step(ref s,c,default,0.99f,0,false);Check(Near(s.Stamina,0),"Refill delay");
     M1MovementRules.Step(ref s,c,default,6.01f,0,false);Check(Near(s.Stamina,3),"Full refill after delay +6s");
     s=Fresh(c);M1MovementRules.Step(ref s,c,new M1MovementInput{Sprint=true},1,0,false);Check(Near(s.Stamina,3)&&!s.Sprinting,"Idle Shift drains");
     s=Fresh(c);before=s.Feet;M1MovementRules.Step(ref s,c,new M1MovementInput{Direction=Vector3.forward,Crouch=true,Sprint=true},1,0,false);
-    Check(Near(s.Height,0.8f)&&s.Feet.y==0&&Near(Vector3.Distance(s.Feet,before),2.2f)&&!s.Sprinting&&s.CanThrow,"Crouch priority, feet, speed, throw");
+    Check(Near(s.Height,0.8f)&&s.Feet.y==0&&Vector3.Distance(s.Feet,before)>2f&&Near(s.Velocity.magnitude,2.2f)&&!s.Sprinting&&s.CanThrow,"Crouch priority, feet, speed, throw");
     M1MovementRules.Step(ref s,c,default,0.01f,0,false);Check(s.Crouch.Phase==M1CrouchPhase.ExitingCrouch&&s.Height>0.8f&&s.Height<1.8f&&s.Feet.y==0,"Exit crouch starts from current height without moving feet");
     M1MovementRules.Step(ref s,c,default,c.ExitCrouchSeconds,0,false);Check(Near(s.Height,1.8f),"Exit crouch finishes standing");
     s=Fresh(c);M1MovementRules.Step(ref s,c,new M1MovementInput{JumpPressed=true,Crouch=true,Sprint=true},0.5f,0,false);

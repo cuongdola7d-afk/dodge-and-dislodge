@@ -7,7 +7,7 @@ using UnityEngine.UIElements;
 namespace DodgeDislodge.M6a
 {
     [DefaultExecutionOrder(-1100), RequireComponent(typeof(UIDocument))]
-    public sealed class M6aFrontend : MonoBehaviour
+    public sealed partial class M6aFrontend : MonoBehaviour
     {
         public enum View { Main, Play, Lobby, Character, Gameplay }
         public M6aTheme Theme;
@@ -89,6 +89,14 @@ namespace DodgeDislodge.M6a
             slideshow = PlayerPrefs.GetInt("dd.m6a.slideshow", 1) != 0;
             root.Q<Toggle>("slideshow").SetValueWithoutNotify(slideshow);
             root.Q<Toggle>("slideshow").RegisterValueChangedCallback(e => slideshow = e.newValue);
+            if (M6b.M6bGraphics.Instance != null)
+            {
+                var graphics = new DropdownField("GRAPHICS", new System.Collections.Generic.List<string> { "Low", "High" }, M6b.M6bGraphics.Instance.High ? 1 : 0) { name = "graphics-quality" };
+                graphics.RegisterValueChangedCallback(e => M6b.M6bGraphics.Instance?.SetQuality(e.newValue == "High"));
+                root.Q("settings-controls").Add(graphics);
+            }
+            InitializeLobby();
+            InitializePlay();
             initialized = true; slideAnchor = Time.unscaledTimeAsDouble;
             Show(View.Main);
             Debug.Log("[M6a] Frontend ready; temporary separate court/character assets. No automatic sign-in or room operation.");
@@ -109,7 +117,10 @@ namespace DodgeDislodge.M6a
             GUIUtility.keyboardControl = 0;
             modal.style.display = DisplayStyle.None; modalKind = "";
             foreach (string id in new[] { "main", "play-screen", "lobby", "character-screen" }) root.Q(id).SetEnabled(true);
+            PreparePlayView(view);
             Current = view; nextStatusRefresh = 0;
+            LobbyVisible(view == View.Lobby);
+            root.EnableInClassList("play-active", view == View.Play);
             M6aPerformance.Instance?.SetCoveredWorld(Visible);
             root.style.display = Visible ? DisplayStyle.Flex : DisplayStyle.None;
             root.pickingMode = Visible ? PickingMode.Position : PickingMode.Ignore;
@@ -131,7 +142,9 @@ namespace DodgeDislodge.M6a
         }
         async Task Connect(bool create)
         {
-            if (navigating || rooms.Busy) return;
+            if (Current != View.Play || navigating || rooms.Busy) return;
+            playOperation = create ? "create" : "join";
+            playAttempted = true;
             localMessage = M6aRoomPresenter.Validate(playerName.value, roomCode.value, create);
             if (localMessage.Length != 0) { RefreshPlay(); return; }
             navigating = true; localMessage = ""; RefreshPlay();
@@ -163,6 +176,7 @@ namespace DodgeDislodge.M6a
         {
             if (rooms.Busy || navigating) return;
             modalKind = kind;
+            if (kind == "settings") root.Q<DropdownField>("graphics-quality")?.SetValueWithoutNotify(M6b.M6bGraphics.Instance?.High == true ? "High" : "Low");
             root.Q("settings-controls").style.display = kind == "settings" ? DisplayStyle.Flex : DisplayStyle.None;
             string title, message;
             if (kind == "settings") { root.Q<Slider>("volume").SetValueWithoutNotify(AudioListener.volume); title = "SETTINGS"; message = "Presentation settings are local to this device."; }
@@ -230,7 +244,8 @@ namespace DodgeDislodge.M6a
             if (Visible)
             {
                 controller.FrontendVisible = controller.ExternalUiBlocksInput = true;
-                AnimateBackground();
+                if (Current != View.Lobby && Current != View.Play) AnimateBackground();
+                else lobbyPreview?.Tick(Time.unscaledDeltaTime);
                 if (Current == View.Play) RefreshPlayControls();
                 if (Current == View.Lobby) RefreshLobbyControls();
                 if (Time.unscaledTimeAsDouble >= nextStatusRefresh)
@@ -253,6 +268,8 @@ namespace DodgeDislodge.M6a
             bool busy = navigating || rooms.Busy;
             playerName.SetEnabled(!busy); roomCode.SetEnabled(!busy);
             createAction.SetEnabled(!busy); joinAction.SetEnabled(!busy);
+            createAction.text = busy && playOperation == "create" ? "CREATING..." : "CREATE ROOM";
+            joinAction.text = busy && playOperation == "join" ? "JOINING..." : "JOIN";
             if (controller.UiConnectCancellationPending) backAction.text = "CANCELLING / CLEANING...";
             else if (controller.UiConnectCleanupFailed) backAction.text = "RETRY CLEANUP";
             else backAction.text = busy ? "CANCEL CONNECTION" : "BACK";
@@ -263,9 +280,9 @@ namespace DodgeDislodge.M6a
         {
             RefreshPlayControls();
             bool busy = navigating || rooms.Busy;
-            string status = localMessage.Length > 0 ? localMessage : rooms.Status;
+            string status = PlayMessage(busy);
             var label = root.Q<Label>("play-status"); label.text = status;
-            label.EnableInClassList("error", !busy && localMessage.Length > 0 || status.StartsWith("Session error"));
+            RefreshPlayFeedback(status, busy);
             // Event-only logging; no names, codes, Auth IDs or secrets.
             if (status != lastStatus) { lastStatus = status; Debug.Log("[M6a UI] connection status changed; busy=" + busy); }
         }
@@ -279,19 +296,19 @@ namespace DodgeDislodge.M6a
         void RefreshLobby()
         {
             root.Q<Label>("lobby-code").text = rooms.Code;
+            FitLobbyText(root.Q<Label>("lobby-code"),64,24);
             Card("left", rooms.Player(0)); Card("right", rooms.Player(1));
             RefreshLobbyControls();
             root.Q<Label>("lobby-status").text = M6aJoinDiagnostic.BlocksMatch ? M6aJoinDiagnostic.Label : navigating || rooms.Busy ? "Finishing room operation..." :
-                controller.GameReadyCount < 2 ? "Waiting for player / network synchronization..." : "Both players must be ready.";
+                rooms.Player(0).Empty || rooms.Player(1).Empty ? "Waiting for another player to join..." :
+                controller.GameReadyCount < 2 ? "Connecting players / synchronizing room..." : "Both players must be ready.";
             root.Q<Label>("copy-status").text = Time.unscaledTimeAsDouble < copiedUntil ? "Code copied!" : "";
         }
         void Card(string prefix, M6aRoomPresenter.Card value)
         {
-            root.Q<Label>(prefix + "-name").text = value.Name;
-            root.Q(prefix + "-you").style.visibility = value.You ? Visibility.Visible : Visibility.Hidden;
-            var state = root.Q<Label>(prefix + "-ready"); state.text = value.State; state.EnableInClassList("ready", value.Ready);
-            root.Q(prefix + "-portrait").EnableInClassList("empty", value.Empty);
+            if (lobbyStyle) RenderLobbyCard(prefix,value);
         }
+
         void AnimateBackground()
         {
             var images = Theme.Backgrounds;
@@ -315,6 +332,8 @@ namespace DodgeDislodge.M6a
         void OnDisable()
         {
             navigationGeneration++;
+            RoomLobbyOnScreen=false;
+            lobbyPreview?.SetVisible(false);
             M6aPerformance.Instance?.SetCoveredWorld(false);
             if (controller != null) controller.FrontendVisible = controller.ExternalUiBlocksInput = false;
             (root?.panel?.focusController?.focusedElement as VisualElement)?.Blur();

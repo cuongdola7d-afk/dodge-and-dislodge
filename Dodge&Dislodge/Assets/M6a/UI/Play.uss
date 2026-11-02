@@ -1,0 +1,37 @@
+/* PLAY only. Layout uses a centred flex column and equally sized cards. */
+.frontend.play-active > .background, .frontend.play-active > .wash, .frontend.play-active > .art-note { visibility: hidden; }
+.play-screen { -unity-background-scale-mode: scale-and-crop; color: rgb(8,39,70); }
+.play-screen Label { margin: 0; padding: 0; -unity-text-align: middle-center; -unity-font-style: normal; }
+.play-screen .play-content { position: absolute; top: 4%; bottom: 8%; width: 66%; max-width: 1320px; align-self: center; align-items: center; }
+.play-screen .play-heading { height: 105px; min-height: 105px; padding: 0 68px 7px; border-width: 4px; border-color: rgb(10,38,65); border-radius: 36px; background-color: rgb(255,249,237); font-size: 78px; }
+.play-screen .play-name-area { width: 570px; height: 156px; min-height: 156px; margin-top: 16px; }
+.play-screen .play-caption { height: 37px; min-height: 37px; font-size: 27px; }
+.play-screen .play-input { height: 62px; min-height: 62px; margin: 0; font-size: 29px; }
+.play-screen .play-input .unity-text-field__input { color: rgb(8,39,70); background-color: rgb(255,253,245); border-width: 3px; border-color: rgb(59,85,105); border-radius: 17px; padding: 4px 20px; -unity-text-align: middle-left; }
+.play-screen .play-input:focus .unity-text-field__input, .play-screen .play-input .unity-text-field__input:focus { border-color: rgb(0,133,197); background-color: white; }
+.play-screen .play-input.is-empty .unity-text-field__input { color: rgb(92,109,122); }
+.play-screen .play-code .unity-text-field__input { -unity-text-align: middle-center; }
+.play-screen .play-cards { flex-direction: row; flex-grow: 1; min-height: 470px; width: 100%; justify-content: center; }
+.play-screen .play-card-shell { width: 48%; max-width: 590px; margin: 0 1%; }
+.play-screen .play-card-shadow { position: absolute; left: -13px; right: -13px; top: -7px; bottom: -22px; -unity-slice-left: 62; -unity-slice-right: 62; -unity-slice-top: 62; -unity-slice-bottom: 62; }
+.play-screen .play-card { flex-grow: 1; border-width: 4px; border-color: rgb(10,38,65); border-radius: 36px; background-color: rgb(255,249,237); padding: 16px 30px 23px; }
+.play-screen .play-card-heading { height: 64px; min-height: 64px; font-size: 46px; }
+.play-screen .play-icon { flex-grow: 1; min-height: 100px; max-height: 192px; width: 210px; align-self: center; margin: 4px 0; -unity-background-scale-mode: scale-to-fit; }
+.play-screen .play-card-details { height: 116px; min-height: 116px; justify-content: center; }
+.play-screen .play-description { font-size: 25px; white-space: normal; }
+.play-screen .play-feedback { height: 49px; min-height: 49px; font-size: 23px; color: rgb(158,49,30); white-space: normal; }
+.play-screen .play-feedback.busy { color: rgb(16,90,129); }
+.play-screen .play-action { height: 81px; min-height: 81px; }
+.play-screen .play-action .action { margin: 0; width: 100%; height: 100%; padding: 0 12px 5px; font-size: 40px; border-width: 3px; border-color: rgb(12,61,100); border-radius: 25px; -unity-font-style: normal; scale: 1 1; }
+.play-screen .play-action .action:hover, .play-screen .play-action .action:focus { scale: 1 1; border-color: rgb(255,174,62); -unity-background-image-tint-color: rgb(222,249,255); }
+.play-screen .play-action .action:active { -unity-background-image-tint-color: rgb(166,216,243); }
+.play-screen .play-action .action:disabled { opacity: 0.55; }
+.play-screen .play-status { min-height: 52px; height: 52px; width: 100%; font-size: 23px; white-space: normal; color: rgb(8,39,70); }
+.play-screen .play-back { position: absolute; left: 3%; bottom: 3%; height: 65px; min-width: 185px; margin: 0; padding: 0 28px 4px; background-color: rgb(255,249,237); border-width: 3px; border-color: rgb(10,38,65); border-radius: 23px; color: rgb(8,39,70); font-size: 29px; }
+.play-screen .play-back:hover, .play-screen .play-back:focus { background-color: white; border-color: rgb(255,150,42); }
+.play-screen .play-back:active { background-color: rgb(250,225,183); }
+.play-screen .play-back:disabled { opacity: 0.55; }
+.play-screen .play-brand { position: absolute; top: 5%; left: 3%; width: 265px; height: 154px; }
+.play-screen #play-logo-ball { width: 58px; height: 58px; align-self: center; -unity-background-scale-mode: scale-to-fit; }
+.play-screen .play-brand-blue { color: rgb(0,111,190); font-size: 44px; height: 48px; }
+.play-screen .play-brand-orange { color: rgb(206,79,12); font-size: 35px; height: 44px; }

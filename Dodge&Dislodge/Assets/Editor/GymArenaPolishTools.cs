@@ -164,7 +164,7 @@ namespace DodgeDislodge.Editor {
    var windows=new List<Vector2>();for(int bay=-4;bay<=4;bay++){var local=Quaternion.Inverse(rotation)*(new Vector3(bay*4.1f,8.1f,20.9f)-look.CookieOrigin);windows.Add(new Vector2(local.x,local.y));}
    look.WindowCookie=Texture("Daylight_WindowCookie_512",512,512,(x,y)=>{
     var point=new Vector2((x/511f-.5f)*look.CookieSize.x,(y/511f-.5f)*look.CookieSize.y);float value=.60f;
-    foreach(var win in windows){float dx=Mathf.Abs(point.x-win.x),dy=Mathf.Abs(point.y-win.y);float edgeX=1-Mathf.SmoothStep(1.4f,1.85f,dx),edgeY=1-Mathf.SmoothStep(1.55f,2.15f,dy);float bars=Mathf.Abs(point.x-win.x)<.07f||Mathf.Abs(point.y-win.y)<.065f?.86f:1;value=Mathf.Max(value,.60f+.40f*edgeX*edgeY*bars);}return new Color(value,value,value,1);
+    foreach(var win in windows){float dx=Mathf.Abs(point.x-win.x),dy=Mathf.Abs(point.y-win.y);float edgeX=1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(1.4f,1.85f,dx)),edgeY=1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(1.55f,2.15f,dy));float bars=Mathf.Abs(point.x-win.x)<.07f||Mathf.Abs(point.y-win.y)<.065f?.86f:1;value=Mathf.Max(value,.60f+.40f*edgeX*edgeY*bars);}return new Color(value,value,value,1);
    });
    var cookieImporter=(TextureImporter)AssetImporter.GetAtPath(AssetDatabase.GetAssetPath(look.WindowCookie));cookieImporter.sRGBTexture=false;cookieImporter.wrapMode=TextureWrapMode.Clamp;cookieImporter.SaveAndReimport();EditorUtility.SetDirty(look);layout.LightingOverride=look;
    var sun=UnityEngine.Object.FindObjectsByType<Light>(FindObjectsSortMode.None).First(l=>l.type==LightType.Directional);RenderSettings.sun=sun;M1ToyLook.ApplyEnvironment(look,sun);

@@ -15,7 +15,7 @@ namespace DodgeDislodge.Editor {
    return m;
   }
   static M0bMatchSnapshot RoundTrip(M0bMatchSnapshot m) {
-   using(var w=new FastBufferWriter(4096,Allocator.Temp)){w.WriteNetworkSerializable(m);
+   using(var w=new FastBufferWriter(65536,Allocator.Temp)){w.WriteNetworkSerializable(m);
     using(var r=new FastBufferReader(w,Allocator.Temp)){r.ReadNetworkSerializable(out M0bMatchSnapshot copy);
      Check(copy.Equals(m),"complete wait/config/anchor snapshot wire");return copy;}}
   }

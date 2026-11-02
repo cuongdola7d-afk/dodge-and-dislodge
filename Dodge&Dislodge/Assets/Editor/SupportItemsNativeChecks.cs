@@ -17,7 +17,8 @@ namespace DodgeDislodge.Editor
     // Current M6b scene/player, real NGO/UTP and RPCs. Auth/Lobby and input are fixtures.
     public static partial class M1MaleGameplayChecks
     {
-        static bool SupportItems=>DodgeDislodge.M0a.M0aLocalSettings.Argument(Environment.GetCommandLineArgs(),"-dd-male-check","")=="support-items";
+        static bool PickupEffects=>DodgeDislodge.M0a.M0aLocalSettings.Argument(Environment.GetCommandLineArgs(),"-dd-male-check","")=="pickup-effects";
+        static bool SupportItems=>PickupEffects||DodgeDislodge.M0a.M0aLocalSettings.Argument(Environment.GetCommandLineArgs(),"-dd-male-check","")=="support-items";
         static M4bPrototype itemOwner,itemRemote;static SupportItemsPeerRenderer itemPresentation;
         static Dictionary<ulong,GameObject> ItemObjects(M4bPrototype v)=>(Dictionary<ulong,GameObject>)typeof(M4bPrototype).GetField("drops",F).GetValue(v);
         static IEnumerable<M4bDrop> LiveDrops(M0bMatchSnapshot s)=>Enumerable.Range(0,M4bSnapshot.DropCapacity).Select(s.Utilities.Drop).Where(d=>d.Item.Exists);
@@ -28,10 +29,11 @@ namespace DodgeDislodge.Editor
             foreach(var d in live)
             {
                 Check(shown.TryGetValue(d.Item.Id,out var obj)&&obj.activeSelf,label+" item ID "+d.Item.Id);
-                Check(obj.GetComponentsInChildren<Renderer>().Length==1&&obj.transform.childCount==1,label+" one new renderer, no old primitive "+d.Item.Kind);
+                var effect=obj.GetComponent<M4bGroundItemEffect>();
+                Check(effect&&effect.Model&&obj.transform.childCount==3,label+" model with independent ring and sparks "+d.Item.Kind);
                 Check(obj.GetComponentsInChildren<Collider>().Length==0&&obj.GetComponentsInChildren<Rigidbody>().Length==0&&obj.GetComponentsInChildren<NetworkObject>().Length==0,label+" cosmetic only "+d.Item.Kind);
-                var renderer=obj.GetComponentInChildren<Renderer>();
-                Check(Vector3.Distance(obj.transform.position,d.Position)<.0001f&&Mathf.Abs(renderer.bounds.min.y-d.Position.y-M4bPickupVisual.FloorClearance)<.001f,label+" floor pivot/range independent of renderer "+d.Item.Kind);
+                var renderer=effect.Model.GetComponentInChildren<Renderer>();
+                Check(Vector3.Distance(obj.transform.position,d.Position)<.0001f&&renderer.bounds.min.y>=d.Position.y+.018f,label+" fixed pickup position and model above floor "+d.Item.Kind);
                 Check(renderer.sharedMaterial.shader.name=="Universal Render Pipeline/Lit"&&renderer.sharedMaterials.Length==1,label+" URP palette material retained");
             }
         }
@@ -51,6 +53,7 @@ namespace DodgeDislodge.Editor
         }
         static async Task SupportItemsSuite()
         {
+            if(PickupEffects){await PickupEffectsSuite();return;}
             SupportItemsTools.Validate();
             foreach(var v in UnityEngine.Object.FindObjectsByType<M1CharacterVisual>())v.ShowCapsuleWire=false;
             M1ToyLook.SetTrial(true,true);capture.Width=1280;capture.Height=720;capture.Side=false;capture.RemoteView=false;

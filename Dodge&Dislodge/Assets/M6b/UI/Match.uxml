@@ -2,16 +2,17 @@
     <ui:Style src="Match.uss" />
     <ui:VisualElement name="match-ui" class="match-ui" picking-mode="Ignore">
         <ui:VisualElement name="hud" class="hud" picking-mode="Ignore">
-            <ui:VisualElement name="left-card" class="player-card paper left-card">
-                <ui:VisualElement name="left-avatar" class="avatar" />
-                <ui:VisualElement class="player-data"><ui:Label name="left-name" class="player-name" /><ui:VisualElement name="left-hp" class="hp blue" /></ui:VisualElement>
+            <ui:VisualElement name="left-card" class="player-card left-card">
+                <ui:VisualElement name="left-avatar" class="avatar paper" />
+                <ui:VisualElement class="player-data"><ui:VisualElement class="hp-strip paper"><ui:VisualElement name="left-hp" class="hp blue" /></ui:VisualElement><ui:Label name="left-name" class="player-name" /></ui:VisualElement>
             </ui:VisualElement>
-            <ui:VisualElement name="right-card" class="player-card paper right-card">
-                <ui:VisualElement class="player-data"><ui:Label name="right-name" class="player-name" /><ui:VisualElement name="right-hp" class="hp orange" /></ui:VisualElement>
-                <ui:VisualElement name="right-avatar" class="avatar" />
+            <ui:VisualElement name="right-card" class="player-card right-card">
+                <ui:VisualElement class="player-data"><ui:VisualElement class="hp-strip paper"><ui:VisualElement name="right-hp" class="hp orange" /></ui:VisualElement><ui:Label name="right-name" class="player-name" /></ui:VisualElement>
+                <ui:VisualElement name="right-avatar" class="avatar paper" />
             </ui:VisualElement>
             <ui:VisualElement name="scoreboard" class="scoreboard">
                 <ui:VisualElement class="paper score-paper">
+                    <ui:Label text="DODGE &amp; DISLODGE" class="game-title" />
                     <ui:VisualElement class="score-row"><ui:Label name="left-score" class="score blue" /><ui:Label text="–" class="score-divider" /><ui:Label name="right-score" class="score orange" /></ui:VisualElement>
                     <ui:Label name="round" class="round" />
                 </ui:VisualElement>
@@ -24,7 +25,6 @@
                         <ui:VisualElement class="item"><ui:Label text="Q" class="key" /><ui:Label name="q-icon" class="item-icon" /><ui:Label name="q-item" class="item-name" /></ui:VisualElement>
                         <ui:VisualElement class="item item-e"><ui:Label text="E" class="key" /><ui:Label name="e-icon" class="item-icon" /><ui:Label name="e-item" class="item-name" /></ui:VisualElement>
                     </ui:VisualElement>
-                    <ui:Label text="STAMINA" class="small-label" /><ui:VisualElement class="meter"><ui:VisualElement name="stamina-fill" class="fill" /></ui:VisualElement>
                 </ui:VisualElement>
                 <ui:VisualElement class="paper dash"><ui:Label text="C" class="key" /><ui:Label text="DASH" class="small-label" /><ui:Label name="dash-time" class="dash-time" /></ui:VisualElement>
             </ui:VisualElement>
@@ -47,7 +47,7 @@
                 <ui:Label name="overlay-timer" class="overlay-timer pill" />
                 <ui:VisualElement name="recovery-meter" class="meter recovery-meter"><ui:VisualElement name="recovery-fill" class="fill" /></ui:VisualElement>
                 <ui:VisualElement name="resume-dots" class="resume-dots"><ui:VisualElement name="dot-0" class="dot" /><ui:VisualElement name="dot-1" class="dot" /><ui:VisualElement name="dot-2" class="dot" /></ui:VisualElement>
-                <ui:VisualElement name="match-settings" class="match-settings"><ui:Slider name="match-volume" label="Master volume" low-value="0" high-value="1" /><ui:Label text="Local audio setting. The match is still live." class="muted" /></ui:VisualElement>
+                <ui:VisualElement name="match-settings" class="match-settings"><ui:Slider name="match-volume" label="Master volume" low-value="0" high-value="1" /><ui:Label text="Local settings. The match is still live." class="muted" /></ui:VisualElement>
                 <ui:VisualElement name="overlay-actions" class="overlay-actions">
                     <ui:Button name="primary" class="primary" />
                     <ui:Button name="secondary" class="secondary" />

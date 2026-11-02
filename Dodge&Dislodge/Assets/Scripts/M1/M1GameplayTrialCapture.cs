@@ -22,6 +22,19 @@ namespace DodgeDislodge.M1
         public bool Scripted=true,RecordFrames=true,CaptureEveryFrame;
         public int Width=960,Height=540;public bool CompactArenaLabel;public string CompactTrialLabel="ARENA v003";
         public bool FastJpeg,AuditMeshes=true;
+        public bool MatchPipelineAA=true;
+        public bool ReadNormalGameplayFrame;
+        RenderTexture normalTarget,previousCameraTarget;
+        void PrepareNormalTarget(){
+            if(!ReadNormalGameplayFrame||!GameplayCamera)return;
+            int samples=MatchPipelineAA&&GraphicsSettings.currentRenderPipeline is UniversalRenderPipelineAsset p?p.msaaSampleCount:1;
+            if(!normalTarget||normalTarget.width!=Width||normalTarget.height!=Height||normalTarget.antiAliasing!=samples){
+                if(!normalTarget)previousCameraTarget=GameplayCamera.targetTexture;else{normalTarget.Release();Destroy(normalTarget);}
+                normalTarget=new RenderTexture(Width,Height,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.sRGB){antiAliasing=samples};normalTarget.Create();
+            }
+            GameplayCamera.targetTexture=normalTarget;GameplayCamera.aspect=(float)Width/Height;
+            GameplayCamera.cullingMask=(GameplayCamera.cullingMask&~(1<<30)&~(1<<31))|(1<<(RemoteView?31:30));
+        }
         public bool SawVisualOverlap;
         public bool FrameVisualOverlap {get;private set;}
         public bool HighFlightView,TraceBall; public float TestCharge;
@@ -107,14 +120,18 @@ namespace DodgeDislodge.M1
                 // After FinishFrameRendering: rigid MeshRenderer matrices are now current too.
                 // Running in MonoBehaviour.LateUpdate gave the ball a stale GPU transform.
                 // No gameplay step, graph sampling or forced transform update occurs here.
-                var target=RenderTexture.GetTemporary(Width,Height,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.sRGB);var camera=Side?SideCamera:GameplayCamera;camera.aspect=(float)Width/Height;
+                int samples=MatchPipelineAA&&GraphicsSettings.currentRenderPipeline is UniversalRenderPipelineAsset pipeline?pipeline.msaaSampleCount:1;
+                bool normal=ReadNormalGameplayFrame&&!Side&&normalTarget;
+                var target=normal?normalTarget:RenderTexture.GetTemporary(Width,Height,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.sRGB,samples);var camera=Side?SideCamera:GameplayCamera;camera.aspect=(float)Width/Height;
                 camera.cullingMask=(camera.cullingMask&~(1<<28)&~(1<<30)&~(1<<31))|(RagdollDebugPass?0:1<<(RemoteView?31:30));
                 if(RagdollViews&&(RagdollDebugPass||(RemoteView?RemoteMatch:Match).GetComponent<M3.M3State>().ShowPhysicsBlocks))camera.cullingMask|=1<<28;
                 for(int slot=0;slot<2;slot++){var a=Match.GetComponent<M3.M3State>()?.Rig(slot);if(a!=null)foreach(var part in a.Parts){var shape=part.GetComponentInChildren<Renderer>();if(RagdollViews)shape.gameObject.layer=28;shape.forceRenderingOff=RemoteView;}var b=RemoteMatch.GetComponent<M3.M3State>()?.Rig(slot);if(b!=null)foreach(var part in b.Parts){var shape=part.GetComponentInChildren<Renderer>();if(RagdollViews)shape.gameObject.layer=28;shape.forceRenderingOff=!RemoteView;}}
-                RenderPipeline.SubmitRenderRequest(camera,new UniversalRenderPipeline.SingleCameraRequest{destination=target});var previous=RenderTexture.active;RenderTexture.active=target;
+                if(!normal)RenderPipeline.SubmitRenderRequest(camera,new UniversalRenderPipeline.SingleCameraRequest{destination=target});var previous=RenderTexture.active;
+                RenderTexture resolved=null;if(samples>1){resolved=RenderTexture.GetTemporary(Width,Height,0,RenderTextureFormat.ARGB32,RenderTextureReadWrite.sRGB);Graphics.Blit(target,resolved);}
+                RenderTexture.active=resolved?resolved:target;
                 var tex=new Texture2D(Width,Height,TextureFormat.RGB24,false);tex.ReadPixels(new Rect(0,0,Width,Height),0,0);tex.Apply();
                 if(UiOverlay&&!Side){RenderTexture.active=UiOverlay;var overlay=new Texture2D(Width,Height,TextureFormat.RGBA32,false);overlay.ReadPixels(new Rect(0,0,Width,Height),0,0);overlay.Apply();var ui=overlay.GetPixels32();var scene=tex.GetPixels32();for(int i=0;i<scene.Length;i++){int inv=255-ui[i].a;scene[i]=new Color32((byte)Mathf.Min(255,ui[i].r+scene[i].r*inv/255),(byte)Mathf.Min(255,ui[i].g+scene[i].g*inv/255),(byte)Mathf.Min(255,ui[i].b+scene[i].b*inv/255),255);}tex.SetPixels32(scene);tex.Apply();Destroy(overlay);}
-                File.WriteAllBytes(Path.Combine(frames,image.ToString("D6")+(FastJpeg?".jpg":".png")),FastJpeg?tex.EncodeToJPG(95):tex.EncodeToPNG());Destroy(tex);RenderTexture.active=previous;RenderTexture.ReleaseTemporary(target);
+                File.WriteAllBytes(Path.Combine(frames,image.ToString("D6")+(FastJpeg?".jpg":".png")),FastJpeg?tex.EncodeToJPG(95):tex.EncodeToPNG());Destroy(tex);RenderTexture.active=previous;if(resolved)RenderTexture.ReleaseTemporary(resolved);if(!normal)RenderTexture.ReleaseTemporary(target);
                 var v=(RemoteView?RemoteReader:Owner).GetComponent<M1CharacterVisual>();var rv=RemoteReader.GetComponent<M1CharacterVisual>();var s=Owner.PresentationSnapshot;var rs=RemoteReader.PresentationSnapshot;var match=(RagdollViews&&RemoteView?RemoteMatch:Match).Snapshot;
                 var ballObject=(BallArena?BallArena:M0d.M0dArena.Instance).RenderedBall;
                 var drawnBall=ballObject?ballObject.transform.position:match.Ball.Position;
@@ -147,7 +164,7 @@ namespace DodgeDislodge.M1
             if(n.sqrMagnitude>1e-14f&&denominator>1e-14f){var q=p-n*(Vector3.Dot(p-a,n)/n.sqrMagnitude);var aq=q-a;float d20=Vector3.Dot(aq,ab),d21=Vector3.Dot(aq,ac);float v=(d11*d20-d01*d21)/denominator,w=(d00*d21-d01*d20)/denominator;if(v>=0&&w>=0&&v+w<=1)return(p-q).sqrMagnitude;}
             return Mathf.Min(SegmentDistanceSquared(p,a,b),Mathf.Min(SegmentDistanceSquared(p,a,c),SegmentDistanceSquared(p,b,c)));
         }
-        void Update(){UiRefresh?.Invoke();if(Application.isFocused&&Keyboard.current?.f5Key.wasPressedThisFrame==true)Side=!Side;
+        void Update(){PrepareNormalTarget();UiRefresh?.Invoke();if(Application.isFocused&&Keyboard.current?.f5Key.wasPressedThisFrame==true)Side=!Side;
             if(!GameplayCamera||!SideCamera||!Owner||!RemoteMatch||!Match||!RemoteReader)return;
             GameplayCamera.enabled=!Side;SideCamera.enabled=Side;
             if(BallCloseup)return;
@@ -159,7 +176,7 @@ namespace DodgeDislodge.M1
         }
         void OnGUI(){if(!Owner||!Match)return;var s=Owner.PresentationSnapshot;var m=Match.Snapshot;
             GUI.Box(new Rect(10,10,Screen.width-20,92),$"CHARACTER GAMEPLAY TRIAL / local NGO+UTP, Auth/Lobby fixture / {Case}\n{(Side?"Side":"Gameplay")} F5 view | {s.Crouch.Phase} p={s.Crouch.Progress:F3} capsule={s.Height:F3} m | body={m.Bodies.Left.Phase} gen={s.BodyGeneration} | HP={m.Left.Hp}\nBall={m.Ball.Mode}/{m.Ball.Kind} hits={m.Ball.HitCount} | charge={M2Prototype.Instance?.Charge.Seconds:F2} | rig visual != capsule silhouette");}
-        public void StopCapture(){enabled=false;log?.Dispose();log=null;if(current==this){current=null;var loop=PlayerLoop.GetCurrentPlayerLoop();RemoveHook(ref loop);PlayerLoop.SetPlayerLoop(loop);}}
+        public void StopCapture(){enabled=false;log?.Dispose();log=null;if(normalTarget){if(GameplayCamera)GameplayCamera.targetTexture=previousCameraTarget;normalTarget.Release();Destroy(normalTarget);normalTarget=null;}if(current==this){current=null;var loop=PlayerLoop.GetCurrentPlayerLoop();RemoveHook(ref loop);PlayerLoop.SetPlayerLoop(loop);}}
         void OnDestroy(){StopCapture();}
     }
 }

@@ -34,7 +34,12 @@ namespace DodgeDislodge.M1
             double crouchStart=game>0?System.Math.Max(s.Crouch.SampleSeconds,System.Math.Max(0,game-dt)):s.Crouch.SampleSeconds;
             if(arena.Enabled&&s.Grounded&&!DodgeDislodge.M4c.M4cFloor.Support(arena,s.Feet))s.Grounded=false;
             var move=input.Direction;move.y=0;move=Vector3.ClampMagnitude(move,1);
-            var aim=input.Aim;aim.y=0;if (aim.sqrMagnitude>0.001f) s.Aim=aim.normalized;
+            var aim=input.Aim;aim.y=0;
+            if(aim.sqrMagnitude>0.001f){
+                aim.Normalize();
+                float turnSpeed=s.Grounded?c.FacingDegreesPerSecond:c.AirFacingDegreesPerSecond;
+                s.Aim=input.Charging||input.ImmediateAim?aim:Vector3.RotateTowards(s.Aim,aim,Mathf.Max(1,turnSpeed)*Mathf.Deg2Rad*dt,0).normalized;
+            }
             if (!input.Sprint) s.SprintExhausted=false;
             // Intent is checked BEFORE dash can cancel crouch. A release edge cannot bypass
             // an unfinished exit; jump retains its existing independent gate below.
@@ -53,11 +58,15 @@ namespace DodgeDislodge.M1
                 s.JumpHeight=c.JumpHeight;s.JumpSeconds=c.JumpSeconds;
             }
             float time=0;
-            // Bound steps keep boundary collisions and timers stable across slow frames.
-            while (time<dt-1e-7f)
+            // Equal bounded steps avoid a tiny final remainder whose quantized displacement
+            // could corrupt the velocity that is replicated and used on the next frame.
+            int steps=Mathf.Max(1,Mathf.CeilToInt(dt/Mathf.Max(.001f,c.MaxStep)));
+            float fixedStep=dt/steps;
+            for(int iteration=0;iteration<steps;iteration++)
             {
-                float step=Mathf.Min(c.MaxStep,dt-time);
+                float step=fixedStep;
                 Vector3 before=s.Feet;
+                bool dashStep=s.Dashing;
                 s.DashCooldown=Mathf.Max(0,s.DashCooldown-step);
                 s.Sprinting=false;
                 float sprintTime=0;
@@ -81,7 +90,22 @@ namespace DodgeDislodge.M1
                     bool slow=crouchIntent||chargeMove;
                     bool sprint=s.Grounded && !slow && input.Sprint && !s.SprintExhausted && move.sqrMagnitude>0.001f && s.Stamina>0;
                     sprintTime=sprint?Mathf.Min(step,s.Stamina):0;
-                    s.Feet=DodgeDislodge.M4b.M4bRules.Walk(utilities,s.Feet,move*(sprintTime*c.SprintSpeed+(step-sprintTime)*(slow?c.CrouchSpeed:c.WalkSpeed)),game+time,s.Grounded);
+                    float speed=sprintTime>0?Mathf.Lerp(slow?c.CrouchSpeed:c.WalkSpeed,c.SprintSpeed,sprintTime/step):(slow?c.CrouchSpeed:c.WalkSpeed);
+                    var horizontal=new Vector3(s.Velocity.x,0,s.Velocity.z);
+                    // Velocity is the actual replicated displacement, including glue. Convert
+                    // it back to the controller speed before the existing segment integrator.
+                    if(s.Grounded&&DodgeDislodge.M4b.M4bRules.InGlue(utilities,s.Feet,game+time)){
+                        horizontal/=Mathf.Max(.01f,utilities.Parameters.GlueSlow);
+                        horizontal=Vector3.ClampMagnitude(horizontal,speed);
+                    }
+                    // Preserve takeoff and release momentum; immediately cap only explicit
+                    // crouch/charge restrictions, then converge quickly for other changes.
+                    if(s.Grounded&&slow)horizontal=Vector3.ClampMagnitude(horizontal,speed);
+                    bool accelerating=move.sqrMagnitude>.001f;
+                    float seconds=accelerating?(s.Grounded?c.GroundAccelerationSeconds:c.AirAccelerationSeconds):(s.Grounded?c.GroundBrakeSeconds:c.AirBrakeSeconds);
+                    float rate=(accelerating?speed:Mathf.Max(c.WalkSpeed,horizontal.magnitude))/Mathf.Max(.001f,seconds);
+                    horizontal=Vector3.MoveTowards(horizontal,move*speed,rate*step);
+                    s.Feet=DodgeDislodge.M4b.M4bRules.Walk(utilities,s.Feet,horizontal*step,game+time,s.Grounded);
                     s.Stamina=Mathf.Max(0,s.Stamina-sprintTime);
                     s.Sprinting=sprintTime>0 && s.Stamina>1e-6f;
                     if (sprint && s.Stamina<=1e-6f) {s.Stamina=0;s.SprintExhausted=true;}
@@ -114,6 +138,7 @@ namespace DodgeDislodge.M1
                 s.Height=Mathf.Lerp(c.StandingHeight,c.CrouchingHeight,s.Crouch.Progress);s.Radius=c.Radius;
                 s.Feet=Clamp(s.Feet,slot,c);
                 s.Velocity=(s.Feet-before)/step;
+                if(dashStep&&!s.Dashing){s.Velocity.x=0;s.Velocity.z=0;}
                 if(s.Grounded)s.Velocity.y=0;
                 if (s.Jumping) s.Velocity.y=4*s.JumpHeight/s.JumpSeconds*(1-2*s.JumpElapsed/s.JumpSeconds);
                 time+=step;

@@ -13,6 +13,7 @@ namespace DodgeDislodge.M1 {
   M1MovementSettings movementCopy;M0dBallSettings ballCopy;M4cSettings shrinkCopy;
   float width,depth;
   UnityEngine.Rendering.RenderPipelineAsset previousPipeline;
+  public UnityEngine.Rendering.RenderPipelineAsset PreviousPresentationPipeline=>previousPipeline;
   void Awake(){
    if(!Profile)return;
    if(PresentationPipeline){previousPipeline=QualitySettings.renderPipeline;QualitySettings.renderPipeline=PresentationPipeline;}
@@ -37,7 +38,7 @@ namespace DodgeDislodge.M1 {
    var arena=match.Snapshot.Arena;
    if(arena.InitialWidth>0&&arena.InitialDepth>0&&(Mathf.Abs(width-arena.InitialWidth*2)>.001f||Mathf.Abs(depth-arena.InitialDepth*2)>.001f))SetSize(arena.InitialWidth*2,arena.InitialDepth*2);
   }
-  void Start(){M1ToyLook.SetTrial(true,true);}
+  void Start(){M1ToyLook.SetTrial(true,true);M1Crowd.Install(Gym);}
   public void ApplyGeometry(){
    if(!Profile||!Shrink)return;float fullW=Application.isPlaying?width:Profile.Width,fullD=Application.isPlaying?depth:Profile.Depth,w=fullW*.5f,d=fullD*.5f;
    if(Shrink.Surface)Shrink.Surface.localScale=new Vector3(fullW,.3f,fullD);

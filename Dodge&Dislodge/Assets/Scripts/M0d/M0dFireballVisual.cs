@@ -1,27 +1,173 @@
-﻿using UnityEngine;
-namespace DodgeDislodge.M0d {
- // Presentation history only. Activation/extinction remains the authority snapshot decision.
- public sealed class M0dFireballVisual:MonoBehaviour {
- public float LengthDiameters=5,WidthDiameters=1.7f;public int ParticleCount=>embers?embers.particleCount:0;public bool Visible=>tail&&tail.activeSelf;
- readonly Vector3[] history=new Vector3[160];int count;ulong shot,reset;double previous;bool baseline;
- GameObject tail;Mesh mesh;Vector3[] vertices;Color[] colors;Vector2[] uvs;ParticleSystem embers;float emitBudget;int serial;
- const int MainSteps=33,ForkSteps=12,VertexCount=3*MainSteps*2+2*ForkSteps*2;
- void Ensure(){if(tail)return;tail=new GameObject("Fire comet layered path ONLY",typeof(MeshFilter),typeof(MeshRenderer));tail.layer=2;tail.transform.SetParent(transform,false);mesh=new Mesh{name="Pooled three-layer comet ribbon"};mesh.MarkDynamic();vertices=new Vector3[VertexCount];colors=new Color[VertexCount];uvs=new Vector2[VertexCount];var indices=new int[(3*(MainSteps-1)+2*(ForkSteps-1))*6];int cursor=0,offset=0;
- for(int strip=0;strip<5;strip++){int n=strip<3?MainSteps:ForkSteps;for(int j=0;j<n-1;j++){int a=offset+j*2;indices[cursor++]=a;indices[cursor++]=a+2;indices[cursor++]=a+1;indices[cursor++]=a+1;indices[cursor++]=a+2;indices[cursor++]=a+3;}offset+=n*2;}
- mesh.vertices=vertices;mesh.triangles=indices;tail.GetComponent<MeshFilter>().sharedMesh=mesh;var render=tail.GetComponent<MeshRenderer>();render.sharedMaterial=Resources.Load<Material>("FireCometLayers");render.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;render.receiveShadows=false;
- var o=new GameObject("Fire embers pooled ONLY");o.layer=2;o.transform.SetParent(transform,false);embers=o.AddComponent<ParticleSystem>();var main=embers.main;main.playOnAwake=false;main.maxParticles=16;main.simulationSpace=ParticleSystemSimulationSpace.World;main.startLifetime=.18f;main.startSize=.15f;var emission=embers.emission;emission.enabled=false;var shape=embers.shape;shape.enabled=false;var col=embers.colorOverLifetime;col.enabled=true;var g=new Gradient();g.SetKeys(new[]{new GradientColorKey(Color.white,0),new GradientColorKey(new Color(1,.25f,.02f),1)},new[]{new GradientAlphaKey(1,0),new GradientAlphaKey(0,1)});col.color=g;var size=embers.sizeOverLifetime;size.enabled=true;size.size=new ParticleSystem.MinMaxCurve(1,AnimationCurve.Linear(0,1,1,.1f));var pr=embers.GetComponent<ParticleSystemRenderer>();pr.sharedMaterial=Resources.Load<Material>("FireballSoft");pr.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;pr.receiveShadows=false;embers.Stop(true,ParticleSystemStopBehavior.StopEmittingAndClear);
- }
- Vector3 At(float distance,out Vector3 tangent){for(int i=1;i<count;i++){float length=Vector3.Distance(history[i-1],history[i]);if(distance<=length){tangent=(history[i-1]-history[i]).normalized;return Vector3.Lerp(history[i-1],history[i],length>.0001f?distance/length:0);}distance-=length;}tangent=count>1?(history[count-2]-history[count-1]).normalized:Vector3.forward;return history[Mathf.Max(0,count-1)];}
- void History(Vector3 center){if(count==0){history[0]=center;count=1;return;}if(Vector3.Distance(center,history[0])>.035f){for(int i=Mathf.Min(count,history.Length-1);i>0;i--)history[i]=history[i-1];history[0]=center;count=Mathf.Min(history.Length,count+1);}else history[0]=center;}
- void Clear(){count=0;emitBudget=0;if(tail)tail.SetActive(false);if(embers){embers.Stop(true,ParticleSystemStopBehavior.StopEmittingAndClear);embers.gameObject.SetActive(false);}}
- public void Draw(M0dBallSnapshot b,Vector3 center,double clock,bool playing){bool active=playing&&b.FireActive&&(b.Mode==M0dBallMode.Attack||b.Mode==M0dBallMode.Free);bool changed=!baseline||shot!=b.ShotId||reset!=b.ResetGeneration||clock<previous;float dt=changed?0:(float)System.Math.Max(0,clock-previous);baseline=true;shot=b.ShotId;reset=b.ResetGeneration;previous=clock;if(changed)Clear();if(!active){Clear();return;}Ensure();History(center);tail.SetActive(true);embers.gameObject.SetActive(true);
- float diameter=b.Loop.BallRadius>0?2*b.Loop.BallRadius:.42f,available=0;for(int i=1;i<count;i++)available+=Vector3.Distance(history[i-1],history[i]);float length=Mathf.Min(diameter*LengthDiameters,available);var camera=Camera.main;Vector3 view=camera?camera.transform.forward:Vector3.forward;int offset=0;
- for(int strip=0;strip<5;strip++){int n=strip<3?MainSteps:ForkSteps;float fraction=strip==0?1:strip==1?.82f:strip==2?.46f:1;var color=strip==0||strip>2?new Color(1,.12f,.015f,.88f):strip==1?new Color(1,.47f,.025f,.98f):new Color(1,.93f,.48f,1);float scale=strip==0?1:strip==1?.66f:strip==2?.29f:.22f;
- for(int j=0;j<n;j++){float t=j/(float)(n-1),d=(strip>2?Mathf.Lerp(.62f,1,t):t)*length*fraction;var p=At(d,out var direction);var side=Vector3.Cross(direction,view).normalized;if(side.sqrMagnitude<.01f)side=camera?camera.transform.right:Vector3.right;float wave=1+.10f*Mathf.Sin(t*19+(float)clock*5+strip)+.055f*Mathf.Sin(t*37-(float)clock*4);float profile=Mathf.Lerp(.65f,1,Mathf.Clamp01(t/.15f))*Mathf.Pow(1-t,.65f);float width=diameter*WidthDiameters*.5f*profile*wave*scale;if(strip>2)p+=side*(strip==3?1:-1)*diameter*.40f*t;else p-=view*(strip*.004f);for(int edge=0;edge<2;edge++){int v=offset+j*2+edge;vertices[v]=tail.transform.InverseTransformPoint(p+side*(edge==0?-width:width));colors[v]=color;uvs[v]=new Vector2(t,edge);}}
- offset+=n*2;}
- mesh.vertices=vertices;mesh.colors=colors;mesh.uv=uvs;mesh.RecalculateBounds();
- if(dt>0){embers.Simulate(Mathf.Min(.1f,dt),true,false,true);emitBudget+=dt*15;while(emitBudget>=1){emitBudget--;float a=serial++*2.39996f;var dir=b.Velocity.sqrMagnitude>.0001f?b.Velocity.normalized:Vector3.forward;var drift=new Vector3(Mathf.Sin(a),Mathf.Cos(a)*.4f,Mathf.Sin(a*1.7f));var emit=new ParticleSystem.EmitParams{position=center-dir*diameter*.7f,velocity=b.Velocity*.45f-dir*1.5f+drift*.8f,startLifetime=.14f+.055f*(.5f+.5f*Mathf.Sin(a)),startSize=.13f+.065f*(.5f+.5f*Mathf.Cos(a)),startColor=new Color(1,.72f,.06f,.95f)};embers.Emit(emit,1);}embers.Pause(true);}
- }
- void OnDisable(){baseline=false;Clear();}void OnDestroy(){if(mesh)Destroy(mesh);}
- }
+using UnityEngine;
+
+namespace DodgeDislodge.M0d
+{
+    // Presentation only. The authority snapshot owns ignition and extinction.
+    public sealed class M0dFireballVisual : MonoBehaviour
+    {
+        public float LengthDiameters = 2.7f, WidthDiameters = 1.65f;
+        public int ParticleCount => embers ? embers.particleCount : 0;
+        public bool Visible => tail && tail.activeSelf;
+        const int Steps = 41, MaxEmbers = 12;
+        static readonly int FlameTime = Shader.PropertyToID("_FlameTime");
+        readonly Vector3[] history = new Vector3[160];
+        readonly ParticleSystem.Particle[] particles = new ParticleSystem.Particle[MaxEmbers];
+        int count, serial;
+        ulong shot, reset;
+        double previous;
+        bool baseline;
+        Vector3 lastSample;
+        GameObject tail;
+        Mesh mesh;
+        MeshRenderer ribbon;
+        MaterialPropertyBlock properties;
+        Vector3[] vertices;
+        ParticleSystem embers;
+        float emitBudget;
+
+        void Ensure()
+        {
+            if (tail) return;
+            tail = new GameObject("Fire animated path ONLY", typeof(MeshFilter), typeof(MeshRenderer));
+            tail.layer = 2;
+            tail.transform.SetParent(transform, false);
+            mesh = new Mesh { name = "Pooled animated flame path" };
+            mesh.MarkDynamic();
+            vertices = new Vector3[Steps * 2];
+            var uv = new Vector2[Steps * 2];
+            var indices = new int[(Steps - 1) * 6];
+            for (int i = 0; i < Steps; i++)
+            {
+                uv[i * 2] = new Vector2(i / (float)(Steps - 1), 0);
+                uv[i * 2 + 1] = new Vector2(i / (float)(Steps - 1), 1);
+                if (i == Steps - 1) continue;
+                int a = i * 2, j = i * 6;
+                indices[j] = a; indices[j + 1] = a + 2; indices[j + 2] = a + 1;
+                indices[j + 3] = a + 1; indices[j + 4] = a + 2; indices[j + 5] = a + 3;
+            }
+            mesh.vertices = vertices; mesh.uv = uv; mesh.triangles = indices;
+            tail.GetComponent<MeshFilter>().sharedMesh = mesh;
+            ribbon = tail.GetComponent<MeshRenderer>();
+            ribbon.sharedMaterial = Resources.Load<Material>("FireCometLayers");
+            ribbon.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            ribbon.receiveShadows = false;
+            properties = new MaterialPropertyBlock();
+            var o = new GameObject("Fire embers pooled ONLY");
+            o.layer = 2;
+            o.transform.SetParent(transform, false);
+            embers = o.AddComponent<ParticleSystem>();
+            var main = embers.main;
+            main.playOnAwake = false; main.maxParticles = MaxEmbers;
+            main.simulationSpace = ParticleSystemSimulationSpace.World;
+            var emission = embers.emission; emission.enabled = false;
+            var shape = embers.shape; shape.enabled = false;
+            var col = embers.colorOverLifetime; col.enabled = true;
+            var gradient = new Gradient();
+            gradient.SetKeys(new[] { new GradientColorKey(Color.white, 0), new GradientColorKey(new Color(1, .3f, .02f), 1) },
+                new[] { new GradientAlphaKey(1, 0), new GradientAlphaKey(0, 1) });
+            col.color = gradient;
+            var size = embers.sizeOverLifetime; size.enabled = true;
+            size.size = new ParticleSystem.MinMaxCurve(1, AnimationCurve.Linear(0, 1, 1, .15f));
+            var render = embers.GetComponent<ParticleSystemRenderer>();
+            render.sharedMaterial = Resources.Load<Material>("FireballSoft");
+            render.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            render.receiveShadows = false;
+            embers.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+        }
+
+        Vector3 At(float distance, out Vector3 tangent)
+        {
+            for (int i = 1; i < count; i++)
+            {
+                float length = Vector3.Distance(history[i - 1], history[i]);
+                if (length > .00001f && distance <= length)
+                {
+                    tangent = (history[i - 1] - history[i]) / length;
+                    return Vector3.Lerp(history[i - 1], history[i], distance / length);
+                }
+                distance -= length;
+            }
+            tangent = count > 1 ? (history[count - 2] - history[count - 1]).normalized : Vector3.forward;
+            return history[Mathf.Max(0, count - 1)];
+        }
+
+        void History(Vector3 center)
+        {
+            if (count == 0) { history[0] = history[1] = lastSample = center; count = 2; return; }
+            if (Vector3.Distance(center, lastSample) > .03f)
+            {
+                for (int i = Mathf.Min(count, history.Length - 1); i > 1; i--) history[i] = history[i - 1];
+                history[1] = lastSample; lastSample = center;
+                count = Mathf.Min(history.Length, count + 1);
+            }
+            history[0] = center;
+        }
+
+        void Clear()
+        {
+            count = 0; emitBudget = 0;
+            if (tail) tail.SetActive(false);
+            if (embers) { embers.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear); embers.gameObject.SetActive(false); }
+        }
+
+        public void Draw(M0dBallSnapshot b, Vector3 center, double clock, bool playing)
+        {
+            bool active = playing && b.FireActive && (b.Mode == M0dBallMode.Attack || b.Mode == M0dBallMode.Free);
+            bool changed = !baseline || shot != b.ShotId || reset != b.ResetGeneration || clock < previous;
+            float dt = changed ? 0 : (float)System.Math.Max(0, clock - previous);
+            baseline = true; shot = b.ShotId; reset = b.ResetGeneration; previous = clock;
+            if (changed) Clear();
+            if (!active) { Clear(); return; }
+            Ensure(); History(center); tail.SetActive(true); embers.gameObject.SetActive(true);
+            float diameter = b.Loop.BallRadius > 0 ? 2 * b.Loop.BallRadius : .42f;
+            float available = 0;
+            for (int i = 1; i < count; i++) available += Vector3.Distance(history[i - 1], history[i]);
+            float limit = diameter * Mathf.Clamp(LengthDiameters, 2, 3);
+            float length = Mathf.Min(limit, available), start = Mathf.Min(diameter * .28f, length);
+            var camera = Camera.main;
+            Vector3 view = camera ? camera.transform.forward : Vector3.forward;
+            for (int i = 0; i < Steps; i++)
+            {
+                var p = At(Mathf.Lerp(start, length, i / (float)(Steps - 1)), out var direction);
+                var side = Vector3.Cross(direction, view).normalized;
+                if (side.sqrMagnitude < .01f) side = camera ? camera.transform.right : Vector3.right;
+                float width = diameter * WidthDiameters * .5f;
+                vertices[i * 2] = tail.transform.InverseTransformPoint(p - side * width);
+                vertices[i * 2 + 1] = tail.transform.InverseTransformPoint(p + side * width);
+            }
+            mesh.vertices = vertices; mesh.RecalculateBounds();
+            // One coherent field. Use the paused gameplay clock rather than shader _Time.
+            properties.SetFloat(FlameTime, (float)clock);
+            ribbon.SetPropertyBlock(properties);
+            if (dt <= 0) return;
+            embers.Simulate(Mathf.Min(.1f, dt), true, false, true);
+            emitBudget += Mathf.Min(.1f, dt) * 12;
+            while (emitBudget >= 1)
+            {
+                emitBudget--;
+                float a = serial++ * 2.39996f;
+                var p = At(length * (.42f + .26f * (.5f + .5f * Mathf.Sin(a))), out var direction);
+                var side = Vector3.Cross(direction, view).normalized;
+                p += side * diameter * .27f * Mathf.Sin(a);
+                var emit = new ParticleSystem.EmitParams
+                {
+                    position = p, velocity = b.Velocity * .7f + side * Mathf.Cos(a) * .7f,
+                    startLifetime = .065f + .035f * (.5f + .5f * Mathf.Sin(a)),
+                    startSize = diameter * (.4f + .12f * (.5f + .5f * Mathf.Cos(a))),
+                    startColor = new Color(1, .78f, .12f, 1)
+                };
+                embers.Emit(emit, 1);
+            }
+            // Bound visible embers, including their radius; no leftover long spark trail.
+            int n = embers.GetParticles(particles), kept = 0;
+            for (int i = 0; i < n; i++)
+                if (Vector3.Distance(particles[i].position, center) + particles[i].GetCurrentSize(embers) * .5f <= limit)
+                    particles[kept++] = particles[i];
+            embers.SetParticles(particles, kept);
+            embers.Pause(true);
+        }
+
+        void OnDisable() { baseline = false; Clear(); }
+        void OnDestroy() { if (mesh) Destroy(mesh); }
+    }
 }
