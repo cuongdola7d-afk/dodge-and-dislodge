@@ -1,0 +1,66 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 04d9eaf7291e2e9458b5a767f97289ed, type: 3}
+  m_Name: GraphicsRefinement
+  m_EditorClassIdentifier: Assembly-CSharp::DodgeDislodge.M6b.M6bGraphicsRefinement
+  Enabled: 1
+  Surfaces:
+  - Original: {fileID: 2100000, guid: 6dcdda3f8546b77449d0da7cca4adecd, type: 2}
+    Low: {fileID: 2100000, guid: ed983fba7131afa4f854d79ffe56d472, type: 2}
+    High: {fileID: 2100000, guid: db95d494e0f37e84390f66dca97f7839, type: 2}
+  - Original: {fileID: 2100000, guid: d7bfe430bb5482147949a5425baf6b1a, type: 2}
+    Low: {fileID: 2100000, guid: 8d0c2010136ce0241b3d9280015bcfe9, type: 2}
+    High: {fileID: 2100000, guid: 75ec039f375c9b142bb429266b6ed495, type: 2}
+  - Original: {fileID: 2100000, guid: 838e3c016a3e9f641b21aa94774d4ad2, type: 2}
+    Low: {fileID: 2100000, guid: d66c0e91df146084692b9d28e714d645, type: 2}
+    High: {fileID: 2100000, guid: f52f430ddd45a98448f0144e6f2184eb, type: 2}
+  - Original: {fileID: 2100000, guid: a66d07e84c99bbf4891f8298204cf8d6, type: 2}
+    Low: {fileID: 2100000, guid: 1eefaf740928bf64985e77fc661fc1aa, type: 2}
+    High: {fileID: 2100000, guid: e29cd31a6ef9ae94a831c5bfbde2446a, type: 2}
+  - Original: {fileID: 2100000, guid: 53950bf7e3ae95c4cb062c06581c4fee, type: 2}
+    Low: {fileID: 2100000, guid: 2f1bd900862f31444b4f91b90ede49e0, type: 2}
+    High: {fileID: 2100000, guid: 12495c243e8b1544ab9269d994701083, type: 2}
+  - Original: {fileID: 2100000, guid: 0e70f49533d5c5740a22a248b305df74, type: 2}
+    Low: {fileID: 2100000, guid: 334c768222f0c7744bdd534f130cd550, type: 2}
+    High: {fileID: 2100000, guid: 9090f73668fc1464a8ea3f75982e4c1f, type: 2}
+  - Original: {fileID: 2100000, guid: 38a8df4d390098546af96c6c08e0d4a8, type: 2}
+    Low: {fileID: 2100000, guid: ff4e9c63d115df44ba3a7f51e6e62605, type: 2}
+    High: {fileID: 2100000, guid: 6c2d127ee669b1d41adc22c0ef8db9f2, type: 2}
+  - Original: {fileID: 2100000, guid: bba585d9b88a8cf48a476470f5a7ebb6, type: 2}
+    Low: {fileID: 2100000, guid: 3ef334c1b2aba8549ab11bfacd9cc2c7, type: 2}
+    High: {fileID: 2100000, guid: 8537e36203950d945922256de761f2ab, type: 2}
+  - Original: {fileID: 2100000, guid: 7fd540708b4744f41b48df60c145430f, type: 2}
+    Low: {fileID: 2100000, guid: da11ca52117f15b4abd721764b57ec3c, type: 2}
+    High: {fileID: 2100000, guid: b1a385c0adb3ef0439618646524452dc, type: 2}
+  - Original: {fileID: 2100000, guid: b2eb0fe59db297f48a116ebc71e0bcee, type: 2}
+    Low: {fileID: 2100000, guid: fe65822f89ecb4f46bea64419db8a571, type: 2}
+    High: {fileID: 2100000, guid: 6b290c7edfd88804f9861acb86e3f22c, type: 2}
+  LowLighting: {fileID: 11400000, guid: eecc69ea5f3dd4743a239550b389db20, type: 2}
+  HighLighting: {fileID: 11400000, guid: 281b954fb3b439841a59208cbc9185fd, type: 2}
+  LowGrading: {fileID: 11400000, guid: 4501ad5a3644cb14d98fba1497d0f4cf, type: 2}
+  HighGrading: {fileID: 11400000, guid: 732cea0dac465234cbf832642d4d9430, type: 2}
+  RoomReflection: {fileID: 8900000, guid: 18dc5b371eb0a4d4db5ba5005a5839c7, type: 3}
+  FillColor: {r: 1, g: 0.93, b: 0.83, a: 1}
+  FillIntensity: 0.55
+  PreviewKey: {r: 1, g: 0.94, b: 0.84, a: 1}
+  PreviewFill: {r: 0.83, g: 0.91, b: 1, a: 1}
+  PreviewKeyIntensity: 1.8
+  PreviewFillIntensity: 0.3
+  PreviewReflection: 0.45
+  PreviewFillEuler: {x: -18, y: -145, z: 0}
+  PreviewOwnSun: 1
+  PreviewKeyEuler: {x: 35, y: 125, z: 0}
+  PreviewContactOpacity: 1.5
+  PreviewSoleContact: 1
+  PreviewSky: {r: 0.55, g: 0.62, b: 0.73, a: 1}
+  PreviewEquator: {r: 0.39, g: 0.43, b: 0.49, a: 1}
+  PreviewGround: {r: 0.32, g: 0.29, b: 0.25, a: 1}

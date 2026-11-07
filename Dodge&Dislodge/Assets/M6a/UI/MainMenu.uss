@@ -1,0 +1,20 @@
+.frontend.main-menu-active > .background, .frontend.main-menu-active > .wash,
+.frontend.main-menu-active > .art-note { display: none; }
+.main-menu { -unity-background-scale-mode: scale-and-crop; }
+.main-menu .main-soft-backdrop { position: absolute; left: 0; top: 0; bottom: 0; width: 65%; -unity-background-scale-mode: stretch-to-fill; }
+.main-menu .main-column { position: absolute; left: 8%; top: 7%; bottom: 12%; width: 36%; max-width: 700px; justify-content: space-between; }
+.main-menu .logo { position: relative; left: auto; top: auto; width: 100%; flex-shrink: 0; }
+.main-menu .logo-blue { font-size: 108px; }
+.main-menu .logo-orange { font-size: 72px; margin-left: 52px; margin-top: -22px; }
+.main-menu .logo-ball { left: auto; right: 0; top: 0; width: 23%; height: 145px; }
+.main-menu .logo-tag { font-size: 20px; letter-spacing: 3px; margin-top: 4px; margin-left: 8px; }
+.main-menu .main-actions { flex-grow: 1; justify-content: center; margin-top: 35px; }
+.main-menu .main-item { position: relative; left: auto; top: auto; width: 100%; max-width: 555px; height: 104px; margin: 12px 0; border-radius: 30px; font-size: 52px; -unity-text-align: middle-left; padding-left: 52px; transition-property: background-color, color; transition-duration: 0.14s; }
+.main-menu .play-item { height: 123px; color: white; font-size: 66px; background-color: rgb(0,162,228); -unity-background-scale-mode: stretch-to-fill; }
+.main-menu .main-item.active { background-color: rgba(255,247,228,0.80); color: rgb(9,39,70); }
+.main-menu .play-item.active { background-color: rgb(0,162,228); color: white; -unity-text-outline-width: 1px; -unity-text-outline-color: rgb(0,110,190); }
+.main-menu .main-item:active { background-color: rgb(255,218,157); }
+.main-menu .triangle { top: 32%; left: -46px; width: 36px; height: 36px; }
+.main-menu .hero { left: 51%; top: 9%; width: 40%; height: 80%; }
+.main-menu .corner-icons { right: 4%; bottom: 4%; }
+.main-menu .icon-button { width: 80px; height: 80px; }
