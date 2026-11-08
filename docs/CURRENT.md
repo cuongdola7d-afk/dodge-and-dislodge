@@ -1,6 +1,28 @@
 # Dodge & Dislodge — trạng thái hiện hành
 
-Cập nhật: 2026-11-01.
+Cập nhật: 2026-11-08.
+
+## Lookdev v002 — hai khung hình đối chứng, 2026-11-08
+
+Đang dùng trong `M6bFrontend`: `Assets/Resources/GraphicsRefinement.asset` trỏ tới bộ material, Low/High Daylight và reflection cubemap riêng tại `Assets/Art/Graphics/Lookdev_v002`. Không thay model, mesh/UV/normals, rig/animation, palette albedo, camera, background/UI hoặc gameplay. Bộ v001 được giữ trong `Refinement_v001_Baseline.asset`; menu Editor **Dodge & Dislodge → Graphics → Restore refinement v001**, sau đó khởi động lại Play Mode để quay lại. Cờ `-dd-graphics-look previous` là baseline trước refinement, không đồng nghĩa v001.
+
+**Thay đổi thực tế:** tiếp tục URP/Lit, dùng specular workflow riêng theo bề mặt; smoothness thân 0,36, mặt/mũi 0,28, tóc 0,45, vải/băng đô/viền 0,22; mắt giữ 0,70, bóng cherry giữ vật liệu cũ. Specular Color RGB lần lượt 0,025 / 0,025 / 0,09 / 0,012. Sàn giữ texture/vân/mối ván, specular RGB 0,10, smoothness 0,66. Không thêm polygon, texture nhiễu, shader riêng, bloom hay đổi grade để giả chất liệu. Sàn có phản sáng rộng rõ hơn, tường bớt xám; vạch sân, bóng và vật phẩm vẫn đọc được. Bản thử specular sàn 0,18 đã loại vì phản sáng quá mạnh.
+
+**Nguồn điều khiển:** `M6bGraphics` chọn profile/mapping Low/High; `M1ToyLook`/binding áp vật liệu và ánh sáng gameplay. Key sân giữ hướng/cookie hiện hành, intensity 2,3; fill 0,55 màu (1; 0,93; 0,83), reflection intensity 1. Cubemap `Gym_Reflection.exr` đã bake lại và được profile tham chiếu. Không đổi pipeline hoặc số đèn runtime. `M6aLobbyPreview` áp key (35°,125°,0°), intensity 1,8; fill 0,30; reflection 0,45 và ambient riêng, phục hồi RenderSettings kể cả sun sau render. Các giá trị nằm trong `M6bGraphicsRefinement`/Resources profile, không chỉ trong công cụ capture.
+
+**Chân và độ nổi khối:** giảm fill phẳng, điều chỉnh hướng key và phản sáng từng chất liệu làm thân/mặt có chuyển sáng–tối rõ hơn; tóc bắt sáng mềm, quần lì hơn. Preview vẫn dùng ba quad bóng mềm có sẵn, opacity multiplier 1,5; điểm neo lấy tâm vùng đế giày có weight Foot rồi đi theo bone, thay vị trí mắt cá. Chỉ đọc mesh một lần khi tạo model, không sửa vertex/weight; đây là bóng tiếp xúc giả lập, không phải shadow catcher vật lý mới. Không tạo material/object mỗi frame.
+
+**Viền tối:** thử riêng `PreviewOwnSun` trên baseline không cho khác biệt rõ, nên không kết luận lỗi do chọn nhầm sun. Bản này không tắt bóng/AO để che viền. Kiểm tra một tóc hiển thị, đúng attachment/skeleton và material trên nam/nữ, tóc mặc định/Ivy ở Low/High. Các phép cô lập alpha/opaque/unlit/fill trước đó không được tính là đã chạy lại đầy đủ trong lượt này. Chưa chứng minh mọi nếp tối đều là lỗi; nếp hình học tóc Ivy và hình dáng tóc đơn giản vẫn còn. Không sửa geometry để che chúng.
+
+**Hai ảnh bàn giao:** `Art/Previews/Current/Gameplay/MainMenu_Lookdev.png` và `Gameplay_Lookdev.png`. Mỗi ảnh 3840×1144: hai panel Unity 1920×1080 ghép nguyên pixel, nhãn ngoài render cao 64 px, không resize/chỉnh màu ngoài Unity. BEFORE dùng cấu hình v001, AFTER v002; cùng High, camera, pose, HUD và thời điểm. Main dùng model nam/tóc mặc định ở tick 60 × 1/60 s, preview RT gốc 768×960, camera ortho 1,25; gameplay giữ camera thật (0;40,09;−66,19), góc 29°, FOV 24°, hai nhân vật ở (−6;0;−2)/(6;0;−2). Cặp gameplay đổi profile ngay trên cùng frame đóng băng để không lệch pose/clock. Source capture: `LookdevFrameChecks.cs`, `LookdevGameplayChecks.cs`; source tạo vật liệu/bake/rollback: `LookdevSurfaceTools.cs`.
+
+**Kiểm tra đã hoàn tất:** capture Unity Play Mode thật và fixture NGO/UTP localhost cho khung gameplay; menu nam/nữ × tóc mặc định/Ivy × Low/High, idle và ảnh động tạm; 3 vòng tạo/hủy lobby, hide/show, reference material, số renderer và material bóng tiếp xúc ổn định. Các asset v002 trong project chính khớp hash bản dùng để render. Chưa thao tác phím/chuột thật hoặc online hai máy; không dùng FPS Editor đang capture làm số đo hiệu năng Player. Bộ màu đội/property block và damage không bị sửa nhưng chưa đủ bằng chứng hình ảnh để xác nhận mọi tình huống.
+
+**Gameplay kiểm tra bổ sung:** lượt đầu bị chặn tại `fixture reset free receiver`, log trạng thái xác nhận recovery pause nên không tính PASS. Chạy lại cùng suite với frame kiểm tra tạm 640×360 thay 1280×720 để giảm tải capture: **25 assertion PASS**, NGO/UTP hai peer localhost cùng tiến trình; có run/đổi hướng, crouch/tóc Ivy, jump/dash, charge/LOW, hit, ragdoll, recovery/new generation, tám lần đổi quality giữ hai renderer và expression mesh. Không thay lease/network/gameplay để vượt test. Đã xem các frame Unity run/crouch/charge/ragdoll; độ phân giải nhỏ chỉ đủ kiểm tra tổng thể và mất material/model, không chứng minh mọi chi tiết tay/mắt hoặc mọi giao mesh. Hai ảnh bàn giao vẫn giữ nguyên panel 1920×1080. Chưa kiểm tra HIGH riêng, damage flash cận cảnh hoặc thao tác thật trong lượt này.
+
+Hồi quy UI Play Mode scripted cũng PASS: cây UI thật, focus/kích thước, Play validation, chuyển màn, Settings/info/Quit-cancel và trả input. Đây không phải thao tác GUI vật lý. Unity Editor.Search có exception khởi tạo index trong bản sao; không tính log sạch tuyệt đối. Dọn `_lookdev_v002` (project Unity bản sao, Library/PackageCache, raw frame/log); source công cụ và asset runtime giữ trong project chính. Thư mục thử này đã bị Git theo dõi từ trước nên việc dọn có thể hiện nhiều dòng deleted, không phải xóa asset gameplay.
+
+**Giới hạn hình ảnh:** khối thân và satin sàn cải thiện, nhưng quần navy vẫn tối và kiến trúc/khán giả còn đơn giản; không coi đã đạt toàn bộ độ hoàn thiện concept. Giữ video `Graphics_Refinement.mp4` cũ nguyên SHA256 `ED9B49948ABBC5AA0E8EA13BD7353B69DF002021D7126A9BEFBACAD70F990A0B`. Không tạo build, video hoặc báo cáo riêng trong lượt này.
 
 ## Gameplay đang dùng
 
