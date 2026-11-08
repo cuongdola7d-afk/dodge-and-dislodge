@@ -13,3 +13,4 @@ MonoBehaviour:
   m_Name: CharacterTestSettings
   m_EditorClassIdentifier: Assembly-CSharp::DodgeDislodge.M1.M1CharacterTestSettings
   LocalCharacter: 0
+  HairId: hair.default

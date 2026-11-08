@@ -5,5 +5,7 @@ namespace DodgeDislodge.M1 {
  public sealed class M1CharacterTestSettings:ScriptableObject {
   [Tooltip("Local choice for a new player. Command line -dd-character male/female overrides this. Replicated by existing player identity.")]
   public M1CharacterChoice LocalCharacter=M1CharacterChoice.Male;
+  [Tooltip("Local display only for Main, Lobby and gameplay on this machine; not networked. -dd-hair overrides. Invalid ID falls back to the model default.")]
+  public string HairId="hair.default";
  }
 }

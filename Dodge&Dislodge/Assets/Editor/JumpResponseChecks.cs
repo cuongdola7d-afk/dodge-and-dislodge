@@ -16,7 +16,7 @@ namespace DodgeDislodge.Editor {
   static bool CrowdTrial=>M0aLocalSettings.Argument(Environment.GetCommandLineArgs(),"-dd-male-check","")=="crowd";
   static bool AirShrinkTrial=>M0aLocalSettings.Argument(Environment.GetCommandLineArgs(),"-dd-male-check","")=="air-shrink";
   static bool HudTrial=>M0aLocalSettings.Argument(Environment.GetCommandLineArgs(),"-dd-male-check","")=="hud";
-  static bool JumpResponse=>HudTrial||AirShrinkTrial||CrowdTrial||GraphicsTrial||SmoothMovement||M0aLocalSettings.Argument(Environment.GetCommandLineArgs(),"-dd-male-check","")=="jump-response";
+  static bool JumpResponse=>RefinementTrial||HairTrial||HudTrial||AirShrinkTrial||CrowdTrial||GraphicsTrial||SmoothMovement||M0aLocalSettings.Argument(Environment.GetCommandLineArgs(),"-dd-male-check","")=="jump-response";
   const string JumpMatchPath="Assets/Editor/JumpResponseFixture.prefab";
   public static void RunJumpResponseBatch(){Directory.CreateDirectory(M1MaleIntegrationTools.Evidence);batch=true;SessionState.SetBool("dd.male.batch",true);try{
    if(SmoothMovement)MovementSmoothChecks.Run();if(GraphicsTrial)GraphicsQualityTools.PreparePeerFixture();EditorSceneManager.OpenScene(M6bProjectTools.ScenePath);

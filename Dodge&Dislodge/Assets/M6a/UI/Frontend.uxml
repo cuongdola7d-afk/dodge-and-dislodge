@@ -3,23 +3,27 @@
     <ui:Style src="Frontend.uss" />
     <ui:Style src="RoomLobby.uss" />
     <ui:Style src="Play.uss" />
+    <ui:Style src="MainMenu.uss" />
     <ui:VisualElement name="frontend" class="frontend">
         <ui:VisualElement name="background-a" class="background" picking-mode="Ignore" />
         <ui:VisualElement name="background-b" class="background" picking-mode="Ignore" />
         <ui:VisualElement class="wash" picking-mode="Ignore" />
-        <ui:VisualElement name="main" class="screen">
+        <ui:VisualElement name="main" class="screen main-menu">
+            <ui:VisualElement class="main-soft-backdrop" picking-mode="Ignore" />
+            <ui:VisualElement class="main-column">
             <ui:VisualElement name="logo" class="logo">
                 <ui:VisualElement name="logo-ball" class="logo-ball" picking-mode="Ignore" />
                 <ui:Label text="Dodge" class="logo-blue" />
                 <ui:Label text="&amp; Dislodge" class="logo-orange" />
                 <ui:Label text="ONE BALL. TWO SIDES." class="logo-tag" />
             </ui:VisualElement>
-            <ui:VisualElement name="connector" class="connector" picking-mode="Ignore" />
+            <ui:VisualElement class="main-actions">
             <ui:Button name="play" text="PLAY" class="main-item play-item"><ui:VisualElement class="triangle" picking-mode="Ignore" /></ui:Button>
             <ui:Button name="character" text="CHARACTER" class="main-item character-item"><ui:VisualElement class="triangle" picking-mode="Ignore" /></ui:Button>
             <ui:Button name="quit" text="QUIT" class="main-item quit-item"><ui:VisualElement class="triangle" picking-mode="Ignore" /></ui:Button>
+            </ui:VisualElement>
+            </ui:VisualElement>
             <ui:VisualElement name="hero" class="hero" picking-mode="Ignore" />
-            <ui:Label text="PRIVATE 1v1 / ONLINE PROTOTYPE" class="edition" />
             <ui:VisualElement class="corner-icons">
                 <ui:Button name="settings" class="icon-button" tooltip="Settings"><ui:VisualElement name="settings-image" class="icon-image" picking-mode="Ignore" /></ui:Button>
                 <ui:Button name="help" class="icon-button" tooltip="Information and controls"><ui:VisualElement name="help-image" class="icon-image" picking-mode="Ignore" /></ui:Button>

@@ -21,10 +21,11 @@ namespace DodgeDislodge.M3 {
   public readonly GameObject Root;public readonly ulong Generation;public readonly string AuthenticationId;
   public float FloorLift{get;private set;}public float LowestSample{get;private set;}
   public float MaximumLengthError{get;private set;}public M3Phase Phase{get;private set;}
-  public int ActiveRenderers=>skins.Count(s=>s.enabled&&s.gameObject.activeInHierarchy);
+  public int ActiveRenderers=>skins.Count(s=>s.enabled&&s.gameObject.activeInHierarchy)+(hairPresentation&&hairPresentation.ActiveRenderer is MeshRenderer extra&&extra.enabled&&extra.gameObject.activeInHierarchy?1:0);
   public Transform Head=>head;
   public Transform[] Bones=>bones;
   public M3ModelSettings Settings=>settings;
+  readonly M1HairPresentation hairPresentation;
   readonly M3ModelSettings settings;readonly Transform[] bones;readonly SkinnedMeshRenderer[] skins;
   readonly Vector3[] restP,restScale;readonly Quaternion[] restR;readonly float[] lengths;
   readonly List<SurfacePoint> surface=new List<SurfacePoint>();
@@ -40,6 +41,7 @@ namespace DodgeDislodge.M3 {
   public M3ModelVisual(M3ModelSettings config,M3Body body,M1CharacterVisual source){
    settings=config;Generation=body.Generation;AuthenticationId=body.AuthenticationId.ToString();
    Root=UnityEngine.Object.Instantiate(config.Prefab);Root.name="Male visual ONLY / "+AuthenticationId+" / generation "+Generation;
+   hairPresentation=M1HairPresentation.Ensure(Root,source?source.PresentedCharacter:(byte)(config.Prefab.name.Contains("Female")?1:0));
    M1ToyLook.Attach(Root);
    var animator=Root.GetComponent<Animator>();if(animator){animator.runtimeAnimatorController=null;animator.applyRootMotion=false;animator.enabled=false;}
    skins=Root.GetComponentsInChildren<SkinnedMeshRenderer>(true);bones=skins.First(s=>s.name.Contains("Body")).bones;
@@ -67,9 +69,9 @@ namespace DodgeDislodge.M3 {
    for(int i=0;i<count;i++)if(float.IsFinite(scores[i]))surface.Add(new SurfacePoint{Bone=skin.bones[i/26],Skin=skin,Local=points[i]});
   }
   public void SelectHair(int index,bool visible){
-   index=Mathf.Clamp(index,0,M1CharacterVisual.HairNames.Length-1);if(hair==index&&hairVisible==visible)return;hair=index;hairVisible=visible;
-   foreach(var s in skins)s.gameObject.SetActive(s.name.Contains("Body")||(visible&&(s.name=="DD_Female_Hair"||s.name=="DD_"+M1CharacterVisual.HairNames[index]+"_Crouch_v011")));
+   hair=index;hairVisible=visible;hairPresentation.Apply(M1HairPresentation.RequestedId,visible);
   }
+
   static Quaternion Limited(Quaternion q,float degrees)=>Quaternion.RotateTowards(Quaternion.identity,q,degrees);
   static void Turn(Transform bone,Vector3 current,Vector3 desired){if(current.sqrMagnitude>.000001f&&desired.sqrMagnitude>.000001f)bone.rotation=Quaternion.FromToRotation(current,desired)*bone.rotation;}
   void PoseLimb(Limb l,M3Body b,Quaternion torso,Quaternion physicsTorso,float getUp){
@@ -111,6 +113,7 @@ namespace DodgeDislodge.M3 {
    foreach(var limb in limbs)PoseLimb(limb,body,rotation,physicsRotation,up);
    if(entry!=null){float fraction=blendSeconds<=0?1:Mathf.Clamp01((float)((body.SimulatedSeconds-blendAt)/blendSeconds));entry.Apply(Root.transform,bones,Mathf.SmoothStep(0,1,fraction));if(fraction>=1)entry=null;}
    float min=float.PositiveInfinity,headTop=float.NegativeInfinity;foreach(var p in surface)if(p.Skin.gameObject.activeSelf){float y=p.Bone.TransformPoint(p.Local).y;min=Mathf.Min(min,y);if(p.Bone==head||p.Bone.name=="Spine")headTop=Mathf.Max(headTop,y);}
+   hairPresentation.ExtendVisualBounds(ref min,ref headTop);
    FloorLift=0;if(float.IsFinite(min)&&Mathf.Abs(body.Torso.Position.x)<=width&&Mathf.Abs(body.Torso.Position.z)<=depth){FloorLift=Mathf.Max(0,settings.GroundClearance-min);Root.transform.position+=Vector3.up*FloorLift;}
    if(halo){float top=float.IsFinite(headTop)?headTop+FloorLift:head.position.y+.65f;var anchor=head.TransformPoint(haloAnchorLocal);halo.SetPositionAndRotation(new Vector3(anchor.x,Mathf.Max(top,anchor.y)+settings.StunHaloLift,anchor.z),Quaternion.Euler(0,(float)(body.SimulatedSeconds*settings.StunOrbitDegreesPerSecond%360),0));}
    LowestSample=min+FloorLift;MaximumLengthError=0;

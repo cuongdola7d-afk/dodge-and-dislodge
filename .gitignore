@@ -112,3 +112,35 @@ InitTestScene*.unity*
 # Approved source assets live in the separate DodgeDislodge_Art folder.
 /_art_staging/
 /_art_archive/
+
+# Unity-generated data in nested projects (including temporary validation copies).
+# Keep Assets + .meta, Packages and ProjectSettings versioned.
+**/[Ll]ibrary/
+**/[Tt]emp/
+**/[Oo]bj/
+**/[Ll]ogs/
+**/[Uu]ser[Ss]ettings/
+**/[Bb]uild/
+**/[Bb]uilds/
+**/[Mm]emoryCaptures/
+**/[Rr]ecordings/
+**/UIElementsSchema/
+
+# Disposable root-level validation projects and capture staging.
+# Do not put authoritative source/assets in these directories.
+/_lookdev_*/
+/_graphics_refinement*/
+/_cleanup_validation*/
+/_validation*/
+/_test_staging*/
+/_capture_staging*/
+
+# Local IDE/OS caches and Blender autosave copies, not editable source assets.
+**/.idea/
+.DS_Store
+Thumbs.db
+Desktop.ini
+*.blend[1-9]
+*.blend[1-9].meta
+__pycache__/
+*.pyc

@@ -42,15 +42,17 @@ namespace DodgeDislodge.M1
         public bool UseModel=true,ShowCapsuleWire;
         public bool HairVisible=true;
         public int HairIndex;
-        public static readonly string[] HairNames={"CurrentHair","Mohawk","TwinBuns","Curls"};
+        public static readonly string[] HairNames={"CurrentHair","Mohawk","TwinBuns","Curls","IvyLeague"};
         public float HipDrop=.57f,ClothTuckStartsAtDrop=.45f,ClothTuckFullAtDrop=.57f;
         public float WalkPlaybackSpeed=1;
         public float PresentedCrouch {get;private set;}
         public float PresentedThrowProgress {get;private set;}
         public bool ModelVisible=>Character&&Character.gameObject.activeInHierarchy;
-        public int VisibleHairCount=>skins?.Count(r=>!r.name.Contains("Body")&&r.gameObject.activeInHierarchy)??0;
+        M1HairPresentation hairPresentation;
+        public string HairId=>hairPresentation?hairPresentation.ActiveId:"hair.default";
+        public int VisibleHairCount=>hairPresentation?hairPresentation.ActiveChoiceCount:0;
         public bool GraphValid=>graph.IsValid();
-        public int ActiveRendererCount=>skins?.Count(r=>r.gameObject.activeInHierarchy&&r.enabled)??0;
+        public int ActiveRendererCount=>(skins?.Count(r=>r.gameObject.activeInHierarchy&&r.enabled)??0)+(hairPresentation&&hairPresentation.ActiveRenderer is MeshRenderer extra&&extra.enabled&&extra.gameObject.activeInHierarchy?1:0);
         PlayableGraph graph;AnimationMixerPlayable mixer,locomotion;
         AnimationClipPlayable neutral,walk,ready,crouch;
         AnimationClipPlayable freeIdleClip;AnimationMixerPlayable neutralChoice;
@@ -89,16 +91,18 @@ namespace DodgeDislodge.M1
         ulong generation;string room="";bool clockValid;
         void Awake(){Movement=Movement?Movement:GetComponent<M1Movement>();aim=Movement&&Movement.AimVisual?Movement.AimVisual.GetComponent<Renderer>():null;if(aim)aim.enabled=false;ConfigureSkins();}
         void ConfigureSkins(){
-            if(!Character)return;M1ToyLook.Attach(Character.gameObject);skins=Character.GetComponentsInChildren<SkinnedMeshRenderer>(true);
+            if(!Character)return;hairPresentation=M1HairPresentation.Ensure(Character.gameObject,PresentedCharacter);M1ToyLook.Attach(Character.gameObject);skins=Character.GetComponentsInChildren<SkinnedMeshRenderer>(true);
             // Same fix verified in hair Play Mode v003: include inactive cosmetic choices.
             foreach(var r in skins){r.updateWhenOffscreen=true;r.forceMatrixRecalculationPerRender=true;}
-            SelectHair(HairIndex);
+            hairPresentation.Apply(M1HairPresentation.RequestedId,HairVisible);
         }
         public void SelectHair(int index){
-            HairIndex=Mathf.Clamp(index,0,HairNames.Length-1);if(skins==null)return;
-            foreach(var r in skins)r.gameObject.SetActive(r.name.Contains("Body")||(HairVisible&&(PresentedCharacter==1?r.name=="DD_Female_Hair":r.name=="DD_"+HairNames[HairIndex]+"_Crouch_v011")));
+            M1HairPresentation.OverrideId=index==4?M1HairPresentation.IvyId:"hair.default";
+            if(hairPresentation)hairPresentation.Apply(M1HairPresentation.RequestedId,HairVisible);
+            HairIndex=index==4?4:0;
         }
-        public void SetHairVisible(bool value){HairVisible=value;SelectHair(HairIndex);}
+        public void SetHairVisible(bool value){HairVisible=value;if(hairPresentation)hairPresentation.Apply(M1HairPresentation.RequestedId,value);}
+
         static AnimationClipPlayable Clip(PlayableGraph g,AnimationClip c){var p=AnimationClipPlayable.Create(g,c);p.SetApplyFootIK(false);p.SetApplyPlayableIK(false);p.SetSpeed(0);return p;}
         void BuildGraph(){
             if(graph.IsValid()||!Character||!CrouchPoseSpace||!WalkInPlace||!NeutralToThrowReady)return;
@@ -141,6 +145,7 @@ namespace DodgeDislodge.M1
         }
         void LateUpdate(){
             SyncAppearance();
+            if(hairPresentation){hairPresentation.Apply(M1HairPresentation.RequestedId,HairVisible);HairIndex=hairPresentation.ActiveId==M1HairPresentation.IvyId?4:0;}
             if(!Movement||!Character)return;
             capsule??=Movement.BodyVisual?Movement.BodyVisual.GetComponent<Renderer>():null;
             aim??=Movement.AimVisual?Movement.AimVisual.GetComponent<Renderer>():null;

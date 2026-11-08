@@ -16,6 +16,10 @@ namespace DodgeDislodge.M6b
         public static int Revision { get; private set; }
         public bool High { get; private set; }
         public M6bGraphicsProfile Profile { get; private set; }
+        public M6bGraphicsRefinement Refinement {get;private set;}
+        public bool RefinementEnabled {get;private set;}
+        public static M6bGraphicsRefinement ActiveRefinement=>Instance&&Instance.RefinementEnabled?Instance.Refinement:null;
+        ReflectionProbe[] probes;Texture[] originalReflections;
         public RenderPipelineAsset LowPipeline { get; private set; }
         RenderPipelineAsset previousPipeline;
         int previousQuality,lowQuality,highQuality;
@@ -45,6 +49,11 @@ namespace DodgeDislodge.M6b
             if (!Profile || !Profile.HighPipeline || !Profile.HighLighting || !layout || !layout.PresentationPipeline)
             { Debug.LogWarning("[M6b Graphics] Profile unavailable; keeping scene presentation."); enabled = false; return; }
             Instance = this;
+            Refinement=Resources.Load<M6bGraphicsRefinement>("GraphicsRefinement");
+            string look=M0a.M0aLocalSettings.Argument(Environment.GetCommandLineArgs(),"-dd-graphics-look","");
+            RefinementEnabled=Refinement&&(look=="refined"||(look!="previous"&&Refinement.Enabled));
+            probes=layout.Gym?layout.Gym.GetComponentsInChildren<ReflectionProbe>(true):Array.Empty<ReflectionProbe>();
+            originalReflections=new Texture[probes.Length];for(int i=0;i<probes.Length;i++)originalReflections[i]=probes[i].customBakedTexture;
             LowPipeline = layout.PresentationPipeline;
             previousPipeline = layout.PreviousPresentationPipeline;
             previousQuality = QualitySettings.GetQualityLevel();
@@ -57,6 +66,7 @@ namespace DodgeDislodge.M6b
                 var low = r.sharedMaterials; var high = (Material[])low.Clone(); bool changed = false;
                 for (int i = 0; i < low.Length; i++)
                     if (low[i] && highMaterials.TryGetValue(low[i], out var material)) { high[i] = material; changed = true; }
+                if(Refinement)foreach(var m in low)if(Refinement.Resolve(m,false))changed=true;
                 if (changed) sceneMaterials.Add(new SceneMaterials { Renderer = r, Low = low, High = high });
             }
             camera = layout.Movement ? layout.Movement.CourtCamera : Camera.main;
@@ -90,21 +100,31 @@ namespace DodgeDislodge.M6b
             { int sync = QualitySettings.vSyncCount; QualitySettings.SetQualityLevel(index, true); QualitySettings.vSyncCount = sync; }
             QualitySettings.renderPipeline = high ? Profile.HighPipeline : LowPipeline;
             if (camera) { camera.allowMSAA = high || originalMSAA; cameraData.antialiasing = high ? AntialiasingMode.None : originalAA; }
-            if(sceneGrading){sceneGrading.sharedProfile=high?Profile.HighGrading:Profile.LowGrading;if(cameraData)cameraData.renderPostProcessing=sceneGrading.sharedProfile!=null||originalPostProcessing;}
-            foreach (var entry in sceneMaterials) if (entry.Renderer) entry.Renderer.sharedMaterials = high ? entry.High : entry.Low;
+            if(sceneGrading){sceneGrading.sharedProfile=RefinementEnabled?(high?Refinement.HighGrading:Refinement.LowGrading):(high?Profile.HighGrading:Profile.LowGrading);if(cameraData)cameraData.renderPostProcessing=sceneGrading.sharedProfile!=null||originalPostProcessing;}
+            foreach (var entry in sceneMaterials) if (entry.Renderer) {
+                if(RefinementEnabled){var materials=new Material[entry.Low.Length];for(int i=0;i<materials.Length;i++)materials[i]=Resolve(entry.Low[i]);entry.Renderer.sharedMaterials=materials;}
+                else entry.Renderer.sharedMaterials = high ? entry.High : entry.Low;
+            }
+            if(skyFill){skyFill.color=RefinementEnabled?Refinement.FillColor:Profile.FillColor;skyFill.intensity=RefinementEnabled?Refinement.FillIntensity:Profile.FillIntensity;}
+            for(int i=0;i<probes.Length;i++)if(probes[i])probes[i].customBakedTexture=RefinementEnabled&&Refinement.RoomReflection?Refinement.RoomReflection:originalReflections[i];
             Revision++;
-            M1ToyLook.SetPresentationLighting(high ? Profile.HighLighting : null);
+            M1ToyLook.SetPresentationLighting(RefinementEnabled?(high?Refinement.HighLighting:Refinement.LowLighting):(high ? Profile.HighLighting : null));
             foreach (var binding in FindObjectsByType<M1ToyLookBinding>(FindObjectsInactive.Include, FindObjectsSortMode.None)) binding.Refresh();
             if (save) { PlayerPrefs.SetInt(PreferenceKey, high ? 1 : 0); PlayerPrefs.Save(); }
             Debug.Log("[M6b Graphics] " + (high ? "High" : "Low") + " / pipeline=" + QualitySettings.renderPipeline.name + " / local only");
         }
 
-        public static Material Resolve(Material material) => Instance && Instance.High && material &&
-            Instance.highMaterials.TryGetValue(material, out var variant) ? variant : material;
+        public void SetRefinement(bool enabled){RefinementEnabled=enabled&&Refinement;SetQuality(High,false);}
+        public static Material Resolve(Material material) {
+            if(!Instance||!material)return material;
+            if(Instance.RefinementEnabled){var replacement=Instance.Refinement.Resolve(material,Instance.High);if(replacement)return replacement;}
+            return Instance.High&&Instance.highMaterials.TryGetValue(material,out var variant)?variant:material;
+        }
 
         void OnDestroy()
         {
             if (Instance != this) return;
+            for(int i=0;i<probes.Length;i++)if(probes[i])probes[i].customBakedTexture=originalReflections[i];
             foreach (var entry in sceneMaterials) if (entry.Renderer) entry.Renderer.sharedMaterials = entry.Low;
             if (camera) { camera.allowMSAA = originalMSAA; cameraData.antialiasing = originalAA; }
             if(cameraData)cameraData.renderPostProcessing=originalPostProcessing;

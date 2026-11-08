@@ -71,6 +71,6 @@ namespace DodgeDislodge.M6a
             float width=label.MeasureTextSize(label.text,0,VisualElement.MeasureMode.Undefined,0,VisualElement.MeasureMode.Undefined).x;
             label.style.fontSize=Mathf.Clamp(measuredSize*available/Mathf.Max(1,width),minimum,maximum);
         }
-        void OnDestroy(){lobbyPreview?.Dispose();lobbyPreview=null;}
+        void OnDestroy(){mainPreview?.Dispose();mainPreview=null;if(mainBackdrop)Destroy(mainBackdrop);lobbyPreview?.Dispose();lobbyPreview=null;}
     }
 }

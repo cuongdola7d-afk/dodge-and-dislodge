@@ -58,7 +58,7 @@ namespace DodgeDislodge.M6a
             Image("left-portrait", Theme.BluePortrait); Image("right-portrait", Theme.OrangePortrait);
             Image("settings-image", Theme.SettingsIcon); Image("help-image", Theme.HelpIcon);
             Image("logo-ball", Theme.BallIcon); Image("create-image", Theme.BallIcon);
-            Image("join-image", Theme.CodeIcon); Image("copy-image", Theme.CopyIcon); Image("connector", Theme.Connector);
+            Image("join-image", Theme.CodeIcon); Image("copy-image", Theme.CopyIcon);
             Wire("play", () => Show(View.Play));
             Wire("character", () => Show(View.Character));
             Wire("quit", () => OpenModal("quit"));
@@ -97,6 +97,7 @@ namespace DodgeDislodge.M6a
             }
             InitializeLobby();
             InitializePlay();
+            InitializeMainMenu();
             initialized = true; slideAnchor = Time.unscaledTimeAsDouble;
             Show(View.Main);
             Debug.Log("[M6a] Frontend ready; temporary separate court/character assets. No automatic sign-in or room operation.");
@@ -106,9 +107,9 @@ namespace DodgeDislodge.M6a
         void Image(string name, Texture2D texture) { root.Q(name).style.backgroundImage = new StyleBackground(texture); }
         void SelectMain(Button button)
         {
-            if (selectedMain != null) { selectedMain.RemoveFromClassList("active"); selectedMain.style.scale = new Scale(Vector3.one); selectedMain.style.backgroundColor = Color.clear; selectedMain.style.color = Theme.Ink; }
+            selectedMain?.RemoveFromClassList("active");
             selectedMain = button;
-            if (button != null) { button.AddToClassList("active"); button.style.scale = new Scale(Vector3.one * Theme.HoverScale); button.style.backgroundColor = Theme.Blue; button.style.color = Color.white; }
+            selectedMain?.AddToClassList("active");
         }
         public void Show(View view)
         {
@@ -120,6 +121,7 @@ namespace DodgeDislodge.M6a
             PreparePlayView(view);
             Current = view; nextStatusRefresh = 0;
             LobbyVisible(view == View.Lobby);
+            MainMenuVisible(view == View.Main);
             root.EnableInClassList("play-active", view == View.Play);
             M6aPerformance.Instance?.SetCoveredWorld(Visible);
             root.style.display = Visible ? DisplayStyle.Flex : DisplayStyle.None;
@@ -174,8 +176,10 @@ namespace DodgeDislodge.M6a
         }
         void OpenModal(string kind)
         {
+            mainModalReturn = kind == "settings" ? "settings" : kind == "help" ? "help" : "quit";
             if (rooms.Busy || navigating) return;
             modalKind = kind;
+            if (Current == View.Main) mainPreview?.SetVisible(false);
             if (kind == "settings") root.Q<DropdownField>("graphics-quality")?.SetValueWithoutNotify(M6b.M6bGraphics.Instance?.High == true ? "High" : "Low");
             root.Q("settings-controls").style.display = kind == "settings" ? DisplayStyle.Flex : DisplayStyle.None;
             string title, message;
@@ -199,7 +203,7 @@ namespace DodgeDislodge.M6a
             PlayerPrefs.Save();
             modal.style.display = DisplayStyle.None; modalKind = "";
             foreach (string id in new[] { "main", "play-screen", "lobby", "character-screen" }) root.Q(id).SetEnabled(true);
-            if (Current == View.Main) B("play").Focus(); else if (Current == View.Lobby) B("ready-action").Focus();
+            if (Current == View.Main) { mainPreview?.SetVisible(true); B(mainModalReturn).Focus(); } else if (Current == View.Lobby) B("ready-action").Focus();
         }
         void ConfirmModal()
         {
@@ -244,8 +248,9 @@ namespace DodgeDislodge.M6a
             if (Visible)
             {
                 controller.FrontendVisible = controller.ExternalUiBlocksInput = true;
-                if (Current != View.Lobby && Current != View.Play) AnimateBackground();
-                else lobbyPreview?.Tick(Time.unscaledDeltaTime);
+                if (Current == View.Main) TickMainMenu();
+                else if (Current == View.Lobby) lobbyPreview?.Tick(Time.unscaledDeltaTime);
+                else if (Current != View.Play) AnimateBackground();
                 if (Current == View.Play) RefreshPlayControls();
                 if (Current == View.Lobby) RefreshLobbyControls();
                 if (Time.unscaledTimeAsDouble >= nextStatusRefresh)
@@ -334,6 +339,7 @@ namespace DodgeDislodge.M6a
             navigationGeneration++;
             RoomLobbyOnScreen=false;
             lobbyPreview?.SetVisible(false);
+            mainPreview?.SetVisible(false);
             M6aPerformance.Instance?.SetCoveredWorld(false);
             if (controller != null) controller.FrontendVisible = controller.ExternalUiBlocksInput = false;
             (root?.panel?.focusController?.focusedElement as VisualElement)?.Blur();

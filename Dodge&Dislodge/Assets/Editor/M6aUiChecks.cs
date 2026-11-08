@@ -30,7 +30,7 @@ namespace DodgeDislodge.Editor
                     step++; next = EditorApplication.timeSinceStartup + 1;
                 } else if (step == 1) {
                     M6aProjectTools.Check(ui.B("character").ClassListContains("active"), "keyboard focus highlight");
-                    M6aProjectTools.Check(ui.B("character").resolvedStyle.scale.value.x > 1, "hover/focus scale");
+                    M6aProjectTools.Check(Mathf.Abs(ui.B("character").resolvedStyle.scale.value.x - 1) < .001f, "focus keeps menu size stable");
                     ui.Show(M6aFrontend.View.Play); ui.Root.Q<TextField>("player-name").Focus(); step++; next = EditorApplication.timeSinceStartup + 1;
                 } else if (step == 2) {
                     M6aProjectTools.Check(ui.Root.Q("main").resolvedStyle.display == DisplayStyle.None, "logo hidden in Play");
@@ -42,7 +42,7 @@ namespace DodgeDislodge.Editor
                 } else if (step == 3) {
                     M6aProjectTools.Check(ui.Root.Q<Label>("play-status").text == "Enter a player name." && !c.UiBusy && c.Session == null, "input validation does not start SDK: status=" + ui.Root.Q<Label>("play-status").text + " busy=" + c.UiBusy);
                     ui.Show(M6aFrontend.View.Character);
-                    M6aProjectTools.Check(ui.Root.Q("logo").parent.resolvedStyle.display == DisplayStyle.None, "Character no logo");
+                    M6aProjectTools.Check(ui.Root.Q("main").resolvedStyle.display == DisplayStyle.None, "Character no logo");
                     ui.Show(M6aFrontend.View.Gameplay);
                     M6aProjectTools.Check(Camera.main.cullingMask != 0 && Camera.main.allowHDR, "gameplay camera render flags restored");
                     M6aProjectTools.Check(!c.FrontendVisible && !c.ExternalUiBlocksInput && ui.Root.style.display == DisplayStyle.None && ui.Root.pickingMode == PickingMode.Ignore, "hidden UI releases input/picking");
@@ -63,7 +63,7 @@ namespace DodgeDislodge.Editor
                     M6aProjectTools.Check(ui.Current == M6aFrontend.View.Main && !c.UiBusy && c.Session == null, "cancel Quit has no networking side effect");
                     step++; next = EditorApplication.timeSinceStartup + .5;
                 } else {
-                    Debug.Log("[M6a] Runtime UI scripted PASS: real visual tree, keyboard focus/scale, Play validation, screen/logo visibility, hidden picking/input release, Settings/info/Quit-cancel modal trap. NOT physical GUI clicks.");
+                    Debug.Log("[M6a] Runtime UI scripted PASS: real visual tree, keyboard focus/stable size, Play validation, screen/logo visibility, hidden picking/input release, Settings/info/Quit-cancel modal trap. NOT physical GUI clicks.");
                     done = true; EditorApplication.update -= Tick; EditorApplication.isPlaying = false;
                     EditorApplication.delayCall += () => { if (Application.isBatchMode) EditorApplication.Exit(0); };
                 }

@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using DodgeDislodge.M1;
+using DodgeDislodge.M6b;
 using UnityEngine;
 using UnityEngine.Animations;
 using UnityEngine.Playables;
@@ -20,7 +21,8 @@ namespace DodgeDislodge.M6a
         readonly GameObject stage;
         readonly Camera camera;
         readonly Light key, fill;
-        readonly Slot[] slots = new Slot[2];
+        readonly Slot[] slots;
+        readonly bool mainMenu;
         readonly Material shadowMaterial;
         readonly Texture2D shadowTexture;
         readonly Mesh shadowQuad;
@@ -39,6 +41,9 @@ namespace DodgeDislodge.M6a
             public RenderTexture Target;
             public GameObject Model, Shadow;
             public Renderer[] Renderers;
+            public Material[][] BaseMaterials;
+            public int MaterialRevision=-1;
+            public M1HairPresentation Hair;
             public PlayableGraph Graph;
             public AnimationClipPlayable Idle, Scratch, Look;
             public AnimationMixerPlayable Mixer;
@@ -51,6 +56,7 @@ namespace DodgeDislodge.M6a
             public SkinnedMeshRenderer Eyes;
             public Transform Head, ShoulderL, ShoulderR, FootL, FootR;
             public Transform ContactL, ContactR;
+            public Vector3 SoleL,SoleR;
             public Vector3 HeadOffset, LeftOffset, RightOffset;
             public M1ExpressionSettings Settings;
             public int Blink = -1, Gaze=-1, Blinks;
@@ -58,15 +64,20 @@ namespace DodgeDislodge.M6a
             public string Identity;
             public float Time, BlinkAt, BlinkAge = -1;
             public System.Random Random;
+            public GameObject MainBall;
+            public Transform MainUpper, MainFore, MainHand;
+            public Vector3 MainContact;
+            public DodgeDislodge.M0d.M0dBallSettings MainBallSettings;
         }
-        public M6aLobbyPreview(M6aLobbyStyle settings, VisualElement root)
+        public M6aLobbyPreview(M6aLobbyStyle settings, VisualElement root, bool mainMenu = false)
         {
             style = settings;
+            this.mainMenu=mainMenu;slots=new Slot[mainMenu?1:2];
             stage = new GameObject("Room Lobby - isolated visual stage");
             camera = new GameObject("Room Lobby - manual preview camera").AddComponent<Camera>();
             camera.transform.SetParent(stage.transform, false);
             camera.enabled = false; camera.cameraType = CameraType.Preview;
-            camera.orthographic = true; camera.orthographicSize = 1.10f;
+            camera.orthographic = true; camera.orthographicSize = mainMenu?1.25f:1.10f;
             camera.nearClipPlane = .1f; camera.farClipPlane = 12;
             camera.clearFlags = CameraClearFlags.SolidColor; camera.backgroundColor = Color.clear;
             camera.allowHDR = false; camera.allowMSAA = false;
@@ -81,18 +92,18 @@ namespace DodgeDislodge.M6a
             shadowTexture = new Texture2D(64,64,TextureFormat.RGBA32,false) { name="Lobby shared foot shadow", wrapMode=TextureWrapMode.Clamp, filterMode=FilterMode.Bilinear };
             var pixels = new Color[4096];
             for(int y=0;y<64;y++)for(int x=0;x<64;x++)
-            { float r=new Vector2((x-31.5f)/31.5f,(y-31.5f)/31.5f).magnitude;pixels[y*64+x]=new Color(.24f,.20f,.14f,Mathf.Pow(Mathf.Clamp01(1-r),2)*.34f); }
+            { float r=new Vector2((x-31.5f)/31.5f,(y-31.5f)/31.5f).magnitude;pixels[y*64+x]=new Color(.24f,.20f,.14f,Mathf.Pow(Mathf.Clamp01(1-r),2)*(mainMenu?.62f:.34f)); }
             shadowTexture.SetPixels(pixels); shadowTexture.Apply(false,true);
             shadowMaterial=new Material(Shader.Find("Universal Render Pipeline/Unlit")) { name="Lobby shared soft foot shadow" };
             shadowMaterial.SetFloat("_Surface",1); shadowMaterial.SetFloat("_SrcBlend",(float)BlendMode.SrcAlpha);shadowMaterial.SetFloat("_DstBlend",(float)BlendMode.OneMinusSrcAlpha);
             shadowMaterial.SetFloat("_SrcBlendAlpha",(float)BlendMode.One);shadowMaterial.SetFloat("_DstBlendAlpha",(float)BlendMode.OneMinusSrcAlpha);
             shadowMaterial.SetFloat("_ZWrite",0);shadowMaterial.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");shadowMaterial.renderQueue=3000;shadowMaterial.SetTexture("_BaseMap",shadowTexture);
-            for(int i=0;i<2;i++)
+            for(int i=0;i<slots.Length;i++)
             {
-                var host=root.Q(i==0?"left-portrait":"right-portrait");host.style.backgroundImage=StyleKeyword.None;
+                var host=root.Q(mainMenu?"hero":i==0?"left-portrait":"right-portrait");host.style.backgroundImage=StyleKeyword.None;
                 var image=new Image { name="lobby-model-"+i, scaleMode=ScaleMode.ScaleToFit, pickingMode=PickingMode.Ignore };
                 image.style.position=Position.Absolute;image.style.left=image.style.top=image.style.right=image.style.bottom=0;host.Add(image);
-                var rt=new RenderTexture(512,640,24,RenderTextureFormat.ARGB32) { name="Lobby preview "+i, antiAliasing=1, filterMode=FilterMode.Bilinear, wrapMode=TextureWrapMode.Clamp };rt.Create();image.image=rt;
+                var rt=new RenderTexture(mainMenu?768:512,mainMenu?960:640,24,RenderTextureFormat.ARGB32) { name="Lobby preview "+i, antiAliasing=1, filterMode=FilterMode.Bilinear, wrapMode=TextureWrapMode.Clamp };rt.Create();image.image=rt;
                 slots[i]=new Slot { Image=image, Target=rt };
             }
             stage.SetActive(false);
@@ -108,7 +119,7 @@ namespace DodgeDislodge.M6a
         {
             var s=slots[index];s.Image.style.display=empty?DisplayStyle.None:DisplayStyle.Flex;
             if(empty) { Clear(s);return; }
-            if(s.Model&&s.Identity==identity&&s.Choice==choice)return;
+            if(s.Model&&s.Identity==identity&&s.Choice==choice){s.Hair.Apply(M1HairPresentation.RequestedId,true);return;}
             Clear(s);var prior=RenderTexture.active;RenderTexture.active=s.Target;GL.Clear(true,true,Color.clear);RenderTexture.active=prior;s.Identity=identity;s.Choice=choice;
             s.Model=Object.Instantiate(choice==1?style.Female:style.Male,stage.transform);
             s.Model.name="Lobby visual "+index+" "+(choice==1?"female":"male");
@@ -125,6 +136,8 @@ namespace DodgeDislodge.M6a
                 for(int shape=0;shape<r.sharedMesh.blendShapeCount;shape++)r.SetBlendShapeWeight(shape,0);
                 if(style.Look)r.sharedMaterials=r.sharedMaterials.Select(m=>{int n=Array.IndexOf(style.Look.Originals,m);return n>=0?style.Look.Trial[n]:m;}).ToArray();
             }
+            s.Hair=M1HairPresentation.Ensure(s.Model,choice);
+            foreach(var r in s.Model.GetComponentsInChildren<MeshRenderer>(true))if(style.Look)r.sharedMaterials=r.sharedMaterials.Select(m=>{int n=Array.IndexOf(style.Look.Originals,m);return n>=0?style.Look.Trial[n]:m;}).ToArray();
             s.Settings=choice==1?style.FemaleEyes:style.MaleEyes;
             if(s.Settings)
             {
@@ -146,6 +159,7 @@ namespace DodgeDislodge.M6a
             AnimationPlayableOutput.Create(s.Graph,"One lobby pose and expression owner",animator).SetSourcePlayable(s.Mixer);s.Graph.Play();s.Graph.Evaluate(0);
             if(s.FootL){s.AnchorL=s.Model.transform.InverseTransformPoint(s.FootL.position);s.FootRotationL=s.FootL.rotation;}
             if(s.FootR){s.AnchorR=s.Model.transform.InverseTransformPoint(s.FootR.position);s.FootRotationR=s.FootR.rotation;}
+            s.SoleL=SolePoint(s.Eyes,s.FootL);s.SoleR=SolePoint(s.Eyes,s.FootR);
             int seed=17+index;foreach(char ch in identity??"")seed=unchecked(seed*31+ch);s.Random=new System.Random(seed);s.MotionRandom=new System.Random(seed^0x517cc1b7);
             s.Time=(float)s.Random.NextDouble()*3;s.BlinkAt=s.Time+Rest(s);s.BlinkAge=-1;s.Blinks=0;
             s.Clock=0;s.IdlePhase=(float)s.MotionRandom.NextDouble()*3.6f;s.NextGesture=GestureRest(s);s.Gesture=0;s.LastGesture=0;s.ScratchStarts=s.LookStarts=0;
@@ -153,9 +167,48 @@ namespace DodgeDislodge.M6a
             Shadow(s,"Soft body shadow",new Vector3(1.15f,1,.65f),27+index);
             s.ContactL=Shadow(s,"Left foot contact",new Vector3(.46f,1,.32f),27+index);
             s.ContactR=Shadow(s,"Right foot contact",new Vector3(.46f,1,.32f),27+index);
+            if(mainMenu) ConfigureMainGrip(s,index);
             s.Renderers=s.Model.GetComponentsInChildren<Renderer>(true).Concat(s.Shadow.GetComponentsInChildren<Renderer>()).ToArray();
+            s.BaseMaterials=s.Renderers.Select(r=>r.sharedMaterials).ToArray();
+            s.MaterialRevision=-1;
             foreach(var r in s.Renderers){r.renderingLayerMask=128;r.shadowCastingMode=ShadowCastingMode.Off;r.forceRenderingOff=true;}
             next=0;
+        }
+        // Main-only prop and pose; never participates in gameplay or the lobby gestures.
+        void ConfigureMainGrip(Slot s,int index)
+        {
+            var settings=DodgeDislodge.M0d.M0dArena.Instance?.Settings;
+            if(!settings||!settings.BallVisualPrefab||!s.Eyes)return;
+            s.MainUpper=s.Eyes.bones.FirstOrDefault(t=>t.name=="UpperArm.R");
+            s.MainFore=s.Eyes.bones.FirstOrDefault(t=>t.name=="ForeArm.R");
+            s.MainHand=s.Eyes.bones.FirstOrDefault(t=>t.name=="Hand.R");
+            if(!s.MainUpper||!s.MainFore||!s.MainHand)return;
+            int bone=Array.IndexOf(s.Eyes.bones,s.MainHand),count=0;Vector3 sum=Vector3.zero;
+            var mesh=s.Eyes.sharedMesh;var vertices=mesh.vertices;var weights=mesh.boneWeights;var bind=mesh.bindposes[bone];
+            for(int i=0;i<vertices.Length;i++)
+            {
+                var w=weights[i];
+                if(w.boneIndex0==bone&&w.weight0>.9f||w.boneIndex1==bone&&w.weight1>.9f||w.boneIndex2==bone&&w.weight2>.9f||w.boneIndex3==bone&&w.weight3>.9f){sum+=bind.MultiplyPoint3x4(vertices[i]);count++;}
+            }
+            s.MainContact=(count>0?sum/count:Vector3.up*.085f)+new Vector3(-.065f,0,0);
+            s.MainBallSettings=settings;
+            s.MainBall=Object.Instantiate(settings.BallVisualPrefab,s.Model.transform);
+            s.MainBall.name="Main cherry ball - visual prop only";s.MainBall.transform.localScale=Vector3.one*settings.Diameter;
+            foreach(var t in s.MainBall.GetComponentsInChildren<Transform>(true))t.gameObject.layer=27+index;
+        }
+        static void ApplyMainGrip(Slot s)
+        {
+            if(!s.MainBall)return;
+            var model=s.Model.transform;var settings=s.MainBallSettings;
+            if(s.ShoulderR)s.ShoulderR.rotation=Quaternion.FromToRotation(s.MainUpper.position-s.ShoulderR.position,model.right+model.forward*.3f)*s.ShoulderR.rotation;
+            var rotation=model.rotation*Quaternion.LookRotation(-Vector3.up,Vector3.forward);
+            var normal=model.TransformDirection(new Vector3(1,-.15f,s.Choice==1?-.25f:0).normalized);
+            var target=model.TransformPoint(settings.CharacterGripOffset+new Vector3(.16f,0,-.10f))+normal*(settings.Radius+.024f)-rotation*s.MainContact;
+            M6aLobbyKinematics.Solve(s.MainUpper,s.MainFore,s.MainHand,target,model.TransformPoint(new Vector3(.9f,.75f,.35f)));
+            s.MainHand.rotation=rotation;
+            // Follow the achieved contact, including tiny idle changes; never stretch bones.
+            s.MainBall.transform.position=s.MainHand.TransformPoint(s.MainContact)-normal*(settings.Radius+.024f);
+            s.MainBall.transform.rotation=model.rotation;
         }
         Transform Shadow(Slot slot,string name,Vector3 scale,int layer)
         {
@@ -177,7 +230,7 @@ namespace DodgeDislodge.M6a
         void AdvanceMotion(Slot s,float step)
         {
             s.Clock+=step;
-            if(s.Gesture==0&&s.Clock>=s.NextGesture)
+            if(!mainMenu&&s.Gesture==0&&s.Clock>=s.NextGesture)
             {
                 s.Gesture=s.LastGesture==0?s.MotionRandom.Next(1,3):3-s.LastGesture;s.GestureAge=0;
                 if(s.Gesture==1)s.ScratchStarts++;else s.LookStarts++;
@@ -196,6 +249,7 @@ namespace DodgeDislodge.M6a
                 }
             }
             s.Mixer.SetInputWeight(0,1-weight);s.Mixer.SetInputWeight(1,s.Gesture==1?weight:0);s.Mixer.SetInputWeight(2,s.Gesture==2?weight:0);s.Graph.Evaluate(0);
+            if(mainMenu)ApplyMainGrip(s);
             // Only correct the tiny nonlinear foot drift introduced by blending two baked IK poses.
             // This is the same pose owner, after its one graph; no second controller or bone scale.
             if(s.ThighL&&s.ShinL&&s.FootL)
@@ -225,6 +279,11 @@ namespace DodgeDislodge.M6a
             if(!visible)return;
             foreach(var s in slots)if(s.Model)
             {
+                if(s.MaterialRevision!=M6bGraphics.Revision){
+                    for(int i=0;i<s.Renderers.Length;i++)s.Renderers[i].sharedMaterials=s.BaseMaterials[i].Select(M6bGraphics.Resolve).ToArray();
+                    s.MaterialRevision=M6bGraphics.Revision;
+                }
+                s.Hair.Apply(M1HairPresentation.RequestedId,true);
                 float step=Mathf.Min(.1f,Mathf.Max(0,delta));s.Time+=Mathf.Min(.05f,step);AdvanceMotion(s,step);
                 if(s.BlinkAge<0&&s.Time>=s.BlinkAt){s.BlinkAge=0;BlinkCount++;s.Blinks++;}
                 float weight=0;
@@ -235,22 +294,33 @@ namespace DodgeDislodge.M6a
                     if(p>=1){weight=0;s.BlinkAge=-1;s.BlinkAt=s.Time+Rest(s);}
                 }
                 if(s.Eyes&&s.Blink>=0)s.Eyes.SetBlendShapeWeight(s.Blink,weight*100);
-                if(s.FootL&&s.ContactL){var p=s.FootL.position;p.y=.008f;s.ContactL.position=p;}
-                if(s.FootR&&s.ContactR){var p=s.FootR.position;p.y=.008f;s.ContactR.position=p;}
+                bool sole=M6bGraphics.ActiveRefinement&&M6bGraphics.ActiveRefinement.PreviewSoleContact;
+                if(s.FootL&&s.ContactL){var p=sole?s.FootL.TransformPoint(s.SoleL):s.FootL.position;p.y=.008f;s.ContactL.position=p;}
+                if(s.FootR&&s.ContactR){var p=sole?s.FootR.TransformPoint(s.SoleR):s.FootR.position;p.y=.008f;s.ContactR.position=p;}
             }
             if(Time.unscaledTimeAsDouble<next)return;next=Time.unscaledTimeAsDouble+1.0/30;
             watch.Restart();
             var mode=RenderSettings.ambientMode;var sky=RenderSettings.ambientSkyColor;var equator=RenderSettings.ambientEquatorColor;var ground=RenderSettings.ambientGroundColor;
             var reflectionMode=RenderSettings.defaultReflectionMode;var reflection=RenderSettings.customReflection;float strength=RenderSettings.reflectionIntensity;
+            var previousSun=RenderSettings.sun;
             try
             {
+                var refinement=M6bGraphics.ActiveRefinement;
+                if(refinement&&refinement.PreviewOwnSun)RenderSettings.sun=key;
+                key.transform.rotation=Quaternion.Euler(refinement?refinement.PreviewKeyEuler:new Vector3(30,150,0));
+                shadowMaterial.SetColor("_BaseColor",new Color(1,1,1,refinement?refinement.PreviewContactOpacity:1));
+                key.color=refinement?refinement.PreviewKey:new Color(1,.96f,.88f);key.intensity=refinement?refinement.PreviewKeyIntensity:1.55f;
+                fill.color=refinement?refinement.PreviewFill:new Color(.81f,.91f,1);fill.intensity=refinement?refinement.PreviewFillIntensity:.45f;
+                fill.transform.rotation=Quaternion.Euler(refinement?refinement.PreviewFillEuler:new Vector3(10,-45,0));
                 RenderSettings.ambientMode=AmbientMode.Trilight;RenderSettings.ambientSkyColor=new Color(.68f,.75f,.83f);RenderSettings.ambientEquatorColor=new Color(.55f,.56f,.57f);RenderSettings.ambientGroundColor=new Color(.4f,.35f,.28f);
+                if(refinement){RenderSettings.ambientSkyColor=refinement.PreviewSky;RenderSettings.ambientEquatorColor=refinement.PreviewEquator;RenderSettings.ambientGroundColor=refinement.PreviewGround;}
                 if(style.Look&&style.Look.Reflection){RenderSettings.defaultReflectionMode=DefaultReflectionMode.Custom;RenderSettings.customReflection=style.Look.Reflection;RenderSettings.reflectionIntensity=.65f;}
+                if(refinement)RenderSettings.reflectionIntensity=refinement.PreviewReflection;
                 key.enabled=fill.enabled=true;
-                for(int i=0;i<2;i++)
+                for(int i=0;i<slots.Length;i++)
                 {
                     var s=slots[i];if(!s.Model)continue;camera.cullingMask=1<<(27+i);
-                    var center=s.Model.transform.position+new Vector3(0,1.025f,0);camera.transform.position=center+new Vector3(.02f,.45f,5);camera.transform.LookAt(center);
+                    var center=s.Model.transform.position+new Vector3(mainMenu?.10f:0,1.025f,0);camera.transform.position=center+new Vector3(.02f,mainMenu?.75f:.45f,5);camera.transform.LookAt(center);
                     foreach(var r in s.Renderers)r.forceRenderingOff=false;
                     try{request.destination=s.Target;RenderPipeline.SubmitRenderRequest(camera,request);RenderCount++;}
                     finally{foreach(var r in s.Renderers)r.forceRenderingOff=true;}
@@ -259,9 +329,21 @@ namespace DodgeDislodge.M6a
             finally
             {
                 key.enabled=fill.enabled=false;RenderSettings.ambientMode=mode;RenderSettings.ambientSkyColor=sky;RenderSettings.ambientEquatorColor=equator;RenderSettings.ambientGroundColor=ground;
+                RenderSettings.sun=previousSun;
                 RenderSettings.defaultReflectionMode=reflectionMode;RenderSettings.customReflection=reflection;RenderSettings.reflectionIntensity=strength;
                 LastRenderMilliseconds=watch.Elapsed.TotalMilliseconds;
             }
+        }
+        static Vector3 SolePoint(SkinnedMeshRenderer skin,Transform foot){
+            if(!skin||!foot)return Vector3.zero;
+            int bone=Array.IndexOf(skin.bones,foot);if(bone<0)return Vector3.zero;
+            var mesh=skin.sharedMesh;var vertices=mesh.vertices;var weights=mesh.boneWeights;var bind=mesh.bindposes[bone];
+            bool Owned(BoneWeight w)=>w.boneIndex0==bone&&w.weight0>.8f||w.boneIndex1==bone&&w.weight1>.8f||w.boneIndex2==bone&&w.weight2>.8f||w.boneIndex3==bone&&w.weight3>.8f;
+            float bottom=float.PositiveInfinity;
+            for(int i=0;i<vertices.Length;i++)if(Owned(weights[i]))bottom=Mathf.Min(bottom,foot.TransformPoint(bind.MultiplyPoint3x4(vertices[i])).y);
+            Vector3 sum=Vector3.zero;int count=0;
+            for(int i=0;i<vertices.Length;i++)if(Owned(weights[i])){var local=bind.MultiplyPoint3x4(vertices[i]);if(foot.TransformPoint(local).y<bottom+.025f){sum+=local;count++;}}
+            return count>0?sum/count:Vector3.zero;
         }
         static void Clear(Slot s){if(s.Graph.IsValid())s.Graph.Destroy();if(s.Model){s.Model.SetActive(false);Object.Destroy(s.Model);}if(s.Shadow){s.Shadow.SetActive(false);Object.Destroy(s.Shadow);}s.Model=null;s.Shadow=null;s.Eyes=null;}
         public void Dispose(){foreach(var s in slots){Clear(s);s.Image.image=null;s.Target.Release();Object.Destroy(s.Target);}Object.Destroy(stage);Object.Destroy(shadowMaterial);Object.Destroy(shadowTexture);Object.Destroy(shadowQuad);}
