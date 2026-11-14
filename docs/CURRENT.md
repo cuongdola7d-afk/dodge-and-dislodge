@@ -15,7 +15,7 @@ Ký hiệu: **[code]** đã đối chiếu source/asset ngày 2026-11-14 · **[d
 | Revision nguồn | `51e84bf058256edd17ade33debe9e9f5c951fc62261cd3b2ebedd97151f41bb3` (`SessionFlowRevision` trong manifest = `Assets/Resources/SessionFlowRevision.txt`) [code] |
 | Manifest | `M6b-build.txt` trong thư mục build |
 | Commit nguồn | `3aa578a4` "net: sync applied accessory via player identity (protocol 5)"; build theo cách A (`Temp/SessionFlowBuild.request`) ngay sau commit đó, working tree sạch. |
-| Trạng thái | **Chưa test runtime**: exe chưa được chạy lần nào. Bằng chứng của source: tĩnh, offline batchmode, Play Mode scripted loopback một tiến trình. |
+| Trạng thái | **Đã test tay, đạt** — Người dùng test tay 2026-11-15 (Editor + exe `AccessorySync_v001` **cùng máy**, phòng tạo bằng mã, input thật): Apply/Discard qua UI; lobby thấy phụ kiện đối phương; trong trận chạy/cúi/ném; ragdoll trên cả hai màn hình, đứng dậy, sang hiệp; Champion Belt + Navy Tracksuit ôm liền; Short Cape lay khi chạy; exe `HairHud_v001` (protocol 4) không vào được phòng protocol 5. Chưa test hai máy thật. [người dùng] |
 
 Build đối chứng giữ nguyên: `HairHud_v001` (protocol 4, revision `7082f4c5…`), `SessionFlow_v004` (protocol 3), `SessionFlow_Baseline_v007`, `Accessories_v002`, `Character_v001`, `MainMenu_v001`, `HUD_v003`, `Crowd_v001`, `GraphicsLowHigh_v001`. Cách build/chạy: [build-and-test.md](build-and-test.md).
 
@@ -26,7 +26,7 @@ Build đối chứng giữ nguyên: `HairHud_v001` (protocol 4, revision `7082f4
 | Session / phòng / countdown | SessionFlow v001 | DA, 2 người, mã phòng | `Scripts/M0a/M0aSessionController.cs`, `Scripts/M0b/M0bRoomClock.cs` | [networking.md](networking.md) |
 | Tóc | Hair v002 + sync v001 | **Đồng bộ** (HairId) | `Scripts/M0a/M0aCapsule.cs`, `M1HairCatalog`, `M1CharacterVisual` | [characters.md](characters.md) |
 | Outfit | Collection v003, Tracksuit nam v003 | **Đồng bộ** (OutfitId) | `M1OutfitCatalog`, `Resources/OutfitCatalog.asset` | [characters.md](characters.md) |
-| Phụ kiện | Accessories v002 + sync v001 | **Đồng bộ** (AccessoryId, protocol 5) — **đã code, chưa test runtime, chưa build** | `Scripts/M0a/M0aCapsule.cs`, `M1AccessoryCatalog`, `M1AccessoryPresentation`, `Resources/AccessoryCatalog.asset` | [characters.md](characters.md) |
+| Phụ kiện | Accessories v002 + sync v001 | **Đồng bộ** (AccessoryId, protocol 5); đã test Editor + exe cùng máy, input thật: đạt | `Scripts/M0a/M0aCapsule.cs`, `M1AccessoryCatalog`, `M1AccessoryPresentation`, `Resources/AccessoryCatalog.asset` | [characters.md](characters.md) |
 | Main menu / Play UI | Play UI v001 | — | `M6a/UI/Play.uss`, `Resources/PlayUI/` | [ui.md](ui.md) |
 | Room Lobby | v003 | đọc outfit/tóc/phụ kiện qua mạng | `M6aRoomPresenter`, `Editor/RoomLobbyTools.cs` | [ui.md](ui.md) |
 | HUD trận | Gym HUD v003 + font Baloo2 v001 | — | `M6b/UI/Match.uxml`, `Match.uss`, `M6bHudPresentation` | [ui.md](ui.md) |
@@ -39,10 +39,10 @@ Build đối chứng giữ nguyên: `HairHud_v001` (protocol 4, revision `7082f4
 ## Chưa kiểm tra
 
 - **Online hai máy thật**: chưa chạy trên bất kỳ build M6b nào. Mọi lượt mạng gần đây là Editor + Windows Player **cùng một máy** qua phòng cloud MPS/DA thật. [docs]
-- **Thao tác phím/chuột vật lý** trong Player: các lượt gần đây dùng input scripted/Input System ảo. [docs]
+- **Thao tác phím/chuột vật lý** trong Player: các lượt trước dùng input scripted/Input System ảo [docs]; ngoại lệ: lượt test tay phụ kiện 2026-11-15 dùng input thật (xem "Build mới nhất") [người dùng].
 - Vòng chết → hồi sinh do bóng va chạm thật trong phòng cloud; ragdoll trong các lượt mạng được kích bằng fixture M3. [docs]
 - Ảnh hưởng của `UnityConnectSettings.m_Enabled=1` mà Unity tự bật trong bản sao build. [docs]
-- **Đồng bộ phụ kiện (protocol 5): chưa test Editor + exe / phòng cloud.** Lỗi người dùng xác nhận (đối thủ không thấy phụ kiện) đã được sửa trong source 2026-11-15, bằng chứng hiện có: tĩnh + offline batchmode + Play Mode scripted loopback một tiến trình (xem backlog 2). Chưa chạy: Editor + exe (lobby, trong trận, Belt, Cape, ragdoll, sang hiệp, Discard), rejoin trong 15 s, hai máy thật. [code]
+- **Đồng bộ phụ kiện (protocol 5)** còn chưa kiểm tra: **hai máy thật** và **rejoin trong 15 s với phụ kiện**. Phần Editor + exe cùng máy đã đạt (xem "Build mới nhất"). [người dùng + code]
 - Đã biết, không sửa trong lượt này: ragdoll có Short Cape thì vạt áo đứng yên (giống phía owner). [code]
 - Polish hình ảnh phụ kiện **chưa được duyệt**: Headphones với tóc Curls; Champion Belt với Navy Tracksuit; Short Cape với tóc dài và Coral Hoodie. [người dùng]
 - Mọi tổ hợp tóc × outfit × phụ kiện × động tác về clipping (Hime chỉ mới xem preview xoay). [docs]
@@ -70,12 +70,12 @@ Camera, màu sân, ánh sáng, vật liệu và model nhân vật **không còn 
    - ✅ `scripts/Validate-M6bSource.py` fail khi scene `M6bFrontend` hoặc literal protocol trong C# khác hằng số; đã chứng minh fail trên bản copy ngoài repo (scene lệch, literal 2, hằng số 5 mà scene 4). [tĩnh]
    - ✅ `M6bProjectTools.Validate` từ chối khi scene ≠ hằng số; đã chạy trong batchmode 2026-11-15 với scene = hằng số = 5: PASS (`Logs/M6b/AccessorySync-c-validate.log`). Nhánh từ chối (scene ≠ hằng số) chưa được kích trong Unity. [offline batchmode]
    - ⏳ Còn lại: quyết định có gỡ hẳn việc ghi scene khỏi `FemaleGameplayTools`/`MaleRagdollV2Tools`/`SessionFlowProductionTools` không (hiện vẫn mở và lưu scene, chỉ là không còn đổi giá trị); `FemaleGameplayTools.Prepare` vẫn ghi đè `FemaleCharacterVisual.prefab`.
-2. **Đồng bộ phụ kiện** — lượt B1 xong 2026-11-15 (chưa commit):
+2. ✅ **Đồng bộ phụ kiện — xong 2026-11-15** (commit `3aa578a4`, build `74c85773`; test tay Editor + exe cùng máy đạt):
    - ✅ `M0aCapsule.AccessoryId` theo mẫu HairId, `M1AccessoryCatalog.ValidId` (cache, fallback `accessory.none`), `M1CharacterVisual.RequestedAccessoryId` và Room Lobby đọc từ mạng; protocol 4→5 (hằng số + đúng một dòng scene); manifest thêm AccessoryId và `AccessoryCatalogSHA256`; revision SessionFlow băm thêm `AccessoryCatalog.asset`; probe `M6bSessionFlowTrial` log dòng `ACCESSORIES` (chỉ log). [code]
    - ✅ Bằng chứng: tĩnh `Validate-M6bSource.py` (`PASS protocol … = 5`), `Test-JoinABSource.py`; offline batchmode `M1CrouchRegressionChecks.Run` (0 `error CS`), `M6bProjectTools.Validate`, `SessionFlowProductionTools.Run` (27 check, gồm 4 check `ValidId` phụ kiện). Log: `Dodge&Dislodge/Logs/M6b/AccessorySync-{b-crouch,c-validate,d-sessionflow}.log`. Sau cả ba, scene chỉ lệch đúng dòng protocol.
    - ✅ Play Mode scripted 2026-11-15: `AccessoryGameplay` qua lối vào riêng `Temp/AccessoryGameplayOnly.request` (`Editor/CharacterAccessoryGameplayOnly.cs`; không Prepare, không ghi asset/scene). Host + client NGO qua UTP loopback **trong một tiến trình**. PASS 12/12 tổ hợp (6 phụ kiện × 2 giới): ID nhân bản, remote hiện đúng phụ kiện của owner trên skeleton của remote, ragdoll và hồi phục giữ phụ kiện. Kết quả: `Dodge&Dislodge/Temp/AccessoryGameplayOnly.result` (thư mục Temp, không lưu lâu dài).
    - ✅ Build cách A 2026-11-15: `Builds/M6bWindows_20261114_AccessorySync_v001` (xem "Build mới nhất").
-   - ⏳ Còn lại: test Editor + exe; hai máy.
+   - ✅ Người dùng test tay 2026-11-15 (Editor + exe `AccessorySync_v001` **cùng máy**, phòng tạo bằng mã, input thật): đạt mọi mục (chi tiết ở "Build mới nhất"). Hai máy thật và rejoin 15 s thuộc backlog 3 / "Chưa kiểm tra".
 3. **Test hai máy thật** với cùng build, hai tài khoản, phòng mới; ghi lại bằng chứng theo loại.
 
 ## Vấn đề còn mở / nợ kỹ thuật

@@ -11,6 +11,7 @@ Trạng thái hiện hành: [docs/CURRENT.md](docs/CURRENT.md). Tài liệu theo
 - **Giữ build cũ.** Mỗi build mới vào thư mục mới trong `Dodge&Dislodge/Builds/`; không xóa/ghi đè build đối chứng.
 - **Cập nhật [docs/CURRENT.md](docs/CURRENT.md)** (và doc chủ đề liên quan) thay vì tạo báo cáo bàn giao riêng cho từng việc.
 - **Camera, màu sân, ánh sáng, vật liệu, model nhân vật: chỉ sửa khi người dùng ra lệnh rõ ràng cho đúng việc đó.** Không tự ý sửa, kể cả khi thấy lỗi; chỉ báo cáo. Xem [docs/CURRENT.md](docs/CURRENT.md#hình-ảnh-chỉ-sửa-khi-được-yêu-cầu).
+- **Không gửi phím, chuột hay đưa cửa sổ lên trước trên máy người dùng.** Cần refresh hoặc thao tác trong Editor thì nhờ người dùng làm.
 - Khi tài liệu và code khác nhau: code/asset/scene đúng revision quyết định hành vi; nêu chỗ khác trước khi sửa.
 
 ## Định dạng báo cáo cuối việc
