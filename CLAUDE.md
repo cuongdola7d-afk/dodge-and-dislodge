@@ -75,6 +75,9 @@ Không viết số protocol trực tiếp trong C#; luôn dùng `M6bProjectTools
 | `SessionFlowProductionTools.Run()` | **Tự chạy** khi Editor mở và có `Temp/SessionFlowPrepare.request` | Ghi hằng số chung | Luôn lưu lại scene `M6bFrontend`. |
 | `M6bCurrentBuildTools` | **Tự chạy** khi có `Temp/M6bCurrentBuild.request` (nội dung = thư mục đích) | Ghi hằng số vào manifest | Build Player (chỉ khi được yêu cầu). |
 | `M6bProjectTools.RunChecks` / `BuildVerified` | Menu `M6b/Run offline checks`, `M6b/Build Windows` | Qua `Prepare()` | `Prepare()` ghi lại scene và Build Settings; `BuildVerified` **ghi đè thư mục cố định `Builds/M6bWindows/`**. |
+| Menu `Arena/Restore saved v002 look` (`GymArenaPolishTools.RestoreV002`) | Menu | **Lùi về 2** | Chép scene rollback protocol 2 **đè lên `M6bFrontend.unity`**. |
+| Menu `Arena/Use saved v003 look`; `GymArenaPolishTools.Prepare`/`PrepareAndCheck`; `GymArenaChecks.FinishGym` | Menu / gọi hàm | — | Dựng lại hoặc thay sân, đặt lại màu vật liệu, cookie, reflection, camera; ghi đè `SchoolGym_v003.prefab`; lưu scene. |
+| `HudSceneLookTools.Generate`; `GraphicsQualityTools.CreateAssets` (menu `Graphics/Create or update High assets`); `GraphicsRefinementTools.Generate`; `LookdevSurfaceTools.Generate`; menu `Graphics/Restore refinement v001` | Menu / gọi hàm | — | Ghi đè màu vật liệu sân, grading, lighting, profile Low/High và refinement. Chi tiết: [docs/graphics.md](docs/graphics.md). |
 
 Nếu lỡ chạy công cụ ghi scene: `git diff "Dodge&Dislodge/Assets/Scenes/M6bFrontend.unity"` rồi báo người dùng trước khi khôi phục.
 
