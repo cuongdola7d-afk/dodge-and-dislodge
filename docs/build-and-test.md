@@ -5,7 +5,7 @@ Quy tắc bắt buộc (không batchmode khi Editor đang mở, bản sao projec
 
 ## Yêu cầu môi trường
 
-- Unity **6000.6.5f1**. Unity Hub mặc định trên máy này chỉ thấy 2021.3.23f1, nên hỏi người dùng đường dẫn `Unity.exe` đúng. [code: ProjectVersion; máy: kiểm tra 2026-11-14]
+- Unity **6000.6.5f1** (`ProjectSettings/ProjectVersion.txt`). Đường dẫn `Unity.exe`: xem dòng "Unity.exe trên máy chính" trong [../CLAUDE.md](../CLAUDE.md), mục "Lệnh thường dùng". Đường dẫn đó **chỉ đúng cho máy chính**; trên máy khác, hỏi người dùng. [code: ProjectVersion; máy chính: kiểm tra 2026-11-14]
 - Python 3 (có sẵn) cho script kiểm tra tĩnh. Blender và ffmpeg **không có trên PATH**: dùng đường dẫn người dùng cung cấp.
 
 ## Build Windows
@@ -24,7 +24,7 @@ Ba cách gọi:
 - Editor đang mở: ghi đường dẫn đích vào `Temp/M6bCurrentBuild.request`; kết quả ở `Temp/M6bCurrentBuild.result` (`BUILDING` / `PASS` / `FAIL`).
 - Editor đóng:
   ```powershell
-  & "<Unity.exe>" -batchmode -quit -projectPath "F:/Dodge&Dislodge/dodge-and-dislodge/Dodge&Dislodge" `
+  & "F:\Unity\6000.6.5f1\Editor\Unity.exe" -batchmode -quit -projectPath "F:/Dodge&Dislodge/dodge-and-dislodge/Dodge&Dislodge" `
     -executeMethod DodgeDislodge.Editor.M6bCurrentBuildTools.Build `
     -dd-build-output "Builds/M6bWindows_20261114_<Tên>_v001" -logFile "Logs/M6b/<Tên>-build.log"
   ```

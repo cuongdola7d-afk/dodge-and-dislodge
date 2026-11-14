@@ -10,7 +10,16 @@ Trạng thái hiện hành: [docs/CURRENT.md](docs/CURRENT.md). Tài liệu theo
 - **Không commit, không tạo build** nếu người dùng chưa yêu cầu. Không push.
 - **Giữ build cũ.** Mỗi build mới vào thư mục mới trong `Dodge&Dislodge/Builds/`; không xóa/ghi đè build đối chứng.
 - **Cập nhật [docs/CURRENT.md](docs/CURRENT.md)** (và doc chủ đề liên quan) thay vì tạo báo cáo bàn giao riêng cho từng việc.
+- **Trước khi đụng camera, màu sân, ánh sáng, vật liệu hoặc model nhân vật**: đọc mục "Tạm hoãn" trong [docs/CURRENT.md](docs/CURRENT.md#tạm-hoãn-theo-quyết-định-người-dùng) và hỏi lại người dùng.
 - Khi tài liệu và code khác nhau: code/asset/scene đúng revision quyết định hành vi; nêu chỗ khác trước khi sửa.
+
+## Định dạng báo cáo cuối việc
+
+1. **Tóm tắt**: đã làm gì, kết quả, quyết định cần người dùng.
+2. **File đổi**: danh sách đường dẫn (kể cả asset/.meta/scene), lý do ngắn.
+3. **Bằng chứng theo loại**: offline/batchmode · Play Mode scripted · Editor + Player cùng máy · thao tác vật lý · hai máy thật; mỗi dòng ghi lệnh/log/clip.
+4. **Chưa kiểm tra**: những gì chưa chạy hoặc chỉ suy luận; không gộp vào PASS.
+5. **git status**: kết quả `git status --short`; nêu rõ đã commit hay chưa.
 
 ## Bố cục repo
 
@@ -66,8 +75,8 @@ Ví dụ 4 → 5. Đóng Unity Editor trước nếu sửa file bằng text.
 
 Hậu quả chung: scene bị hạ protocol âm thầm, không công cụ Validate nào bắt lỗi. Build từ scene đó sẽ không kết nối được với build protocol 4 và có thể ghép nhầm với build cũ. Nếu lỡ chạy: `git diff Dodge&Dislodge/Assets/Scenes/M6bFrontend.unity` rồi khôi phục.
 
-Ngoài ra, hai công cụ **tự chạy khi Editor đang mở** nếu có file yêu cầu:
-- `Temp/SessionFlowPrepare.request` → `SessionFlowProductionTools.Run()` (23 kiểm tra; ghi protocol=4 và lưu scene).
+Hai tool trên chỉ chạy khi có ai gọi `Prepare()`. Hai công cụ **tự chạy khi Editor đang mở** nếu có file yêu cầu là công cụ khác:
+- `Temp/SessionFlowPrepare.request` → `SessionFlowProductionTools.Run()` (23 kiểm tra). Hàm này **ghi cứng protocol=4 rồi lưu scene**: sau khi nâng lên 5, một file request sẽ ghi ngược về 4. Cho tới khi có hằng số chung (backlog 1 trong CURRENT.md), phải sửa cả dòng 22 khi nâng protocol.
 - `Temp/M6bCurrentBuild.request` (nội dung = thư mục đích) → build current saved scene.
 
 ## Quy tắc Unity
@@ -81,16 +90,18 @@ Ngoài ra, hai công cụ **tự chạy khi Editor đang mở** nếu có file y
 
 ## Lệnh thường dùng (chi tiết: [docs/build-and-test.md](docs/build-and-test.md))
 
+Unity.exe trên máy chính: `F:\Unity\6000.6.5f1\Editor\Unity.exe` (ProductVersion `6000.6.5f1_3ff58d469c8a`, khớp `ProjectVersion.txt`). Chỉ chạy kiểm tra/build khi người dùng yêu cầu.
+
 ```powershell
 # Kiểm tra source tĩnh, không cần Unity
 python "Dodge&Dislodge/scripts/Validate-M6bSource.py"
 python "Dodge&Dislodge/scripts/Test-JoinABSource.py"
 
 # Kiểm tra offline trong Unity (Editor phải đóng; KHÔNG ghi scene)
-& "<Unity.exe>" -batchmode -quit -projectPath "Dodge&Dislodge" -executeMethod DodgeDislodge.Editor.M1CrouchRegressionChecks.Run -logFile "Dodge&Dislodge/Logs/crouch-check.log"
+& "F:\Unity\6000.6.5f1\Editor\Unity.exe" -batchmode -quit -projectPath "Dodge&Dislodge" -executeMethod DodgeDislodge.Editor.M1CrouchRegressionChecks.Run -logFile "Dodge&Dislodge/Logs/crouch-check.log"
 
 # Build hiện hành, không Prepare, vào thư mục mới (chỉ khi được yêu cầu)
-& "<Unity.exe>" -batchmode -quit -projectPath "Dodge&Dislodge" -executeMethod DodgeDislodge.Editor.M6bCurrentBuildTools.Build -dd-build-output "Builds/M6bWindows_<yyyyMMdd>_<Tên>_v001" -logFile "Dodge&Dislodge/Logs/M6b/<Tên>-build.log"
+& "F:\Unity\6000.6.5f1\Editor\Unity.exe" -batchmode -quit -projectPath "Dodge&Dislodge" -executeMethod DodgeDislodge.Editor.M6bCurrentBuildTools.Build -dd-build-output "Builds/M6bWindows_<yyyyMMdd>_<Tên>_v001" -logFile "Dodge&Dislodge/Logs/M6b/<Tên>-build.log"
 ```
 
 ## Tài liệu

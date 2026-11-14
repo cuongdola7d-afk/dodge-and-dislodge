@@ -14,7 +14,7 @@ Ký hiệu: **[code]** đã đối chiếu source/asset ngày 2026-11-14 · **[d
 | Protocol | **4** (thêm HairId). Không ghép với build protocol 3 (`SessionFlow_v004`) hay cũ hơn. |
 | Revision nguồn | `7082f4c53fc405f62537c10db6ffe706834ff361511096511c54f0e50daa3f55` [docs] |
 | Manifest | `M6b-build.txt` trong thư mục build |
-| Commit tương ứng | `9984700e` "fix: sync applied hairstyles and unify HUD typography" (2026-11-14) |
+| HEAD lúc tổ chức tài liệu | `9984700e` "fix: sync applied hairstyles and unify HUD typography". **HEAD hiện tại, chưa xác minh trùng build** (build lúc 2026-11-13T15:48Z, commit ngày 2026-11-14). |
 
 Build đối chứng giữ nguyên: `SessionFlow_v004` (protocol 3), `SessionFlow_Baseline_v007`, `Accessories_v002`, `Character_v001`, `MainMenu_v001`, `HUD_v003`, `Crowd_v001`, `GraphicsLowHigh_v001`. Cách build/chạy: [build-and-test.md](build-and-test.md).
 
@@ -41,6 +41,8 @@ Build đối chứng giữ nguyên: `SessionFlow_v004` (protocol 3), `SessionFlo
 - **Thao tác phím/chuột vật lý** trong Player: các lượt gần đây dùng input scripted/Input System ảo. [docs]
 - Vòng chết → hồi sinh do bóng va chạm thật trong phòng cloud; ragdoll trong các lượt mạng được kích bằng fixture M3. [docs]
 - Ảnh hưởng của `UnityConnectSettings.m_Enabled=1` mà Unity tự bật trong bản sao build. [docs]
+- **Phụ kiện: người dùng đã xác nhận lỗi** — đối thủ không thấy phụ kiện. Khớp với code: phụ kiện còn local-only (xem backlog 2). [người dùng + code]
+- Polish hình ảnh phụ kiện **chưa được duyệt**: Headphones với tóc Curls; Champion Belt với Navy Tracksuit; Short Cape với tóc dài và Coral Hoodie. [người dùng]
 - Mọi tổ hợp tóc × outfit × phụ kiện × động tác về clipping (Hime chỉ mới xem preview xoay). [docs]
 - Cảm giác Run v016 / Idle v016 trong gameplay thực: chờ người dùng duyệt. [docs]
 - Hiệu năng (chưa có benchmark; số tam giác không phải kết luận hiệu năng). [docs]
@@ -53,7 +55,10 @@ Build đối chứng giữ nguyên: `SessionFlow_v004` (protocol 3), `SessionFlo
 
 ## Backlog (theo thứ tự)
 
-1. **Sửa công cụ protocol**: bỏ/đổi lệnh hạ protocol trong `Editor/FemaleGameplayTools.cs:51` (→2) và `Editor/MaleRagdollV2Tools.cs:37` (→1); đưa protocol về một hằng số dùng chung; thêm kiểm tra `ProtocolVersion` vào `M6bProjectTools.Validate`. [code]
+1. **Sửa công cụ protocol** [code]:
+   - Tạo **một hằng số protocol dùng chung**. Mọi chỗ ghi protocol phải đọc từ đó: `M6bProjectTools.Prepare` (`:34`), **`SessionFlowProductionTools.Run`** (`:22`; hiện ghi cứng 4 rồi lưu scene và **tự chạy** khi có `Temp/SessionFlowPrepare.request`, nên khi nâng lên 5 sẽ bị ghi ngược về 4), cùng chuỗi trong manifest `M6bCurrentBuildTools.cs:71`.
+   - Bỏ lệnh hạ protocol trong `FemaleGameplayTools.cs:51` (→2) và `MaleRagdollV2Tools.cs:37` (→1). Hai tool này chỉ chạy khi có ai gọi `Prepare()`.
+   - Thêm kiểm tra `ProtocolVersion` == hằng số vào `M6bProjectTools.Validate`.
 2. **Đồng bộ phụ kiện**: thêm AccessoryId vào identity `M0aCapsule` theo mẫu HairId; nâng protocol 4→5 theo [CLAUDE.md](../CLAUDE.md#protocol-mạng). [code]
 3. **Test hai máy thật** với cùng build, hai tài khoản, phòng mới; ghi lại bằng chứng theo loại.
 
@@ -63,6 +68,10 @@ Build đối chứng giữ nguyên: `SessionFlow_v004` (protocol 3), `SessionFlo
 - `M6b/UI/Match.uss:105` còn rule dash 136×100 cũ, bị rule ở `:141` (90×108) ghi đè. [code]
 - `Assets/InputSystem_Actions.inputactions` là template Unity, không được dùng, binding khác phím thật. [code]
 - Build Settings còn 7 scene (M0a, M4a–c, SampleScene…); chỉ M6bFrontend được build. [code]
+- File `.asset` lớn được commit mà không dùng Git LFS (không có `.gitattributes`): `FemaleBodyExpressions.asset` 12 MB, `Female_Stunned_NoNormalEyes.asset` 11 MB, `MaleBodyExpressions.asset` 8 MB, `SeatedCrowd.asset` 5 MB…; pack repo khoảng 834 MB. [code]
+- `M6bProjectTools.BuildVerified` (và `scripts/Build-M6bWindows.ps1`) ghi đè thư mục cố định `Builds/M6bWindows/`, trái quy tắc giữ build cũ. [code]
+- Chưa kiểm tra khe eo của outfit **nữ** (lỗi hở eo mới được sửa cho Tracksuit nam v003). [docs]
+- Không có Unity Test Framework: gói có trong manifest nhưng không có asmdef/Tests; mọi kiểm tra là `-executeMethod` hoặc menu. [code]
 
 ## Quy ước đã chốt
 
