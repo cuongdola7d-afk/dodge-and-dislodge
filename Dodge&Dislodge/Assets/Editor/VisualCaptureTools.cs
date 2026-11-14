@@ -32,6 +32,8 @@ namespace DodgeDislodge.Editor {
   static void VisualTick(){
    if(visualRunning||EditorApplication.isCompiling||EditorApplication.isUpdating)return;
    if(!EditorApplication.isPlayingOrWillChangePlaymode&&File.Exists(VisualRequest)){
+    // Import files changed on disk first (an Editor in the background does not auto-refresh); wait if that started a compile.
+    AssetDatabase.Refresh();if(EditorApplication.isCompiling||EditorApplication.isUpdating)return;
     string text=File.ReadAllText(VisualRequest).Trim();File.Delete(VisualRequest);var parts=text.Split(new[]{' ','\t','\r','\n'},StringSplitOptions.RemoveEmptyEntries);
     if(parts.Length!=3||!Regex.IsMatch(parts[0],"^[a-z0-9][a-z0-9-]{0,39}$")||(parts[1]!="before"&&parts[1]!="after")||(parts[2]!="low"&&parts[2]!="high"&&parts[2]!="both")){File.WriteAllText(VisualResult,"FAIL request: expected \"<task a-z0-9-> <before|after> <low|high|both>\", got \""+text+"\"; nothing was run\n");return;}
     var scene=EditorSceneManager.GetActiveScene();
