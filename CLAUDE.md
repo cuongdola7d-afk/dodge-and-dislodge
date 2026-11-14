@@ -12,13 +12,14 @@ Trạng thái hiện hành: [docs/CURRENT.md](docs/CURRENT.md). Tài liệu theo
 - **Cập nhật [docs/CURRENT.md](docs/CURRENT.md)** (và doc chủ đề liên quan) thay vì tạo báo cáo bàn giao riêng cho từng việc.
 - **Camera, màu sân, ánh sáng, vật liệu, model nhân vật: chỉ sửa khi người dùng ra lệnh rõ ràng cho đúng việc đó.** Không tự ý sửa, kể cả khi thấy lỗi; chỉ báo cáo. Xem [docs/CURRENT.md](docs/CURRENT.md#hình-ảnh-chỉ-sửa-khi-được-yêu-cầu).
 - **Không gửi phím, chuột hay đưa cửa sổ lên trước trên máy người dùng.** Cần refresh hoặc thao tác trong Editor thì nhờ người dùng làm.
+- **Sửa hình ảnh đáng kể phải có ảnh TRƯỚC và SAU** (màu, ánh sáng, vật liệu, model, UI, bối cảnh, hiệu ứng), video khi cần. Lưu ở `F:/Dodge&Dislodge/DodgeDislodge_Art/Previews/Current/Gameplay` (ngoài repo; tạo nếu chưa có), tên `YYYYMMDD_<việc>_<before|after>_<góc>_v001.png` (video `.mp4`), không ghi đè (trùng tên thì tăng `v002`). Cùng góc camera, độ phân giải, thời điểm/trạng thái trận. Chụp từ trong Unity hoặc nhờ người dùng chụp từ exe. Sửa logic không đổi hình ảnh thì không cần. Chi tiết: [docs/build-and-test.md](docs/build-and-test.md), mục "Ảnh và video trước/sau".
 - Khi tài liệu và code khác nhau: code/asset/scene đúng revision quyết định hành vi; nêu chỗ khác trước khi sửa.
 
 ## Định dạng báo cáo cuối việc
 
 1. **Tóm tắt**: đã làm gì, kết quả, quyết định cần người dùng.
 2. **File đổi**: danh sách đường dẫn (kể cả asset/.meta/scene), lý do ngắn.
-3. **Bằng chứng theo loại**: offline/batchmode · Play Mode scripted · Editor + Player cùng máy · thao tác vật lý · hai máy thật; mỗi dòng ghi lệnh/log/clip.
+3. **Bằng chứng theo loại**: offline/batchmode · Play Mode scripted · Editor + Player cùng máy · thao tác vật lý · hai máy thật; mỗi dòng ghi lệnh/log/clip. Việc có đổi hình ảnh: liệt kê đường dẫn ảnh/video trước và sau, cách chụp (Editor Play Mode hay exe build), độ phân giải, có post-processing hay không.
 4. **Chưa kiểm tra**: những gì chưa chạy hoặc chỉ suy luận; không gộp vào PASS.
 5. **git status**: kết quả `git status --short`; nêu rõ đã commit hay chưa.
 

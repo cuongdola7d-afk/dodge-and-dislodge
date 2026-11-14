@@ -73,3 +73,14 @@ Có 58 menu `Dodge & Dislodge/...`, phần lớn là Open/Validate/Prepare/Build
 3. Chỉ chép lại các file nguồn đã thay đổi có chủ đích (kèm `.meta`); so SHA256 với phần còn lại của project gốc.
 4. Bỏ qua những thứ Unity tự serialize lại trong bản sao (URP/Graphics, `UnityConnectSettings.m_Enabled`).
 5. Dọn bản sao, raw capture và log tạm sau khi xong. [docs: quy trình đã dùng ở các lượt Heal/HUD/Graphics]
+
+## Ảnh và video trước/sau cho thay đổi hình ảnh
+
+Bắt buộc sau mỗi lần sửa đáng kể về hình ảnh: màu, ánh sáng, vật liệu, model, UI, bối cảnh, hiệu ứng. Sửa logic mà không đổi hình ảnh thì không cần. [quy tắc người dùng 2026-11-15]
+
+- **Nơi lưu:** `F:/Dodge&Dislodge/DodgeDislodge_Art/Previews/Current/Gameplay` (ngoài repo; tạo nếu chưa có). Đây là ngoại lệ đã được cho phép của quy tắc "xin phép trước khi ghi vào thư mục art": chỉ thêm file mới, không sửa hay xóa file có sẵn.
+- **Cặp TRƯỚC/SAU:** cùng góc camera, cùng độ phân giải, cùng thời điểm hoặc trạng thái trong trận, cùng mức Low/High, cùng nhân vật và trang phục. Ảnh TRƯỚC phải chụp **trước khi sửa** (hoặc từ commit/build trước đó).
+- **Tên file:** `YYYYMMDD_<việc>_<before|after>_<góc>_v001.png`; video `.mp4`. Không ghi đè file cũ; trùng tên thì tăng `v002`. Các file cũ trong thư mục đặt tên kiểu khác, giữ nguyên.
+- **Cách chụp:** từ bên trong Unity (Play Mode có script, `ScreenCapture`, render request, Recorder nếu sau này cài) hoặc nhờ người dùng chụp từ exe. **Không điều khiển phím, chuột hay cửa sổ trên máy người dùng.**
+- **Báo cáo cuối việc** phải liệt kê đường dẫn từng ảnh/video, kèm: chụp trong Editor Play Mode hay exe build; độ phân giải; có post-processing hay không. Ảnh chụp trong Editor có thể khác exe (render request ngoài màn hình, Game view, Development build), nên luôn ghi rõ nguồn.
+- **Công cụ hiện có** (2026-11-15) [code]: gói Unity Recorder **không có** trong `Packages/manifest.json`; module `screencapture` có sẵn. ffmpeg không có trên PATH và không còn trong `_art_staging`; các script `tools/art/encode_*.py`, `tools/testing/assemble_session_flow_video.py` cần đường dẫn ffmpeg do người dùng cung cấp. Lớp chụp runtime có sẵn: `Scripts/M1/M1GameplayTrialCapture.cs` (camera gameplay thật, ghép lớp HUD, PNG/JPG, 24 khung/giây), `Scripts/M6b/SessionFlowCapture.cs`, `Scripts/M6a/RoomLobbyRecorder.cs`; phần lớn luồng `Temp/*.request` đang chụp ảnh đều gọi `Prepare` hoặc ghi asset, nên không dùng lại nguyên trạng.
