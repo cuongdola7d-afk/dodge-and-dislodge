@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ce4e24848c4bc83429de33aea620d2c8, type: 3}
+  m_Name: Low_Daylight
+  m_EditorClassIdentifier: Assembly-CSharp::DodgeDislodge.M1.M1ToyLookSettings
+  EnableMaterials: 0
+  EnableLighting: 0
+  Originals: []
+  Trial: []
+  Reflection: {fileID: 8900000, guid: 18dc5b371eb0a4d4db5ba5005a5839c7, type: 3}
+  Sky: {r: 0.76, g: 0.77, b: 0.76, a: 1}
+  Equator: {r: 0.63, g: 0.59, b: 0.52, a: 1}
+  Ground: {r: 0.5, g: 0.44, b: 0.35, a: 1}
+  KeyColor: {r: 1, g: 0.93, b: 0.8, a: 1}
+  KeyEuler: {x: 43, y: 170, z: 0}
+  KeyIntensity: 1.5
+  ShadowStrength: 0.42
+  ReflectionIntensity: 1
+  WindowCookie: {fileID: 2800000, guid: 12b643e612494ef08c4bfc5c73e0dc76, type: 3}
+  CookieSize: {x: 44, y: 42}
+  CookieOffset: {x: 0, y: 0}
+  CookieOrigin: {x: 0, y: 12, z: 0}
+  ShadowBias: 0.025
+  ShadowNormalBias: 0.08
+  CustomShadowBias: 1

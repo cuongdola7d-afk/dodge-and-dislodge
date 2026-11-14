@@ -44,12 +44,12 @@ MonoBehaviour:
   - Original: {fileID: 2100000, guid: b2eb0fe59db297f48a116ebc71e0bcee, type: 2}
     Low: {fileID: 2100000, guid: fe65822f89ecb4f46bea64419db8a571, type: 2}
     High: {fileID: 2100000, guid: 6b290c7edfd88804f9861acb86e3f22c, type: 2}
-  LowLighting: {fileID: 11400000, guid: eecc69ea5f3dd4743a239550b389db20, type: 2}
-  HighLighting: {fileID: 11400000, guid: 281b954fb3b439841a59208cbc9185fd, type: 2}
-  LowGrading: {fileID: 11400000, guid: 4501ad5a3644cb14d98fba1497d0f4cf, type: 2}
-  HighGrading: {fileID: 11400000, guid: 732cea0dac465234cbf832642d4d9430, type: 2}
+  LowLighting: {fileID: 11400000, guid: 92892a7a42b145dda53c0f8d0772fca8, type: 2}
+  HighLighting: {fileID: 11400000, guid: b6e661ce41914e65987828b8b2ef02c1, type: 2}
+  LowGrading: {fileID: 11400000, guid: 329a17859a1b45fb89f5cb40953d5d5b, type: 2}
+  HighGrading: {fileID: 11400000, guid: 543d08370673449a9dc5143017864390, type: 2}
   RoomReflection: {fileID: 8900000, guid: 18dc5b371eb0a4d4db5ba5005a5839c7, type: 3}
-  FillColor: {r: 1, g: 0.93, b: 0.83, a: 1}
+  FillColor: {r: 1, g: 0.92, b: 0.79, a: 1}
   FillIntensity: 0.55
   PreviewKey: {r: 1, g: 0.94, b: 0.84, a: 1}
   PreviewFill: {r: 0.83, g: 0.91, b: 1, a: 1}

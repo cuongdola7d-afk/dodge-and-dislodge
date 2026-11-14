@@ -33,7 +33,7 @@ Build đối chứng giữ nguyên: `HairHud_v001` (protocol 4, revision `7082f4
 | Di chuyển / nhảy / air control | Smooth Movement v001 + Air control v001 | snapshot | `M1Movement`, `M4c/MovementSettings.asset` | [gameplay.md](gameplay.md) |
 | Vật phẩm | Heal v002, Glue v001, Glove/Fireball v003, Pickup FX v001 | snapshot | `M4bPrototype`, `UtilitySettings.asset` | [gameplay.md](gameplay.md) |
 | Co sân + nháy đỏ | M4c + Shrink flash v001 | snapshot | `M4cSettings`, `M4c/ShrinkSettings.asset` | [gameplay.md](gameplay.md) |
-| Đồ họa Low/High | v001 + lookdev 2026-11-08 | — | `M6bGraphics`, `High_Daylight.asset` | [graphics.md](graphics.md) |
+| Đồ họa Low/High | v001 + Look v003 (2026-11-15: grading ấm, Bloom/Vignette nhẹ, cookie mềm) — đã chụp trước/sau trong Editor, **chưa có trong build, chưa xem trên exe** | — | `M6bGraphics`, `Resources/GraphicsRefinement.asset`, `Art/Graphics/Lookdev_v003/` | [graphics.md](graphics.md) |
 | Khán giả | Crowd v001 (96 ghế) | local animation | `M1Crowd`, `GymCrowdProfile.asset` | [graphics.md](graphics.md) |
 
 ## Chưa kiểm tra

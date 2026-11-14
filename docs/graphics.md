@@ -13,7 +13,7 @@
 
 | Profile | Nạp từ | Khi nào dùng | Ánh sáng (key / shadow) |
 |---|---|---|---|
-| **Refinement (Lookdev v002)** — mặc định | `Resources/GraphicsRefinement.asset` (`Enabled: 1`) → `Art/Graphics/Lookdev_v002/{Low,High}_Daylight.asset` | luôn, trừ khi `-dd-graphics-look previous` | Low 2,3 / 0,42 · High 2,3 / 0,5, màu key (1; 0,94; 0,85) |
+| **Refinement (Look v003)** — mặc định từ 2026-11-15 | `Resources/GraphicsRefinement.asset` (`Enabled: 1`) → lighting và grading ở `Art/Graphics/Lookdev_v003/`; vật liệu (Surfaces) và reflection vẫn ở `Lookdev_v002/` | luôn, trừ khi `-dd-graphics-look previous` | Low 1,5 / 0,42 · High 1,5 / 0,5, màu key (1; 0,93; 0,8), cookie mềm nền 0,80 |
 | Profile Low/High v001 | `Resources/M6bGraphicsProfile.asset` → `Art/Graphics/LowHigh_v001/High_Daylight.asset` | chỉ với `-dd-graphics-look previous` | High 1,9 / 0,5 |
 
 Nguồn: `M6bGraphics.cs:47-54,103-111` [code]. Refinement còn thay material, grading Volume (`HighGrading/LowGrading`), đèn "sky fill" và reflection phòng.
@@ -33,7 +33,9 @@ Nguồn: `M6bGraphics.cs:47-54,103-111` [code]. Refinement còn thay material, g
 
 `M1ToyLook.SetPresentationLighting` nhận lighting từ profile đang bật. Menu Editor `Dodge & Dislodge/Art Trial/Toy materials and lighting` hoặc `-dd-male-look toy` cho chế độ thử. [code: hàm; docs: menu]
 
-## Hiện trạng màu sắc và ánh sáng trận đấu (khảo sát 2026-11-15, chỉ đọc code/asset)
+## Hiện trạng màu sắc và ánh sáng TRƯỚC Look v003 (khảo sát 2026-11-15, chỉ đọc code/asset)
+
+Bảng dưới mô tả look v002 (trước 2026-11-15). Phần đèn, cookie và Volume đã được thay bởi Look v003 (mục kế tiếp); phần pipeline, vật liệu sân, bóng và vật phẩm vẫn đúng.
 
 Ảnh tham chiếu: `F:/Dodge&Dislodge/DodgeDislodge_Art/Preferences/Style Concept 02_ High school gym showdown.png` (chỉ lấy màu, ánh sáng, bối cảnh; nhân vật theo model hiện tại) và `Dodge&Dislodge/docs/art-reference/m6b/gameplay-hud.png` (cùng phòng gym, nhân vật tròn). Giá trị dưới đây là của profile mặc định (Refinement / Lookdev v002). [code]
 
@@ -41,7 +43,7 @@ Nguồn: `M6bGraphics.cs:47-54,103-111` [code]. Refinement còn thay material, g
 |---|---|---|
 | Đèn key | Một Directional realtime, bóng mềm. Lúc chạy: 2,3; màu (1; 0,94; 0,85); góc (43°, 170°); shadow 0,42 Low / 0,5 High. Giá trị lưu trong scene (1,4; shadow 0,32) bị ghi đè lúc chạy | `Scenes/M6bFrontend.unity:1003-1040`; `Art/Graphics/Lookdev_v002/{Low,High}_Daylight.asset`; `Scripts/M1/M1ToyLook.cs:52-56` |
 | Đèn fill | "Gym soft sky fill": Directional không bóng tạo bằng code; (1; 0,93; 0,83), 0,55 | `Scripts/M6b/M6bGraphics.cs:80-85,108`; `Resources/GraphicsRefinement.asset` |
-| Sọc nắng | Cookie trên đèn key: `Art/Arena/SchoolGym/Revision_v003/Daylight_WindowCookie_512.png`, chiếu 44×42 m từ (0, 12, 0). Nền 0,60, trong 9 ô cửa 1,0; ảnh sinh bằng code. Không phải bóng đổ của cửa sổ | `M1ToyLook.cs:53-54`; `Editor/GymArenaPolishTools.cs` `ConfigureDaylight` |
+| Sọc nắng | Cookie trên đèn key: `Art/Arena/SchoolGym/Revision_v003/Daylight_WindowCookie_512.png`, chiếu 44×42 m từ (0, 12, 0). **Nền 0,42, trong 9 ô cửa 0,98, thanh song 0,80** (file hiện có do `Editor/HudSceneLookTools.cs:39-47` sinh lại; đã dựng lại công thức và so trùng từng pixel). Hằng số 0,60 trong `GymArenaPolishTools` là bản cũ hơn, không phải file đang dùng. Không phải bóng đổ của cửa sổ | `M1ToyLook.cs:53-54`; `HudSceneLookTools.cs:39-47` |
 | Ambient / phản chiếu | Trilight ghi đè lúc chạy (sky 0,7; 0,78; 0,89). Một reflection probe trong prefab sân, box 42×20×48, cường độ 0,6, 128 px, cubemap `Lookdev_v002/Gym_Reflection.exr`. Không lightmap bake, không point/spot | `High_Daylight.asset`; `SchoolGym_v003.prefab`; `M6bGraphics.cs:109` |
 | Volume | Một Volume global tạo bằng code (priority 30), profile `Art/Graphics/Refinement_v001/{Low,High}_Colour.asset`: postExposure 0,1; contrast 10; saturation 6; White Balance 0/0; Tonemapping Neutral. **Không có Bloom, Vignette, DoF** | `M6bGraphics.cs:75-79,103` |
 | Pipeline | Low: `Revision_v003/Gym_PC_RPAsset.asset` + `Settings/PC_Renderer.asset`, MSAA 1×. High: `LowHigh_v001/High_Pipeline.asset` + `High_Renderer.asset` (SSAO), MSAA 4×. Cả hai: HDR bật, shadow 4096 / 110 m / 4 cascade, grading LDR LUT 32. Màu Linear | asset pipeline; `ProjectSettings/ProjectSettings.asset` |
@@ -56,6 +58,33 @@ Nguồn: `M6bGraphics.cs:47-54,103-111` [code]. Refinement còn thay material, g
 **Sinh bằng code:** toàn bộ sân (`SchoolGym_v003.prefab`, các `GymBatch_N.asset`, tường, texture sàn, cookie, cảnh ngoài cửa sổ) do `Editor/GymArenaPolishTools.cs` `Prepare()` dựng từ hình hộp và dải mesh; không có nguồn Blender cho sân. Màu `.mat` hiện hành khớp `Editor/HudSceneLookTools.cs`, khác hằng số trong `GymArenaPolishTools`. Đổi màu chỉ cần sửa `.mat`; đổi bề rộng viền, vạch sọc, độ dày vạch trang trí hay hình tường phải sinh lại mesh. Các tool này ghi đè hình ảnh/scene nếu bị gọi: xem bảng cảnh báo trong [../CLAUDE.md](../CLAUDE.md).
 
 Chưa đọc: giá trị `Low_Colour.asset` so với High; vật liệu bên trong prefab bóng và vật phẩm; `CrowdTools`, `GymArenaTools`, `GymArenaRevisionTools`, `CherryBallTools`, `SupportItemsTools`.
+
+## Look v003 — Mức 1 đã làm (2026-11-15)
+
+Chỉ post-processing, đèn và cookie; không đổi mesh, vật liệu sân, camera, HUD hay gameplay. Bản v002 và cookie cũ giữ nguyên. Low và High dùng cùng giá trị, trừ shadow. [code + ảnh]
+
+| Thông số | v002 | v003 | File v003 (`Art/Graphics/Lookdev_v003/`) |
+|---|---|---|---|
+| Key: cường độ | 2,3 | 1,5 | `{Low,High}_Daylight.asset` |
+| Key: màu | (1; 0,94; 0,85) | (1; 0,93; 0,8) | như trên |
+| Ambient sky | (0,7; 0,78; 0,89) | (0,76; 0,77; 0,76) | như trên |
+| Ambient equator | (0,6; 0,58; 0,53) | (0,63; 0,59; 0,52) | như trên |
+| Ambient ground | (0,48; 0,43; 0,36) | (0,5; 0,44; 0,35) | như trên |
+| Cookie | nền 0,42 / ô 0,98 / song 0,80; mép 1,40–1,85 và 1,55–2,15 | nền 0,80 / ô 1,00 / song 0,94; mép 0,9–2,3 và 1,0–2,7 | `Daylight_WindowCookie_Soft_512.png` |
+| Sáng trực tiếp ngoài / trong ô nắng | 0,97 / 2,25 (2,3 : 1) | 1,20 / 1,50 (1,25 : 1) | (tính từ hai dòng trên) |
+| Fill: màu | (1; 0,93; 0,83) | (1; 0,92; 0,79) | `Resources/GraphicsRefinement.asset` |
+| postExposure | 0,1 | 0,05 | `{Low,High}_Colour.asset` |
+| Contrast | 10 | 14 | như trên |
+| Saturation | 6 | 12 | như trên |
+| White Balance temperature | 0 | 7 | như trên |
+| Bloom | không có | threshold 1,25; intensity 0,3; scatter 0,65; tint (1; 0,95; 0,85) | như trên |
+| Vignette | không có | intensity 0,2; smoothness 0,45; màu (0,1; 0,05; 0,02) | như trên |
+| Tonemapping, DoF | Neutral, không DoF | không đổi | — |
+
+- Không đổi: góc key (43°, 170°), shadow 0,42 / 0,5, cường độ fill 0,55, kích thước và gốc cookie, reflection, vật liệu.
+- **Quay về v002:** trong `Resources/GraphicsRefinement.asset` trỏ lại `LowLighting` → `eecc69ea5f3dd4743a239550b389db20`, `HighLighting` → `281b954fb3b439841a59208cbc9185fd` (`Lookdev_v002/{Low,High}_Daylight.asset`), `LowGrading` → `4501ad5a3644cb14d98fba1497d0f4cf`, `HighGrading` → `732cea0dac465234cbf832642d4d9430` (`Refinement_v001/{Low,High}_Colour.asset`), `FillColor` → (1; 0,93; 0,83); hoặc `git revert` commit look. Thư mục `Lookdev_v003/` có thể để nguyên.
+- **Ảnh** (Editor Play Mode, render ngoài màn hình 1920×1080, có post-processing, không HUD, fixture loopback; không phải exe) trong `F:/Dodge&Dislodge/DodgeDislodge_Art/Previews/Current/Gameplay`: trước `20261115_look-v003_before_gameplay-<low|high>-<1start|2holdrun|3highflight|4ragdoll|5items>_v002.png`; sau `20261115_look-v003_after_gameplay-…_v002.png`. Bộ `before …_v001` có nhãn debug; bộ `after …_v001` là lần thử quá tay (saturation 22, temperature 14, key (1; 0,9; 0,74)), không dùng.
+- Chưa kiểm tra: exe build, HUD trên nền mới, Bloom ở cảnh có fireball, hiệu năng ở Low. Bloom gần như không thấy trong 5 trạng thái đã chụp.
 
 ### Ba mức đề xuất (chưa làm; chỉ làm khi người dùng ra lệnh cho đúng mức)
 
