@@ -50,7 +50,7 @@ Bảng dưới mô tả look v002 (trước 2026-11-15). Phần đèn, cookie v�
 | Sàn | `Lookdev_v002/{Low,High}_Maple.mat` thay cho `Maple_Satin_Clearcoat.mat`: `Refinement_v001/Honey_Maple_1024.png`, smoothness 0,66, spec 0,1; mesh một tấm `ContinuousFloor.asset` | `Resources/GraphicsRefinement.asset` (Surfaces) |
 | Viền sân | `Flat_Coral_Border.mat` (0,91; 0,25; 0,19); dải phẳng rộng 0,4 m, không vạch sọc; mesh `GymBatch_0` | prefab sân |
 | Vạch kẻ | Trang trí: mesh `GymBatch_1/2/3`, rộng 0,13–0,15 m, `Court_Blue/Orange/White.mat`. Vạch biên và vạch giữa: hình hộp trong scene rộng 0,07 m | prefab sân; `Scripts/M1/M1ArenaLayout.cs:45,47` |
-| Tường, cửa sổ | `Warm_Ivory_Plaster.mat` (0,93; 0,88; 0,76); đệm navy cao 2 m `School_Navy_Padding.mat`; 9 ô cửa tường sau + 7 ô mỗi tường bên, mỗi ô khoảng 3,65×4,8 m; cảnh ngoài `Outdoor_Daylight.mat` (Unlit) | prefab sân |
+| Tường, cửa sổ | `Warm_Ivory_Plaster.mat` (0,93; 0,88; 0,76; **đã đổi 2026-11-15, xem mục Arena colour**); đệm navy cao 2 m `School_Navy_Padding.mat`; 9 ô cửa tường sau + 7 ô mỗi tường bên, mỗi ô khoảng 3,65×4,8 m; cảnh ngoài `Outdoor_Daylight.mat` (Unlit) | prefab sân |
 | Khán đài, khán giả, băng rôn | Chỉ phía sau: 5 bậc gỗ, ghế xanh, khán giả hình cầu/hộp + `M1Crowd` 96 ghế. Băng rôn là hình hộp màu trơn. **Không có rổ bóng** (chỉ tấm bảng hình hộp), không khán đài bên, không khán giả tiền cảnh | prefab sân |
 | Bóng | `Art/Props/DodgeballCherry_v001/DD_Dodgeball_Cherry_v001.prefab`, đường kính 0,42 m; vệt là `LineRenderer` 0,07 → 0,015 m, dài 0,25 m (LOW) / 0,6 m (HIGH) | `M4c/BallSettings.asset`; `Scripts/M0d/M0dArena.cs:132-135,201-204` |
 | Vật phẩm | `Resources/SupportItems/DD_Healpack`, `DD_PowerGlove`, `DD_GlueGrenade`; bán kính 0,25 m; vòng dưới chân, tia lóe, nhấp nhô 0,03 m | `M4b/UtilitySettings.asset:19`; `Scripts/M4b/M4bGroundItemEffect.cs` |
@@ -86,6 +86,26 @@ Chỉ post-processing, đèn và cookie; không đổi mesh, vật liệu sân, 
 - **Ảnh** (Editor Play Mode, render ngoài màn hình 1920×1080, có post-processing, không HUD, fixture loopback; không phải exe) trong `F:/Dodge&Dislodge/DodgeDislodge_Art/Previews/Current/Gameplay`: trước `20261115_look-v003_before_gameplay-<low|high>-<1start|2holdrun|3highflight|4ragdoll|5items>_v002.png`; sau `20261115_look-v003_after_gameplay-…_v002.png`. Bộ `before …_v001` có nhãn debug; bộ `after …_v001` là lần thử quá tay (saturation 22, temperature 14, key (1; 0,9; 0,74)), không dùng.
 - **Giá trị chốt (2026-11-15): người dùng chọn bộ ảnh `after …_v004`** — key (1; 0,95; 0,87), saturation 10,5, temperature 4; bảng trên ghi đúng các giá trị này. Lịch sử trong ngày: lần đầu (ảnh `after …_v002`: key (1; 0,93; 0,8), saturation 12, temperature 7) bị nhận xét hơi cam; `_v003` (key (1; 0,95; 0,87), saturation 9, temperature 3); `_v004` (được chọn); `_v005` (key (1; 0,94; 0,83), không chọn). Ảnh hiện hành: `20261115_look-v003_after_gameplay-high-<1start|3highflight|5items>_v004.png`, so với `before …_v002`; `…_1start_v006.png` là ảnh kiểm tra sau khi đặt lại giá trị (lệch trung bình 0,04/255 so với `_v004`, sàn và tường trùng màu). Đo vùng sàn giữa sân trong ảnh `1start` (độ bão hòa HSV): before 0,45 · after v002 0,56 · after v004 0,49 · after v005 0,52. Màu sàn phụ thuộc màu key nhiều hơn saturation/temperature của grading.
 - Chưa kiểm tra: exe build, HUD trên nền mới, Bloom ở cảnh có fireball, hiệu năng ở Low. Bloom gần như không thấy trong 5 trạng thái đã chụp.
+
+## Màu tường và khung sân — Arena colour v001 (2026-11-15, một phần của Mức 2)
+
+Chỉ đổi `_BaseColor` của 5 vật liệu trong `Art/Arena/SchoolGym/Revision_v003/` cho cùng tông với ảnh nền menu (`Art/UI/RoomLobby_v001/Gym_Background.png`: tường be ấm, thép xanh dương) và để thẻ người chơi màu kem ở hai góc trên HUD nổi hơn. Smoothness, mesh, đèn, Volume, sàn, vạch, camera, HUD không đổi. Các vật liệu này dùng chung cho Low và High. [code + ảnh]
+
+| Vật liệu | Dùng cho | Màu cũ | Màu mới |
+|---|---|---|---|
+| `Warm_Ivory_Plaster.mat` | Tường, mặt đỡ khán đài | (0,93; 0,88; 0,76) | (0,88; 0,74; 0,58) |
+| `Ivory_Sills.mat` | Gờ/song/khung cửa sổ, cột tường, khung cửa, cầu thang giữa khán đài, tấm bảng rổ, viền và huy hiệu băng rôn, chụp đèn, **áo trắng của khán giả tĩnh** | (0,98; 0,95; 0,85) | (0,13; 0,36; 0,74) |
+| `Blue_Steel_Rails.mat` | Lan can, dầm mái, hộp đèn | (0,055; 0,14; 0,28) | (0,08; 0,25; 0,58) |
+| `School_Navy_Padding.mat` | Đệm chân tường và chân khán đài, chân khán giả tĩnh | (0,055; 0,16; 0,31) | (0,06; 0,2; 0,45) |
+| `Outdoor_Daylight.mat` (Unlit) | Cảnh ngoài cửa sổ | (1; 1; 1) | (0,85; 0,85; 0,85) |
+
+- Không đổi: `Flat_Coral_Border`, `Bleacher_Oak`, `Blue_Seats`, `School_Banner_Blue/Orange`, `Court_*`, sàn.
+- **Hệ quả đã thấy trong ảnh** (vì không tách mesh): cầu thang giữa khán đài và khung cửa thành xanh; băng rôn xanh mất viền/huy hiệu trắng và lẫn vào khung xanh; băng rôn cam có viền xanh; khán giả tĩnh mặc áo trắng thành áo xanh nên khán đài ít màu hơn. Muốn tách riêng các phần này phải sinh lại mesh (Mức 3).
+- **Đo trên ảnh `1start`** (vùng sau thẻ người chơi, độ sáng luma 0–255; thẻ kem khoảng 240): góc trên trái 165 → 135, góc trên phải 144 → 118; sàn giữa sân không đổi (224, 182, 114). Vùng đo lấy theo khung hình của công cụ chụp (16:9, không HUD); chưa đối chiếu với HUD thật trên exe.
+- Phản chiếu trên sàn: reflection probe là cubemap bake sẵn theo tường cũ, không bake lại; trong 3 ảnh không thấy lệch màu rõ.
+- **Quay về:** `git revert` commit "look: arena wall/trim colours to match menu backdrop" (hoặc đặt lại 5 màu cũ trong bảng).
+- **Cảnh báo ghi đè:** `GymArenaPolishTools.Prepare` đặt lại tất cả màu vật liệu sân về hằng số trong tool; `HudSceneLookTools.Generate` đặt lại `School_Navy_Padding`, `Flat_Coral_Border` và các màu khác nó quản lý. Chạy một trong hai sẽ mất các màu trong bảng này.
+- **Ảnh** (Editor Play Mode, render ngoài màn hình 1920×1080, có post-processing, không HUD, fixture loopback; không phải exe) trong `F:/Dodge&Dislodge/DodgeDislodge_Art/Previews/Current/Gameplay`: trước `20261115_arena-color_before_gameplay-high-<1start|3highflight|5items>_v001.png`; sau (hiện hành) `20261115_arena-color_after_gameplay-high-…_v002.png`. Bộ `after …_v001` là lần thử đầu (tường (0,86; 0,71; 0,54), khung (0,1; 0,3; 0,62): hơi tối).
 
 ### Ba mức đề xuất (chưa làm; chỉ làm khi người dùng ra lệnh cho đúng mức)
 
