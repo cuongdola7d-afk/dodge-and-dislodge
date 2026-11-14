@@ -20,7 +20,7 @@ MonoBehaviour:
   Sky: {r: 0.76, g: 0.77, b: 0.76, a: 1}
   Equator: {r: 0.63, g: 0.59, b: 0.52, a: 1}
   Ground: {r: 0.5, g: 0.44, b: 0.35, a: 1}
-  KeyColor: {r: 1, g: 0.93, b: 0.8, a: 1}
+  KeyColor: {r: 1, g: 0.94, b: 0.83, a: 1}
   KeyEuler: {x: 43, y: 170, z: 0}
   KeyIntensity: 1.5
   ShadowStrength: 0.5

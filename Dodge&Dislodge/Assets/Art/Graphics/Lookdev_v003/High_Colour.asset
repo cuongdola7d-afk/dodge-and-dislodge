@@ -45,7 +45,7 @@ MonoBehaviour:
     m_Value: 0
   saturation:
     m_OverrideState: 1
-    m_Value: 12
+    m_Value: 10.5
 --- !u!114 &7699842918356362347
 MonoBehaviour:
   m_ObjectHideFlags: 3
@@ -61,7 +61,7 @@ MonoBehaviour:
   active: 1
   temperature:
     m_OverrideState: 1
-    m_Value: 7
+    m_Value: 4
   tint:
     m_OverrideState: 1
     m_Value: 0
