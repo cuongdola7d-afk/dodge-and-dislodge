@@ -9,15 +9,15 @@ Ký hiệu: **[code]** đã đối chiếu source/asset ngày 2026-11-14 · **[d
 
 | | |
 |---|---|
-| Thư mục | `Dodge&Dislodge/Builds/M6bWindows_20261114_AccessorySync_v001/DodgeDislodge.exe` (tên thư mục ghi 20261114; build lúc 2026-11-14T19:40:29Z = 2026-11-15 02:40 giờ máy) |
+| Thư mục | `Dodge&Dislodge/Builds/M6bWindows_20261115_LookV003_v001/DodgeDislodge.exe` (build lúc 2026-11-14T20:54:26Z = 2026-11-15 03:54 giờ máy) |
 | Loại | Windows x64 Development, Unity 6000.6.5f1, scene `M6bFrontend` |
-| Protocol | **5** (thêm AccessoryId). Không ghép với `HairHud_v001` (protocol 4) hay cũ hơn. |
-| Revision nguồn | `51e84bf058256edd17ade33debe9e9f5c951fc62261cd3b2ebedd97151f41bb3` (`SessionFlowRevision` trong manifest = `Assets/Resources/SessionFlowRevision.txt`) [code] |
+| Protocol | **5** (không đổi so với `AccessorySync_v001`). Không ghép với `HairHud_v001` (protocol 4) hay cũ hơn. Cùng protocol với `AccessorySync_v001` nhưng khác revision: khi test hai peer vẫn dùng cùng một build. |
+| Revision nguồn | `8ab069cd5e7e85d99bdfae52a07d7cf20f7e7f1012c471179fc070d811e3beef` (`SessionFlowRevision` trong manifest = `Assets/Resources/SessionFlowRevision.txt`). Revision băm script runtime, scene và vài asset UI/catalog; **không băm asset look** trong `Art/Graphics/`. [code] |
 | Manifest | `M6b-build.txt` trong thư mục build |
-| Commit nguồn | `3aa578a4` "net: sync applied accessory via player identity (protocol 5)"; build theo cách A (`Temp/SessionFlowBuild.request`) ngay sau commit đó, working tree sạch. |
-| Trạng thái | **Đã test tay, đạt** — Người dùng test tay 2026-11-15 (Editor + exe `AccessorySync_v001` **cùng máy**, phòng tạo bằng mã, input thật): Apply/Discard qua UI; lobby thấy phụ kiện đối phương; trong trận chạy/cúi/ném; ragdoll trên cả hai màn hình, đứng dậy, sang hiệp; Champion Belt + Navy Tracksuit ôm liền; Short Cape lay khi chạy; exe `HairHud_v001` (protocol 4) không vào được phòng protocol 5. Chưa test hai máy thật. [người dùng] |
+| Commit nguồn | `0570072f` "look: v003 settle on v004 values"; build theo cách A (`Temp/SessionFlowBuild.request`) ngay sau commit đó, working tree sạch. |
+| Trạng thái | **Chưa test exe.** Nội dung mới so với `AccessorySync_v001`: Look v003 (grading ấm, Bloom/Vignette nhẹ, cookie mềm; giá trị chốt theo ảnh `after …_v004`) và phím debug F12 chụp màn hình. Bằng chứng của look: ảnh Editor Play Mode (xem [graphics.md](graphics.md)). Phần đồng bộ phụ kiện đã test tay trên `AccessorySync_v001` (Editor + exe cùng máy, input thật, đạt); chưa test hai máy thật. |
 
-Build đối chứng giữ nguyên: `HairHud_v001` (protocol 4, revision `7082f4c5…`), `SessionFlow_v004` (protocol 3), `SessionFlow_Baseline_v007`, `Accessories_v002`, `Character_v001`, `MainMenu_v001`, `HUD_v003`, `Crowd_v001`, `GraphicsLowHigh_v001`. Cách build/chạy: [build-and-test.md](build-and-test.md).
+Build đối chứng giữ nguyên: `AccessorySync_v001` (protocol 5, revision `51e84bf0…`, look v002; đã test tay đồng bộ phụ kiện), `HairHud_v001` (protocol 4, revision `7082f4c5…`), `SessionFlow_v004` (protocol 3), `SessionFlow_Baseline_v007`, `Accessories_v002`, `Character_v001`, `MainMenu_v001`, `HUD_v003`, `Crowd_v001`, `GraphicsLowHigh_v001`. Cách build/chạy: [build-and-test.md](build-and-test.md).
 
 ## Tính năng hiện hành
 
@@ -33,7 +33,7 @@ Build đối chứng giữ nguyên: `HairHud_v001` (protocol 4, revision `7082f4
 | Di chuyển / nhảy / air control | Smooth Movement v001 + Air control v001 | snapshot | `M1Movement`, `M4c/MovementSettings.asset` | [gameplay.md](gameplay.md) |
 | Vật phẩm | Heal v002, Glue v001, Glove/Fireball v003, Pickup FX v001 | snapshot | `M4bPrototype`, `UtilitySettings.asset` | [gameplay.md](gameplay.md) |
 | Co sân + nháy đỏ | M4c + Shrink flash v001 | snapshot | `M4cSettings`, `M4c/ShrinkSettings.asset` | [gameplay.md](gameplay.md) |
-| Đồ họa Low/High | v001 + Look v003 (2026-11-15: grading ấm, Bloom/Vignette nhẹ, cookie mềm) — đã chụp trước/sau trong Editor, **chưa có trong build, chưa xem trên exe** | — | `M6bGraphics`, `Resources/GraphicsRefinement.asset`, `Art/Graphics/Lookdev_v003/` | [graphics.md](graphics.md) |
+| Đồ họa Low/High | v001 + Look v003 (2026-11-15: grading ấm, Bloom/Vignette nhẹ, cookie mềm) — có trong build `LookV003_v001`; đã chụp trước/sau trong Editor, **chưa xem trên exe** | — | `M6bGraphics`, `Resources/GraphicsRefinement.asset`, `Art/Graphics/Lookdev_v003/` | [graphics.md](graphics.md) |
 | Khán giả | Crowd v001 (96 ghế) | local animation | `M1Crowd`, `GymCrowdProfile.asset` | [graphics.md](graphics.md) |
 
 ## Chưa kiểm tra
