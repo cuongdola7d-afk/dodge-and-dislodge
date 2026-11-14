@@ -9,17 +9,42 @@ using UnityEngine;
 namespace DodgeDislodge.Editor
 {
     // Build the saved, approved scene as-is; never regenerate player or scene assets.
+    [InitializeOnLoad]
     public static class M6bCurrentBuildTools
     {
+        const string Request = "Temp/M6bCurrentBuild.request";
+        const string Result = "Temp/M6bCurrentBuild.result";
+        static M6bCurrentBuildTools() { EditorApplication.update += PollRequest; }
+        static void PollRequest()
+        {
+            if (EditorApplication.isCompiling || EditorApplication.isUpdating ||
+                EditorApplication.isPlayingOrWillChangePlaymode || BuildPipeline.isBuildingPlayer || !File.Exists(Request)) return;
+            string output = File.ReadAllText(Request).Trim();
+            File.Delete(Request);
+            try
+            {
+                string builds = Path.GetFullPath("Builds") + Path.DirectorySeparatorChar;
+                if (!Path.GetFullPath(output).StartsWith(builds, StringComparison.OrdinalIgnoreCase))
+                    throw new BuildFailedException("Requested output must be a new folder inside Builds.");
+                File.WriteAllText(Result, "BUILDING " + output);
+                BuildTo(output);
+                File.WriteAllText(Result, "PASS " + Path.GetFullPath(output));
+            }
+            catch (Exception e) { File.WriteAllText(Result, "FAIL " + e); Debug.LogException(e); }
+        }
         [MenuItem("Dodge & Dislodge/M6b/Build current saved scene (new folder)")]
         public static void Build()
         {
-            M1CrouchRegressionChecks.Run();
-            M6bProjectTools.Validate();
             string directory = "Builds/M6bWindows_" + DateTime.UtcNow.ToString("yyyyMMdd_HHmmss");
             var args = Environment.GetCommandLineArgs();
             for (int i = 0; i + 1 < args.Length; i++)
                 if (args[i] == "-dd-build-output") directory = args[i + 1];
+            BuildTo(directory);
+        }
+        public static void BuildTo(string directory)
+        {
+            M1CrouchRegressionChecks.Run();
+            M6bProjectTools.Validate();
             directory = Path.GetFullPath(directory);
             if (Directory.Exists(directory)) throw new BuildFailedException("Output already exists: " + directory);
             Directory.CreateDirectory(directory);
@@ -40,7 +65,11 @@ namespace DodgeDislodge.Editor
                 "\nAssemblyCSharpSHA256=" + Hash(assembly) +
                 "\nMovementSnapshotSourceSHA256=" + Hash("Assets/Scripts/M1/M1MovementSnapshot.cs") +
                 "\nCrouchStateSourceSHA256=" + Hash("Assets/Scripts/M1/M1CrouchState.cs") +
-                "\nRagdollSchema=10 physical parts; CharacterChoice byte on player identity; M6b ProtocolVersion=2; incompatible with pre-character-choice builds" +
+                "\nAppearanceSourceSHA256=" + Hash("Assets/Scripts/M1/M1AppearanceStore.cs") +
+                "\nHairCatalogSHA256=" + Hash("Assets/Resources/HairCosmeticCatalog.asset") +
+                "\nFrontendTreeSHA256=" + Hash("Assets/M6a/UI/Frontend.uxml") +
+                "\nRagdollSchema=10 physical parts; CharacterChoice byte + owner OutfitId/HairId FixedString64 on player identity; M6b ProtocolVersion=4; incompatible with older character identity builds" +
+                "\nSessionFlowRevision=" + (Resources.Load<TextAsset>("SessionFlowRevision")?.text.Trim()??"not stamped") +
                 "\nCopy the ENTIRE output folder to both PCs. Create a new room; do not mix old and new players (including older HIGH behavior)." +
                 "\nBuild and offline serialization checks passed; two-PC Relay acceptance remains separate.\n";
             File.WriteAllText(Path.Combine(directory, "M6b-build.txt"), manifest);

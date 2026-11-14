@@ -1,0 +1,45 @@
+﻿.character-screen { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background-color: rgb(227,206,177); -unity-background-scale-mode: scale-and-crop; color: rgb(13,40,70); }
+.character-active .art-note { display: none; }
+.character-screen Button { background-color: rgb(255,245,225); border-color: rgb(20,47,74); border-width: 3px; border-bottom-width: 5px; border-radius: 20px; color: rgb(13,40,70); -unity-font-style: bold; transition-property: background-color, border-color, color; transition-duration: .12s; }
+.character-screen Button:hover { background-color: rgb(225,246,249); border-color: rgb(0,173,212); }
+.character-screen Button:focus { border-color: rgb(0,210,230); }
+.character-screen Button:active { background-color: rgb(180,230,241); border-color: rgb(0,132,176); }
+.character-screen Button.selected { background-color: rgb(0,161,231); background-image: url("../../Art/UI/RoomLobby_v001/Ready.png"); color: white; }
+.character-title { position: absolute; top: 2.5%; left: 31%; width: 38%; height: 10%; background-color: rgb(255,247,229); border-color: rgb(16,44,70); border-width: 3px; border-bottom-width: 5px; border-radius: 55px; -unity-text-align: middle-center; }
+.character-brand { position: absolute; left: 2%; top: 1%; width: 25%; height: 17%; -unity-background-scale-mode: scale-to-fit; }
+.character-preview { position: absolute; left: 8%; top: 13%; width: 50%; height: 70%; }
+.character-panel-shadow { position: absolute; left: 59.2%; top: 18%; width: 38%; height: 66%; -unity-background-scale-mode: stretch-to-fill; opacity: .55; }
+.character-panel { position: absolute; left: 59%; top: 17%; width: 38%; height: 66%; padding: 1.6%; background-color: rgb(255,247,229); border-color: rgb(16,44,70); border-width: 3px; border-bottom-width: 6px; border-radius: 36px; }
+.character-customize { height: 13%; -unity-text-align: middle-center; }
+.character-tabs { height: 12%; flex-direction: row; margin-bottom: 3%; }
+.character-tabs Button { width: 33.33%; margin: 0 2px; border-radius: 17px; }
+.character-grid { height: 60%; flex-direction: row; flex-wrap: wrap; align-content: flex-start; }
+.character-screen .character-choice { width: 31.3%; height: 47%; margin: 1%; padding: 0; overflow: hidden; flex-shrink: 0; border-width: 3px; border-radius: 22px; background-color: rgb(255,250,238); }
+.character-screen .character-choice.selected { background-image: none; background-color: rgb(255,254,246); border-color: rgb(0,200,224); color: rgb(13,40,70); }
+.character-thumbnail { height: 75%; width: 100%; }
+.character-choice-name { height: 25%; font-size: 15px; -unity-font-style: bold; -unity-text-align: middle-center; white-space: normal; padding: 0 3px; }
+.character-check { position: absolute; right: 5px; top: 5px; width: 27px; height: 27px; }
+.character-item-name { height: 9%; margin-top: 2%; -unity-text-align: middle-center; background-color: rgb(249,233,209); border-color: rgb(214,191,159); border-bottom-width: 2px; border-radius: 20px; }
+.character-feedback { height: 7%; -unity-text-align: middle-center; }
+.character-turn-controls { position: absolute; left: 19%; width: 30%; top: 79%; height: 6%; flex-direction: row; justify-content: space-between; }
+.character-turn-controls Button { min-width: 19%; border-radius: 25px; background-color: rgb(255,247,229); }
+.character-sex { position: absolute; left: 21%; top: 88%; width: 34%; height: 9%; flex-direction: row; background-color: rgb(255,247,229); border-color: rgb(16,44,70); border-width: 3px; border-bottom-width: 5px; border-radius: 32px; padding: 3px; }
+.character-sex Button { width: 50%; height: 100%; flex-direction: row; align-items: center; justify-content: center; padding: 0 5px; border-color: transparent; border-width: 2px; border-radius: 26px; }
+.character-sex Button:focus { border-color: rgb(0,210,230); }
+.character-sex-portrait { width: 31%; height: 100%; }
+.character-sex-label { -unity-text-align: middle-center; flex-grow: 1; }
+.character-screen .character-back { position: absolute; left: 2%; top: 89%; width: 13%; height: 8%; border-radius: 30px; }
+.character-screen .character-apply { position: absolute; left: 71%; top: 88%; width: 26%; height: 9%; color: white; background-color: rgb(0,158,232); border-color: rgb(13,57,94); border-bottom-width: 7px; border-radius: 34px; -unity-background-scale-mode: stretch-to-fill; }
+.character-screen .character-apply:disabled { background-image: none; background-color: rgb(209,220,224); color: rgb(76,98,115); border-color: rgb(126,147,159); opacity: 1; }
+.character-brand { background-color: rgb(255,247,229); border-color: rgb(20,47,74); border-width: 2px; border-radius: 24px; overflow: hidden; }
+.character-turn-controls { top: 82.5%; height: 5%; }
+.character-screen .character-apply { background-image: url("../../Art/UI/RoomLobby_v001/Ready.png"); }
+.character-screen .character-apply:disabled { background-image: none; }
+.character-choice-name { height: 28%; font-size: 18px; }
+.character-thumbnail { height: 72%; }
+
+.character-screen .character-outfit-choice { width: 31.3%; height: 47%; }
+.character-screen .character-accessory-choice { width: 31.3%; }
+.character-none-host { height: 72%; width: 100%; align-items: center; justify-content: center; }
+.character-none-circle { width: 66px; height: 66px; border-radius: 33px; border-width: 5px; border-color: rgb(119,127,135); }
+.character-none-slash { position: absolute; left: 8px; top: 25.5px; width: 40px; height: 5px; background-color: rgb(119,127,135); rotate: -45deg; border-radius: 2.5px; }

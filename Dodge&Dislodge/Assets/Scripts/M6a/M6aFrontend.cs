@@ -54,7 +54,7 @@ namespace DodgeDislodge.M6a
             createAction = B("create-action"); joinAction = B("join-action"); backAction = B("back");
             readyAction = B("ready-action"); leaveAction = B("leave"); copyAction = B("copy");
             backgroundA = root.Q("background-a"); backgroundB = root.Q("background-b");
-            Image("hero", Theme.BluePortrait); Image("character-portrait", Theme.BluePortrait);
+            Image("hero", Theme.BluePortrait);
             Image("left-portrait", Theme.BluePortrait); Image("right-portrait", Theme.OrangePortrait);
             Image("settings-image", Theme.SettingsIcon); Image("help-image", Theme.HelpIcon);
             Image("logo-ball", Theme.BallIcon); Image("create-image", Theme.BallIcon);
@@ -65,7 +65,7 @@ namespace DodgeDislodge.M6a
             Wire("settings", () => OpenModal("settings"));
             Wire("help", () => OpenModal("help"));
             Wire("back", () => { if (rooms.Busy || navigating || controller.UiConnectCleanupFailed) _ = CancelAndBack(); else Show(View.Main); });
-            Wire("character-back", () => Show(View.Main));
+            Wire("character-back", RequestCharacterBack);
             Wire("create-action", () => _ = Connect(true));
             Wire("join-action", () => _ = Connect(false));
             Wire("leave", () => OpenModal("leave"));
@@ -98,6 +98,7 @@ namespace DodgeDislodge.M6a
             InitializeLobby();
             InitializePlay();
             InitializeMainMenu();
+            InitializeCharacter();
             initialized = true; slideAnchor = Time.unscaledTimeAsDouble;
             Show(View.Main);
             Debug.Log("[M6a] Frontend ready; temporary separate court/character assets. No automatic sign-in or room operation.");
@@ -122,6 +123,7 @@ namespace DodgeDislodge.M6a
             Current = view; nextStatusRefresh = 0;
             LobbyVisible(view == View.Lobby);
             MainMenuVisible(view == View.Main);
+            CharacterVisible(view == View.Character);
             root.EnableInClassList("play-active", view == View.Play);
             M6aPerformance.Instance?.SetCoveredWorld(Visible);
             root.style.display = Visible ? DisplayStyle.Flex : DisplayStyle.None;
@@ -179,6 +181,7 @@ namespace DodgeDislodge.M6a
             mainModalReturn = kind == "settings" ? "settings" : kind == "help" ? "help" : "quit";
             if (rooms.Busy || navigating) return;
             modalKind = kind;
+            B("character-discard").style.display = kind == "character-dirty" ? DisplayStyle.Flex : DisplayStyle.None;
             if (Current == View.Main) mainPreview?.SetVisible(false);
             if (kind == "settings") root.Q<DropdownField>("graphics-quality")?.SetValueWithoutNotify(M6b.M6bGraphics.Instance?.High == true ? "High" : "Low");
             root.Q("settings-controls").style.display = kind == "settings" ? DisplayStyle.Flex : DisplayStyle.None;
@@ -186,11 +189,12 @@ namespace DodgeDislodge.M6a
             if (kind == "settings") { root.Q<Slider>("volume").SetValueWithoutNotify(AudioListener.volume); title = "SETTINGS"; message = "Presentation settings are local to this device."; }
             else if (kind == "help") { title = "HOW TO PLAY"; message = "Private online 1v1. Create a room and share its code. Both players Ready to begin.\n\nWASD camera-relative move / Shift sprint / Ctrl crouch / Space jump / C dash\nMove to face; mouse aim while charging.\nF pickup / hold/release left/right mouse to throw / R cancel\nQ/E use utility / hold G + Q/E to drop / Esc room controls\n\nPrototype visuals. Phone hotspot Join reliability remains under investigation."; }
             else if (kind == "leave") { title = "LEAVE ROOM?"; message = "The creator closes this waiting room. A guest can leave without closing it."; }
+            else if (kind == "character-dirty") { title = "SAVE YOUR LOOK?"; message = "Apply your changes, discard them, or stay here to keep customizing."; }
             else { title = "QUIT GAME?"; message = "Close Dodge & Dislodge?"; }
             root.Q<Label>("modal-title").text = title; root.Q<Label>("modal-message").text = message;
-            B("modal-confirm").style.display = kind == "leave" || kind == "quit" ? DisplayStyle.Flex : DisplayStyle.None;
-            B("modal-confirm").text = kind == "leave" ? "LEAVE ROOM" : "QUIT";
-            B("modal-close").text = kind == "leave" || kind == "quit" ? "CANCEL" : "BACK";
+            B("modal-confirm").style.display = kind == "leave" || kind == "quit" || kind == "character-dirty" ? DisplayStyle.Flex : DisplayStyle.None;
+            B("modal-confirm").text = kind == "character-dirty" ? "APPLY" : kind == "leave" ? "LEAVE ROOM" : "QUIT";
+            B("modal-close").text = kind == "character-dirty" ? "STAY" : kind == "leave" || kind == "quit" ? "CANCEL" : "BACK";
             foreach (string id in new[] { "main", "play-screen", "lobby", "character-screen" }) root.Q(id).SetEnabled(false);
             modal.style.display = DisplayStyle.Flex;
             B("modal-close").Focus();
@@ -203,10 +207,11 @@ namespace DodgeDislodge.M6a
             PlayerPrefs.Save();
             modal.style.display = DisplayStyle.None; modalKind = "";
             foreach (string id in new[] { "main", "play-screen", "lobby", "character-screen" }) root.Q(id).SetEnabled(true);
-            if (Current == View.Main) { mainPreview?.SetVisible(true); B(mainModalReturn).Focus(); } else if (Current == View.Lobby) B("ready-action").Focus();
+            if (Current == View.Main) { mainPreview?.SetVisible(true); B(mainModalReturn).Focus(); } else if (Current == View.Lobby) B("ready-action").Focus(); else if (Current == View.Character) B("character-back").Focus();
         }
         void ConfirmModal()
         {
+            if (modalKind == "character-dirty") { if (ApplyCharacter()) Show(View.Main); return; }
             if (modalKind == "quit") {
 #if UNITY_EDITOR
                 UnityEditor.EditorApplication.isPlaying = false;
@@ -250,6 +255,7 @@ namespace DodgeDislodge.M6a
                 controller.FrontendVisible = controller.ExternalUiBlocksInput = true;
                 if (Current == View.Main) TickMainMenu();
                 else if (Current == View.Lobby) lobbyPreview?.Tick(Time.unscaledDeltaTime);
+                else if (Current == View.Character) characterPreview?.Tick(Time.unscaledDeltaTime);
                 else if (Current != View.Play) AnimateBackground();
                 if (Current == View.Play) RefreshPlayControls();
                 if (Current == View.Lobby) RefreshLobbyControls();
@@ -263,7 +269,7 @@ namespace DodgeDislodge.M6a
                 {
                     if (modalKind.Length != 0) CloseModal();
                     else if (Current == View.Play) { if (controller.UiConnectPending || controller.UiConnectCleanupFailed) _ = CancelAndBack(); else if (!rooms.Busy) Show(View.Main); }
-                    else if (Current == View.Character) Show(View.Main);
+                    else if (Current == View.Character) RequestCharacterBack();
                     else if (Current == View.Lobby) OpenModal("leave");
                 }
             }
@@ -340,6 +346,7 @@ namespace DodgeDislodge.M6a
             RoomLobbyOnScreen=false;
             lobbyPreview?.SetVisible(false);
             mainPreview?.SetVisible(false);
+            CharacterVisible(false);
             M6aPerformance.Instance?.SetCoveredWorld(false);
             if (controller != null) controller.FrontendVisible = controller.ExternalUiBlocksInput = false;
             (root?.panel?.focusController?.focusedElement as VisualElement)?.Blur();

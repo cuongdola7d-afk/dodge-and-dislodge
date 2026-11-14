@@ -21,12 +21,13 @@ namespace DodgeDislodge.M1 {
    bool enabled=settings&&M1ExpressionSettings.TrialEnabled;
    if(expressionCharacter!=Character){expressionCharacter=Character;expressionSkin=null;expressionScope=false;}
    if(!expressionSkin&&settings){
-    expressionSkin=skins.FirstOrDefault(r=>r.sharedMesh==settings.OriginalBody||r.sharedMesh==settings.ExpressionBody);
+    expressionSkin=skins.FirstOrDefault(r=>M1OutfitPresentation.OriginalMesh(r.sharedMesh)==settings.OriginalBody||M1OutfitPresentation.OriginalMesh(r.sharedMesh)==settings.ExpressionBody);
     if(expressionSkin){expressionHead=expressionSkin.bones.First(t=>t.name=="Head");expressionShoulderL=expressionSkin.bones.First(t=>t.name=="Clavicle.L");expressionShoulderR=expressionSkin.bones.First(t=>t.name=="Clavicle.R");expressionFootL=expressionSkin.bones.First(t=>t.name=="Foot.L");expressionFootR=expressionSkin.bones.First(t=>t.name=="Foot.R");}
    }
    if(!expressionSkin||!settings)return;
-   if(!enabled){ResetExpressionPose();expressionSkin.sharedMesh=settings.OriginalBody;blinkShape=gazeShape=-1;return;}
-   if(expressionSkin.sharedMesh!=settings.ExpressionBody){expressionSkin.sharedMesh=settings.ExpressionBody;blinkShape=expressionSkin.sharedMesh.GetBlendShapeIndex("ExpressionBlink");gazeShape=expressionSkin.sharedMesh.GetBlendShapeIndex("ExpressionGazeHorizontal");expressionScope=false;}
+   if(!enabled){ResetExpressionPose();expressionSkin.sharedMesh=outfitPresentation?outfitPresentation.BodyMesh(settings.OriginalBody):settings.OriginalBody;blinkShape=gazeShape=-1;return;}
+   var expressionMesh=outfitPresentation?outfitPresentation.BodyMesh(settings.ExpressionBody):settings.ExpressionBody;
+   if(expressionSkin.sharedMesh!=expressionMesh){expressionSkin.sharedMesh=expressionMesh;blinkShape=expressionSkin.sharedMesh.GetBlendShapeIndex("ExpressionBlink");gazeShape=expressionSkin.sharedMesh.GetBlendShapeIndex("ExpressionGazeHorizontal");expressionScope=false;}
    if(blinkShape<0||gazeShape<0)return;
    if(changedScope||!expressionScope||expressionGeneration!=s.BodyGeneration){
     expressionGeneration=s.BodyGeneration;expressionId=s.AuthenticationId.ToString();int seed=17;foreach(char c in expressionId)seed=unchecked(seed*31+c);seed=unchecked(seed*31+(int)s.BodyGeneration);

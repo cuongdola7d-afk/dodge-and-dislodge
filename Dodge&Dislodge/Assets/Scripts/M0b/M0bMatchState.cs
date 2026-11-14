@@ -11,7 +11,8 @@ namespace DodgeDislodge.M0b
         private readonly NetworkVariable<M0bMatchSnapshot> _state = new NetworkVariable<M0bMatchSnapshot>(
             default, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
         private readonly M0bSnapshotView _view = new M0bSnapshotView();
-        private double _lastClock, _nextRosterCheck;
+        private double _nextRosterCheck;
+        private readonly M0bRoomClock _roomClock = new M0bRoomClock();
         private IM0bSessionContext _context;
         // Tests substitute Lobby/Auth metadata without weakening the real NGO write gate.
         public IM0bSessionContext Context { get => _context ?? (_context = new M0bSessionContext()); set => _context = value; }
@@ -23,11 +24,12 @@ namespace DodgeDislodge.M0b
             {
                 // DA service's network timeline, not the elected player's process clock.
                 var recovery = M0aSessionController.Instance?.Recovery;
-                double sample = recovery != null && recovery.RoomId == Context.RoomId ? recovery.Now : NetworkManager.ServerTime.Time;
-                _lastClock = Math.Max(_lastClock, sample);
-                return _lastClock;
+                string room = Context.RoomId;
+                double sample = !string.IsNullOrEmpty(room) && recovery != null && recovery.RoomId == room ? recovery.Now : NetworkManager.ServerTime.Time;
+                return _roomClock.Sample(room, sample);
             }
         }
+        public void BindFreshRoomClock(string room, double sample) => _roomClock.BindFresh(room, sample);
         public bool CanWrite => !(M0aSessionController.Instance?.Netcode==NetworkManager && M0aSessionController.Instance?.Recovery?.RoomId==Context.RoomId && M0aSessionController.Instance?.Recovery?.LocalStopped==true)
             && !string.IsNullOrEmpty(Context.RoomId) && M0bMatchRules.CanWrite(
             IsSpawned, Context.Connected && NetworkManager.IsConnectedClient, IsOwner,
@@ -45,7 +47,7 @@ namespace DodgeDislodge.M0b
         public override void OnNetworkSpawn()
         {
             _view.Clear();
-            _lastClock = 0;
+            _roomClock.Clear();
             _nextRosterCheck = 0;
             _state.OnValueChanged += OnSnapshot;
             OnSnapshot(default, _state.Value); // Late-join synchronization precedes OnNetworkSpawn.
@@ -54,7 +56,7 @@ namespace DodgeDislodge.M0b
         {
             _state.OnValueChanged -= OnSnapshot;
             _view.Clear();
-            _lastClock = 0;
+            _roomClock.Clear();
         }
         private void OnSnapshot(M0bMatchSnapshot before, M0bMatchSnapshot after) => _view.Accept(after, Context.RoomId);
 

@@ -27,10 +27,26 @@ namespace DodgeDislodge.M0a
         private readonly NetworkVariable<byte> _character = new NetworkVariable<byte>(0,
             NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
         public byte CharacterChoice => _character.Value == 1 ? (byte)1 : (byte)0;
+        private readonly NetworkVariable<FixedString64Bytes> _outfit = new NetworkVariable<FixedString64Bytes>(default,
+            NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
+        private readonly NetworkVariable<FixedString64Bytes> _hair = new NetworkVariable<FixedString64Bytes>(default,
+            NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
+        private FixedString64Bytes _resolvedHairRaw; private byte _resolvedHairSex; private string _resolvedHair;
+        private FixedString64Bytes _resolvedRaw; private byte _resolvedSex; private string _resolvedOutfit; private int _appearanceRevision=-1;
+        public string NetworkDisplayName => _displayName.Value.Length>0?_displayName.Value.ToString():"Player";
+        public string OutfitId {
+            get {if(_resolvedOutfit==null||!_resolvedRaw.Equals(_outfit.Value)||_resolvedSex!=CharacterChoice){_resolvedRaw=_outfit.Value;_resolvedSex=CharacterChoice;_resolvedOutfit=DodgeDislodge.M1.M1OutfitCatalog.ValidId(_outfit.Value.ToString(),CharacterChoice);}return _resolvedOutfit;}
+        }
+        public string HairId {
+            get {if(_resolvedHair==null||!_resolvedHairRaw.Equals(_hair.Value)||_resolvedHairSex!=CharacterChoice){_resolvedHairRaw=_hair.Value;_resolvedHairSex=CharacterChoice;_resolvedHair=DodgeDislodge.M1.M1HairCatalog.ValidId(_hair.Value.ToString(),CharacterChoice);}return _resolvedHair;}
+        }
         public bool SetCharacterChoice(byte choice)
         {
             if (!IsSpawned || !IsOwner || choice > 1) return false;
-            _character.Value = choice; return true;
+            _character.Value = choice;
+            _outfit.Value = new FixedString64Bytes(DodgeDislodge.M1.M1OutfitCatalog.ValidId(DodgeDislodge.M1.M1AppearanceStore.SavedOutfit(choice),choice));
+            _hair.Value = new FixedString64Bytes(DodgeDislodge.M1.M1HairCatalog.ValidId(DodgeDislodge.M1.M1AppearanceStore.SavedHair(choice),choice));
+            return true;
         }
 
         public override void OnNetworkSpawn()
@@ -46,9 +62,8 @@ namespace DodgeDislodge.M0a
                 _displayName.Value = new FixedString128Bytes(local.DisplayName);
                 if(local.Netcode==NetworkManager)
                 {
-                    var config=Resources.Load<DodgeDislodge.M1.M1CharacterTestSettings>("CharacterTestSettings");
-                    string fallback=config&&config.LocalCharacter==DodgeDislodge.M1.M1CharacterChoice.Female?"female":"male";
-                    SetCharacterChoice(string.Equals(M0aLocalSettings.Argument(System.Environment.GetCommandLineArgs(),"-dd-character",fallback),"female",System.StringComparison.OrdinalIgnoreCase)?(byte)1:(byte)0);
+                    SetCharacterChoice(DodgeDislodge.M1.M1AppearanceStore.EffectiveCharacter);
+                    _appearanceRevision=DodgeDislodge.M1.M1AppearanceStore.Revision;
                 }
                 var start = new Vector3(_side.Value == 0 ? -5 : 5, 1, 0);
                 if(GetComponent<DodgeDislodge.M1.M1Movement>()!=null) {start.y=0;transform.SetPositionAndRotation(start,Quaternion.identity);}
@@ -67,6 +82,10 @@ namespace DodgeDislodge.M0a
 
         private void Update()
         {
+            var appearanceOwner=M0aSessionController.Instance;
+            if(IsSpawned&&IsOwner&&appearanceOwner?.Netcode==NetworkManager&&AuthenticationId==appearanceOwner.PlayerId&&_appearanceRevision!=DodgeDislodge.M1.M1AppearanceStore.Revision){
+                SetCharacterChoice(DodgeDislodge.M1.M1AppearanceStore.EffectiveCharacter);_appearanceRevision=DodgeDislodge.M1.M1AppearanceStore.Revision;
+            }
             if(GetComponent<DodgeDislodge.M1.M1Movement>()!=null)return;
             var local = M0aSessionController.Instance;
             // Ownership alone must not turn an abandoned remote body into a controllable local player.
@@ -94,6 +113,7 @@ namespace DodgeDislodge.M0a
         private void OnGUI()
         {
             if (LobbyHidesNameTag) return;
+            if (DodgeDislodge.M6b.M6bMatchUi.Instance?.OverheadNamesActive == true) return;
             if (!IsSpawned || Camera.main == null) return;
             var point = Camera.main.WorldToScreenPoint(transform.position + Vector3.up * 1.5f);
             if (point.z <= 0) return;

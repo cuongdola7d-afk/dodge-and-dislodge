@@ -16,21 +16,132 @@ MonoBehaviour:
   - Id: hair.default.male
     Male: 1
     Female: 0
+    DisplayName: CLASSIC TUFT
+    CharacterSelectable: 1
+    MaleThumbnail: {fileID: 2800000, guid: 3333a4b1e12b32d4ca833fa1282c89b5, type: 3}
+    FemaleThumbnail: {fileID: 0}
     HeadLocalMesh: {fileID: 0}
     Material: {fileID: 0}
     MaleRenderer: DD_CurrentHair_Crouch_v011
-    FemaleRenderer: 
+    FemaleRenderer:
   - Id: hair.default.female
     Male: 0
     Female: 1
+    DisplayName: HIGH PONYTAIL
+    CharacterSelectable: 1
+    MaleThumbnail: {fileID: 0}
+    FemaleThumbnail: {fileID: 2800000, guid: 27f8e38ec8f15ef428b09f6af429c9ed, type: 3}
     HeadLocalMesh: {fileID: 0}
     Material: {fileID: 0}
-    MaleRenderer: 
+    MaleRenderer:
     FemaleRenderer: DD_Female_Hair
+  - Id: hair.mohawk.brown.v1
+    Male: 1
+    Female: 0
+    DisplayName: MOHAWK
+    CharacterSelectable: 1
+    MaleThumbnail: {fileID: 2800000, guid: 6adc4f96208be944c97740d65dfaa714, type: 3}
+    FemaleThumbnail: {fileID: 0}
+    HeadLocalMesh: {fileID: 4300000, guid: a53df12391b89644e9121cc2ee685d84, type: 2}
+    Material: {fileID: 2100000, guid: 408d772733c86a748bca96a21746d3a2, type: 2}
+    MaleRenderer:
+    FemaleRenderer:
   - Id: hair.ivy_league.brown.v1
     Male: 1
-    Female: 1
+    Female: 0
+    DisplayName: IVY LEAGUE
+    CharacterSelectable: 1
+    MaleThumbnail: {fileID: 2800000, guid: f8f0d080f41f066449144b98a20f2f61, type: 3}
+    FemaleThumbnail: {fileID: 0}
     HeadLocalMesh: {fileID: 4300000, guid: a50b1fec5dbfa77438967a69fd75a9b2, type: 2}
     Material: {fileID: 2100000, guid: 408d772733c86a748bca96a21746d3a2, type: 2}
-    MaleRenderer: 
-    FemaleRenderer: 
+    MaleRenderer:
+    FemaleRenderer:
+  - Id: hair.curls.brown.v1
+    Male: 1
+    Female: 0
+    DisplayName: CURLS
+    CharacterSelectable: 1
+    MaleThumbnail: {fileID: 2800000, guid: 1b9857f55d7f8404394c0920db4388fe, type: 3}
+    FemaleThumbnail: {fileID: 0}
+    HeadLocalMesh: {fileID: 4300000, guid: 16554106d1aff7d48b90d396342780d6, type: 2}
+    Material: {fileID: 2100000, guid: 408d772733c86a748bca96a21746d3a2, type: 2}
+    MaleRenderer:
+    FemaleRenderer:
+  - Id: hair.modern_bowl.brown.v1
+    Male: 1
+    Female: 0
+    DisplayName: MODERN BOWL
+    CharacterSelectable: 1
+    MaleThumbnail: {fileID: 2800000, guid: d043222fbb6dbfc43bb67e8b04c27d4a, type: 3}
+    FemaleThumbnail: {fileID: 0}
+    HeadLocalMesh: {fileID: 4300000, guid: 7db213669cb350644b3a257d1e646a53, type: 2}
+    Material: {fileID: 2100000, guid: 408d772733c86a748bca96a21746d3a2, type: 2}
+    MaleRenderer:
+    FemaleRenderer:
+  - Id: hair.soft_mullet.brown.v1
+    Male: 1
+    Female: 0
+    DisplayName: SOFT MULLET
+    CharacterSelectable: 1
+    MaleThumbnail: {fileID: 2800000, guid: 75bc8d7d965717e4893c398cc68871d9, type: 3}
+    FemaleThumbnail: {fileID: 0}
+    HeadLocalMesh: {fileID: 4300000, guid: 8ae6bce66a7a58042b30dd0ad7ae2c08, type: 2}
+    Material: {fileID: 2100000, guid: 408d772733c86a748bca96a21746d3a2, type: 2}
+    MaleRenderer:
+    FemaleRenderer:
+  - Id: hair.twin_buns.brown.v1
+    Male: 0
+    Female: 1
+    DisplayName: TWIN BUNS
+    CharacterSelectable: 1
+    MaleThumbnail: {fileID: 0}
+    FemaleThumbnail: {fileID: 2800000, guid: 7d3991214a3d9b644a95fc7102d269c8, type: 3}
+    HeadLocalMesh: {fileID: 4300000, guid: b214cacec90d4854a9ca5142586897c7, type: 2}
+    Material: {fileID: 2100000, guid: 408d772733c86a748bca96a21746d3a2, type: 2}
+    MaleRenderer:
+    FemaleRenderer:
+  - Id: hair.short_wolf_cut.brown.v1
+    Male: 0
+    Female: 1
+    DisplayName: SHORT WOLF CUT
+    CharacterSelectable: 1
+    MaleThumbnail: {fileID: 0}
+    FemaleThumbnail: {fileID: 2800000, guid: ef5727f3f271b984fa89b8ab4dd0aa27, type: 3}
+    HeadLocalMesh: {fileID: 4300000, guid: a77bad745753c1043bdf38a11c9a4186, type: 2}
+    Material: {fileID: 2100000, guid: 408d772733c86a748bca96a21746d3a2, type: 2}
+    MaleRenderer:
+    FemaleRenderer:
+  - Id: hair.asymmetric_pixie.brown.v1
+    Male: 0
+    Female: 1
+    DisplayName: ASYMMETRIC PIXIE
+    CharacterSelectable: 1
+    MaleThumbnail: {fileID: 0}
+    FemaleThumbnail: {fileID: 2800000, guid: 0ac88ff8a3a477a4280893380a9b450a, type: 3}
+    HeadLocalMesh: {fileID: 4300000, guid: 091abaaf69f96ce4495c47d8bdba4591, type: 2}
+    Material: {fileID: 2100000, guid: 408d772733c86a748bca96a21746d3a2, type: 2}
+    MaleRenderer:
+    FemaleRenderer:
+  - Id: hair.hime_cut.brown.v1
+    Male: 0
+    Female: 1
+    DisplayName: HIME CUT
+    CharacterSelectable: 1
+    MaleThumbnail: {fileID: 0}
+    FemaleThumbnail: {fileID: 2800000, guid: b2a20f394e2924340967cd32102d69ac, type: 3}
+    HeadLocalMesh: {fileID: 4300000, guid: 11ed0ae35bd754a4e89e7d08130e4e7b, type: 2}
+    Material: {fileID: 2100000, guid: 408d772733c86a748bca96a21746d3a2, type: 2}
+    MaleRenderer:
+    FemaleRenderer:
+  - Id: hair.double_bubble_braids.brown.v1
+    Male: 0
+    Female: 1
+    DisplayName: DOUBLE BUBBLE BRAIDS
+    CharacterSelectable: 1
+    MaleThumbnail: {fileID: 0}
+    FemaleThumbnail: {fileID: 2800000, guid: 0e181f701c4ae1c4d9ce2e61dd4beff4, type: 3}
+    HeadLocalMesh: {fileID: 4300000, guid: 83b2ce6d2fe88444cb39d147d078ce20, type: 2}
+    Material: {fileID: 2100000, guid: 408d772733c86a748bca96a21746d3a2, type: 2}
+    MaleRenderer:
+    FemaleRenderer:

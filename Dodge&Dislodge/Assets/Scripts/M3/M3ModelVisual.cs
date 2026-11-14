@@ -26,6 +26,9 @@ namespace DodgeDislodge.M3 {
   public Transform[] Bones=>bones;
   public M3ModelSettings Settings=>settings;
   readonly M1HairPresentation hairPresentation;
+  readonly M1OutfitPresentation outfitPresentation;
+  readonly M1AccessoryPresentation accessoryPresentation;
+  string requestedHair="hair.default";
   readonly M3ModelSettings settings;readonly Transform[] bones;readonly SkinnedMeshRenderer[] skins;
   readonly Vector3[] restP,restScale;readonly Quaternion[] restR;readonly float[] lengths;
   readonly List<SurfacePoint> surface=new List<SurfacePoint>();
@@ -42,6 +45,9 @@ namespace DodgeDislodge.M3 {
    settings=config;Generation=body.Generation;AuthenticationId=body.AuthenticationId.ToString();
    Root=UnityEngine.Object.Instantiate(config.Prefab);Root.name="Male visual ONLY / "+AuthenticationId+" / generation "+Generation;
    hairPresentation=M1HairPresentation.Ensure(Root,source?source.PresentedCharacter:(byte)(config.Prefab.name.Contains("Female")?1:0));
+   outfitPresentation=M1OutfitPresentation.Ensure(Root,source?source.PresentedCharacter:(byte)(config.Prefab.name.Contains("Female")?1:0));
+   outfitPresentation.Apply(source?source.RequestedOutfitId:"");
+   accessoryPresentation=M1AccessoryPresentation.Ensure(Root,source?source.PresentedCharacter:(byte)(config.Prefab.name.Contains("Female")?1:0));accessoryPresentation.Apply(source?source.RequestedAccessoryId:M1AccessoryCatalog.None);
    M1ToyLook.Attach(Root);
    var animator=Root.GetComponent<Animator>();if(animator){animator.runtimeAnimatorController=null;animator.applyRootMotion=false;animator.enabled=false;}
    skins=Root.GetComponentsInChildren<SkinnedMeshRenderer>(true);bones=skins.First(s=>s.name.Contains("Body")).bones;
@@ -49,8 +55,8 @@ namespace DodgeDislodge.M3 {
    Transform Find(string n)=>bones.First(t=>t.name==n);head=Find("Head");hips=Find("Hips");halo=Root.transform.Find("StunHalo");stunEyes=head.Find("StunEyes");haloAnchorLocal=head.InverseTransformPoint(Root.transform.TransformPoint(new Vector3(0,1.80f,0)));
    Limb Make(string suffix,int part,bool arm){var upper=Find((arm?"UpperArm.":"Thigh.")+suffix);var lower=Find((arm?"ForeArm.":"Shin.")+suffix);return new Limb{Upper=upper,Lower=lower,End=Find((arm?"Hand.":"Foot.")+suffix),RestDirection=Root.transform.InverseTransformDirection(lower.position-upper.position).normalized,Part=part,Side=suffix=="L"?-1:1,Arm=arm,RestUpperRotation=upper.rotation,RestLowerRotation=lower.rotation};}
    limbs=new[]{Make("L",2,true),Make("R",3,true),Make("L",4,false),Make("R",5,false)};
-   foreach(var skin in skins){skin.updateWhenOffscreen=true;skin.forceMatrixRecalculationPerRender=true;for(int i=0;i<skin.sharedMesh.blendShapeCount;i++)skin.SetBlendShapeWeight(i,0);CacheSurface(skin);}
-   SelectHair(source?source.HairIndex:0,source?source.HairVisible:true);
+   foreach(var skin in skins){skin.updateWhenOffscreen=true;skin.forceMatrixRecalculationPerRender=true;for(int i=0;i<skin.sharedMesh.blendShapeCount;i++)skin.SetBlendShapeWeight(i,0);if(!skin.name.StartsWith("Accessory /"))CacheSurface(skin);}
+   requestedHair=source?source.RequestedHairId:"hair.default";SelectHair(source?source.HairIndex:0,source?source.HairVisible:true);
    worn=new M1WornGlove(Root.transform,skins);Phase=body.Phase;blendAt=body.SimulatedSeconds;
    // Only a newly accepted hit can blend from a live animation. Late join/restore samples current pose directly.
    if(source&&source.ModelVisible&&(body.Phase==M3Phase.Ragdoll||body.Phase==M3Phase.Eliminated)&&body.SimulatedSeconds-body.PhaseAt<.15){
@@ -62,14 +68,15 @@ namespace DodgeDislodge.M3 {
    // 26 support directions per dominant bone. Cached once; no BakeMesh/vertex arrays per frame.
    var mesh=skin.sharedMesh;if(!mesh.isReadable)return;var vertices=mesh.vertices;var weights=mesh.boneWeights;var bind=mesh.bindposes;
    var directions=new List<Vector3>();for(int x=-1;x<=1;x++)for(int y=-1;y<=1;y++)for(int z=-1;z<=1;z++)if(x!=0||y!=0||z!=0)directions.Add(new Vector3(x,y,z).normalized);
+   var visibleVertices=new HashSet<int>(Enumerable.Range(0,mesh.subMeshCount).SelectMany(i=>mesh.GetIndices(i)));
    int count=skin.bones.Length*26;var scores=Enumerable.Repeat(float.NegativeInfinity,count).ToArray();var points=new Vector3[count];
-   for(int v=0;v<vertices.Length;v++){var w=weights[v];int index=w.boneIndex0;float weight=w.weight0;if(w.weight1>weight){index=w.boneIndex1;weight=w.weight1;}if(w.weight2>weight){index=w.boneIndex2;weight=w.weight2;}if(w.weight3>weight)index=w.boneIndex3;if(index>=bind.Length)continue;
+   for(int v=0;v<vertices.Length;v++){if(!visibleVertices.Contains(v))continue;var w=weights[v];int index=w.boneIndex0;float weight=w.weight0;if(w.weight1>weight){index=w.boneIndex1;weight=w.weight1;}if(w.weight2>weight){index=w.boneIndex2;weight=w.weight2;}if(w.weight3>weight)index=w.boneIndex3;if(index>=bind.Length)continue;
     var p=bind[index].MultiplyPoint3x4(vertices[v]);for(int d=0;d<26;d++){int i=index*26+d;float score=Vector3.Dot(p,directions[d]);if(score>scores[i]){scores[i]=score;points[i]=p;}}
    }
    for(int i=0;i<count;i++)if(float.IsFinite(scores[i]))surface.Add(new SurfacePoint{Bone=skin.bones[i/26],Skin=skin,Local=points[i]});
   }
   public void SelectHair(int index,bool visible){
-   hair=index;hairVisible=visible;hairPresentation.Apply(M1HairPresentation.RequestedId,visible);
+   hair=index;hairVisible=visible;hairPresentation.Apply(requestedHair,visible);
   }
 
   static Quaternion Limited(Quaternion q,float degrees)=>Quaternion.RotateTowards(Quaternion.identity,q,degrees);
@@ -96,7 +103,7 @@ namespace DodgeDislodge.M3 {
   public void Present(M3Body body,float width,float depth,M1CharacterVisual source,bool visible){
    if(body.Generation!=Generation||body.AuthenticationId.ToString()!=AuthenticationId)return;
    if(Phase!=body.Phase){entry=Capture();blendAt=body.SimulatedSeconds;blendSeconds=settings.PhaseBlendSeconds;Phase=body.Phase;}
-   if(source)SelectHair(source.HairIndex,source.HairVisible);
+   if(source){outfitPresentation.Apply(source.RequestedOutfitId);accessoryPresentation.Apply(source.RequestedAccessoryId);requestedHair=source.RequestedHairId;SelectHair(source.HairIndex,source.HairVisible);}
    for(int i=0;i<bones.Length;i++){bones[i].localPosition=restP[i];bones[i].localRotation=restR[i];bones[i].localScale=restScale[i];}
    Quaternion physicsRotation=body.Torso.Rotation;if(Quaternion.Dot(physicsRotation,physicsRotation)<.5f)physicsRotation=Quaternion.identity;
    Quaternion rotation=physicsRotation;Vector3 position=body.Torso.Position-rotation*M3Rules.Offset(0);

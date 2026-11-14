@@ -1,0 +1,375 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 52b7f8dafd5d4684aaabf10ce5d45f03, type: 3}
+  m_Name: AccessoryCatalog
+  m_EditorClassIdentifier: Assembly-CSharp::DodgeDislodge.M1.M1AccessoryCatalog
+  Items:
+  - Id: accessory.none
+    DisplayName: None
+    Character: 0
+    Mesh: {fileID: 0}
+    Bones: []
+    Materials: []
+    Thumbnail: {fileID: 0}
+  - Id: accessory.gold_chain.v1
+    DisplayName: GOLD CHAIN
+    Character: 0
+    Mesh: {fileID: 4300000, guid: 7d36557f0635a184dbc7a34929e802d3, type: 2}
+    Bones:
+    - Root
+    - Hips
+    - Spine
+    - Head
+    - Clavicle.L
+    - UpperArm.L
+    - ForeArm.L
+    - Hand.L
+    - Clavicle.R
+    - UpperArm.R
+    - ForeArm.R
+    - Hand.R
+    - Hip.L
+    - Thigh.L
+    - Shin.L
+    - Foot.L
+    - Hip.R
+    - Thigh.R
+    - Shin.R
+    - Foot.R
+    Materials:
+    - {fileID: 2100000, guid: 33659a5305714c54e9a398e6d0806080, type: 2}
+    Thumbnail: {fileID: 2800000, guid: ea4b0a77f626273438c7c25aee65923f, type: 3}
+  - Id: accessory.silver_helix.v1
+    DisplayName: SILVER HELIX
+    Character: 0
+    Mesh: {fileID: 4300000, guid: 717512e622fc0244c9fd572d6bf538c8, type: 2}
+    Bones:
+    - Root
+    - Hips
+    - Spine
+    - Head
+    - Clavicle.L
+    - UpperArm.L
+    - ForeArm.L
+    - Hand.L
+    - Clavicle.R
+    - UpperArm.R
+    - ForeArm.R
+    - Hand.R
+    - Hip.L
+    - Thigh.L
+    - Shin.L
+    - Foot.L
+    - Hip.R
+    - Thigh.R
+    - Shin.R
+    - Foot.R
+    Materials:
+    - {fileID: 2100000, guid: e156393c70d999042ad0bf8449ad5a58, type: 2}
+    Thumbnail: {fileID: 2800000, guid: 19439a5ac6c57074d8dfc61104e31af6, type: 3}
+  - Id: accessory.black_shades.v1
+    DisplayName: BLACK SHADES
+    Character: 0
+    Mesh: {fileID: 4300000, guid: c263847fac538794bb56438eb62445f3, type: 2}
+    Bones:
+    - Root
+    - Hips
+    - Spine
+    - Head
+    - Clavicle.L
+    - UpperArm.L
+    - ForeArm.L
+    - Hand.L
+    - Clavicle.R
+    - UpperArm.R
+    - ForeArm.R
+    - Hand.R
+    - Hip.L
+    - Thigh.L
+    - Shin.L
+    - Foot.L
+    - Hip.R
+    - Thigh.R
+    - Shin.R
+    - Foot.R
+    Materials:
+    - {fileID: 2100000, guid: bbe90667f1557414c9bded451d5e9b8e, type: 2}
+    - {fileID: 2100000, guid: 890a4cbe02185e7499c33b8f01718c8b, type: 2}
+    Thumbnail: {fileID: 2800000, guid: 97389f16b25124f41b32ec5ce78e32ee, type: 3}
+  - Id: accessory.champion_belt.v1
+    DisplayName: CHAMPION BELT
+    Character: 0
+    Mesh: {fileID: 4300000, guid: 44bca4e6a90b67c41a164cdb22ec5f02, type: 2}
+    Bones:
+    - Root
+    - Hips
+    - Spine
+    - Head
+    - Clavicle.L
+    - UpperArm.L
+    - ForeArm.L
+    - Hand.L
+    - Clavicle.R
+    - UpperArm.R
+    - ForeArm.R
+    - Hand.R
+    - Hip.L
+    - Thigh.L
+    - Shin.L
+    - Foot.L
+    - Hip.R
+    - Thigh.R
+    - Shin.R
+    - Foot.R
+    Materials:
+    - {fileID: 2100000, guid: bbe90667f1557414c9bded451d5e9b8e, type: 2}
+    - {fileID: 2100000, guid: 33659a5305714c54e9a398e6d0806080, type: 2}
+    - {fileID: 2100000, guid: 84b50b0dbb3a17144bf3c9bd7e620eef, type: 2}
+    Thumbnail: {fileID: 2800000, guid: 196e312cd80bb934dbd7605af53eb853, type: 3}
+  - Id: accessory.headphones.v1
+    DisplayName: HEADPHONES
+    Character: 0
+    Mesh: {fileID: 4300000, guid: d540eb608e681a04e86fab0675b87c19, type: 2}
+    Bones:
+    - Root
+    - Hips
+    - Spine
+    - Head
+    - Clavicle.L
+    - UpperArm.L
+    - ForeArm.L
+    - Hand.L
+    - Clavicle.R
+    - UpperArm.R
+    - ForeArm.R
+    - Hand.R
+    - Hip.L
+    - Thigh.L
+    - Shin.L
+    - Foot.L
+    - Hip.R
+    - Thigh.R
+    - Shin.R
+    - Foot.R
+    Materials:
+    - {fileID: 2100000, guid: d061f946125bfa7469c99491b8abf11c, type: 2}
+    - {fileID: 2100000, guid: bbe90667f1557414c9bded451d5e9b8e, type: 2}
+    - {fileID: 2100000, guid: 5c614789c9b3fd04ebeaf645b44bb02d, type: 2}
+    Thumbnail: {fileID: 2800000, guid: 4e2d7e48de492924bb0f328ea7133da7, type: 3}
+  - Id: accessory.short_cape.v1
+    DisplayName: SHORT CAPE
+    Character: 0
+    Mesh: {fileID: 4300000, guid: 43b597381363edd40b7de6c67b744faa, type: 2}
+    Bones:
+    - Root
+    - Hips
+    - Spine
+    - Head
+    - Clavicle.L
+    - UpperArm.L
+    - ForeArm.L
+    - Hand.L
+    - Clavicle.R
+    - UpperArm.R
+    - ForeArm.R
+    - Hand.R
+    - Hip.L
+    - Thigh.L
+    - Shin.L
+    - Foot.L
+    - Hip.R
+    - Thigh.R
+    - Shin.R
+    - Foot.R
+    Materials:
+    - {fileID: 2100000, guid: eda0b2bcc238b7447a806751435d966a, type: 2}
+    Thumbnail: {fileID: 2800000, guid: f8e1693ffa01aa74c925a0134a82cadf, type: 3}
+  - Id: accessory.none
+    DisplayName: None
+    Character: 1
+    Mesh: {fileID: 0}
+    Bones: []
+    Materials: []
+    Thumbnail: {fileID: 0}
+  - Id: accessory.gold_chain.v1
+    DisplayName: GOLD CHAIN
+    Character: 1
+    Mesh: {fileID: 4300000, guid: 34e1a22217ccc5646af0a2fd0676af45, type: 2}
+    Bones:
+    - Root
+    - Hips
+    - Spine
+    - Head
+    - Clavicle.L
+    - UpperArm.L
+    - ForeArm.L
+    - Hand.L
+    - Clavicle.R
+    - UpperArm.R
+    - ForeArm.R
+    - Hand.R
+    - Hip.L
+    - Thigh.L
+    - Shin.L
+    - Foot.L
+    - Hip.R
+    - Thigh.R
+    - Shin.R
+    - Foot.R
+    Materials:
+    - {fileID: 2100000, guid: 33659a5305714c54e9a398e6d0806080, type: 2}
+    Thumbnail: {fileID: 2800000, guid: 1d2b1e3c9eb4c9648ab999a01d5bf7d5, type: 3}
+  - Id: accessory.silver_helix.v1
+    DisplayName: SILVER HELIX
+    Character: 1
+    Mesh: {fileID: 4300000, guid: 1cd73877a45896b46bebeda01e7e47b6, type: 2}
+    Bones:
+    - Root
+    - Hips
+    - Spine
+    - Head
+    - Clavicle.L
+    - UpperArm.L
+    - ForeArm.L
+    - Hand.L
+    - Clavicle.R
+    - UpperArm.R
+    - ForeArm.R
+    - Hand.R
+    - Hip.L
+    - Thigh.L
+    - Shin.L
+    - Foot.L
+    - Hip.R
+    - Thigh.R
+    - Shin.R
+    - Foot.R
+    Materials:
+    - {fileID: 2100000, guid: e156393c70d999042ad0bf8449ad5a58, type: 2}
+    Thumbnail: {fileID: 2800000, guid: 60509e6ca45d1004b875f877c882f34e, type: 3}
+  - Id: accessory.black_shades.v1
+    DisplayName: BLACK SHADES
+    Character: 1
+    Mesh: {fileID: 4300000, guid: 87c73d7d3dc337c4cb33382c80db2816, type: 2}
+    Bones:
+    - Root
+    - Hips
+    - Spine
+    - Head
+    - Clavicle.L
+    - UpperArm.L
+    - ForeArm.L
+    - Hand.L
+    - Clavicle.R
+    - UpperArm.R
+    - ForeArm.R
+    - Hand.R
+    - Hip.L
+    - Thigh.L
+    - Shin.L
+    - Foot.L
+    - Hip.R
+    - Thigh.R
+    - Shin.R
+    - Foot.R
+    Materials:
+    - {fileID: 2100000, guid: bbe90667f1557414c9bded451d5e9b8e, type: 2}
+    - {fileID: 2100000, guid: 890a4cbe02185e7499c33b8f01718c8b, type: 2}
+    Thumbnail: {fileID: 2800000, guid: c5614cd1e92562b429befe6f95e51245, type: 3}
+  - Id: accessory.champion_belt.v1
+    DisplayName: CHAMPION BELT
+    Character: 1
+    Mesh: {fileID: 4300000, guid: b3b7d4e80b79f5546b92babd97e679b2, type: 2}
+    Bones:
+    - Root
+    - Hips
+    - Spine
+    - Head
+    - Clavicle.L
+    - UpperArm.L
+    - ForeArm.L
+    - Hand.L
+    - Clavicle.R
+    - UpperArm.R
+    - ForeArm.R
+    - Hand.R
+    - Hip.L
+    - Thigh.L
+    - Shin.L
+    - Foot.L
+    - Hip.R
+    - Thigh.R
+    - Shin.R
+    - Foot.R
+    Materials:
+    - {fileID: 2100000, guid: bbe90667f1557414c9bded451d5e9b8e, type: 2}
+    - {fileID: 2100000, guid: 33659a5305714c54e9a398e6d0806080, type: 2}
+    - {fileID: 2100000, guid: 84b50b0dbb3a17144bf3c9bd7e620eef, type: 2}
+    Thumbnail: {fileID: 2800000, guid: e119cd98387e67141ac85a9360c33a86, type: 3}
+  - Id: accessory.headphones.v1
+    DisplayName: HEADPHONES
+    Character: 1
+    Mesh: {fileID: 4300000, guid: 596576d2b38a0684caae3440a2642b16, type: 2}
+    Bones:
+    - Root
+    - Hips
+    - Spine
+    - Head
+    - Clavicle.L
+    - UpperArm.L
+    - ForeArm.L
+    - Hand.L
+    - Clavicle.R
+    - UpperArm.R
+    - ForeArm.R
+    - Hand.R
+    - Hip.L
+    - Thigh.L
+    - Shin.L
+    - Foot.L
+    - Hip.R
+    - Thigh.R
+    - Shin.R
+    - Foot.R
+    Materials:
+    - {fileID: 2100000, guid: d061f946125bfa7469c99491b8abf11c, type: 2}
+    - {fileID: 2100000, guid: bbe90667f1557414c9bded451d5e9b8e, type: 2}
+    - {fileID: 2100000, guid: 5c614789c9b3fd04ebeaf645b44bb02d, type: 2}
+    Thumbnail: {fileID: 2800000, guid: 108fa8525d6b8da479f3129e8e7d39b9, type: 3}
+  - Id: accessory.short_cape.v1
+    DisplayName: SHORT CAPE
+    Character: 1
+    Mesh: {fileID: 4300000, guid: e6da12a91a528094f8f6faa394fdf76f, type: 2}
+    Bones:
+    - Root
+    - Hips
+    - Spine
+    - Head
+    - Clavicle.L
+    - UpperArm.L
+    - ForeArm.L
+    - Hand.L
+    - Clavicle.R
+    - UpperArm.R
+    - ForeArm.R
+    - Hand.R
+    - Hip.L
+    - Thigh.L
+    - Shin.L
+    - Foot.L
+    - Hip.R
+    - Thigh.R
+    - Shin.R
+    - Foot.R
+    Materials:
+    - {fileID: 2100000, guid: eda0b2bcc238b7447a806751435d966a, type: 2}
+    Thumbnail: {fileID: 2800000, guid: 746e2de7ddcd40c4188a117aa0863c53, type: 3}

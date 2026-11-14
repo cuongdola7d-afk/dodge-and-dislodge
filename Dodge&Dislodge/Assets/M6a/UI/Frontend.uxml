@@ -4,6 +4,7 @@
     <ui:Style src="RoomLobby.uss" />
     <ui:Style src="Play.uss" />
     <ui:Style src="MainMenu.uss" />
+    <ui:Style src="Character.uss" />
     <ui:VisualElement name="frontend" class="frontend">
         <ui:VisualElement name="background-a" class="background" picking-mode="Ignore" />
         <ui:VisualElement name="background-b" class="background" picking-mode="Ignore" />
@@ -128,14 +129,32 @@ Share your code and hit the court!" class="play-description" picking-mode="Ignor
             <ui:Button name="leave" text="LEAVE ROOM" class="room-leave"><ui:VisualElement class="room-leave-arrow" picking-mode="Ignore" /></ui:Button>
             <ui:Label name="copy-status" class="room-copy-status" />
         </ui:VisualElement>
-        <ui:VisualElement name="character-screen" class="screen placeholder-screen">
-            <ui:Label text="CHARACTER" class="page-heading" />
-            <ui:VisualElement class="card placeholder-card">
-                <ui:VisualElement name="character-portrait" class="portrait" picking-mode="Ignore" />
-                <ui:Label text="CHARACTER SELECTION / COMING LATER" class="card-heading" />
-                <ui:Label text="Prototype characters only. No selection or gameplay changes in M6a." class="subtitle" />
+        <ui:VisualElement name="character-screen" class="screen character-screen">
+            <ui:VisualElement class="character-brand" picking-mode="Ignore" />
+            <ui:Label text="CHARACTER" class="character-title" />
+            <ui:VisualElement name="character-preview" class="character-preview" tooltip="Drag to rotate your character" />
+            <ui:VisualElement class="character-turn-controls">
+                <ui:Button name="character-left" text="◀" tooltip="Rotate left" />
+                <ui:Button name="character-reset" text="RESET VIEW" />
+                <ui:Button name="character-right" text="▶" tooltip="Rotate right" />
             </ui:VisualElement>
-            <ui:Button name="character-back" text="BACK" class="back" />
+            <ui:VisualElement class="character-panel">
+                <ui:Label text="CUSTOMIZE" class="character-customize" />
+                <ui:VisualElement class="character-tabs">
+                    <ui:Button name="character-hair" text="HAIR" />
+                    <ui:Button name="character-outfit" text="OUTFIT" />
+                    <ui:Button name="character-accessories" text="ACCESSORIES" />
+                </ui:VisualElement>
+                <ui:VisualElement name="character-grid" class="character-grid" />
+                <ui:Label name="character-item-name" class="character-item-name" />
+                <ui:Label name="character-feedback" class="character-feedback" />
+            </ui:VisualElement>
+            <ui:Button name="character-back" text="◀ BACK" class="character-back" />
+            <ui:VisualElement class="character-sex">
+                <ui:Button name="character-male" text="MALE" />
+                <ui:Button name="character-female" text="FEMALE" />
+            </ui:VisualElement>
+            <ui:Button name="character-apply" text="APPLY" class="character-apply" />
         </ui:VisualElement>
         <ui:Label text="M6a / TEMPORARY COURT ART / PLACEHOLDER CHARACTERS" class="art-note" picking-mode="Ignore" />
         <ui:VisualElement name="modal" class="modal-shade">

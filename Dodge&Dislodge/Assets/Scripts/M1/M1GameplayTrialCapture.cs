@@ -37,7 +37,7 @@ namespace DodgeDislodge.M1
         }
         public bool SawVisualOverlap;
         public bool FrameVisualOverlap {get;private set;}
-        public bool HighFlightView,TraceBall; public float TestCharge;
+        public bool HighFlightView,TraceBall; public float TestCharge;public float EvidenceSideYaw;
         public bool BallCloseup;public M0d.M0dArena BallArena;
         public bool RagdollViews;public bool RagdollDebugPass;public bool RagdollCloseupPass;
         public RenderTexture UiOverlay;
@@ -80,7 +80,7 @@ namespace DodgeDislodge.M1
                     if(b.Mode!=M0d.M0dBallMode.Held&&b.Mode!=M0d.M0dBallMode.Absent&&(trailPoints.Count==0||Vector3.Distance(trailPoints[trailPoints.Count-1],b.Position)>.025f)){trailPoints.Add(b.Position);if(trailPoints.Count>600)trailPoints.RemoveAt(0);}
                     flightTrail.positionCount=trailPoints.Count;flightTrail.SetPositions(trailPoints.ToArray());
                 }
-                var state=(RemoteView?RemoteReader:Owner).PresentationSnapshot;foreach(var label in labels){label.gameObject.SetActive(label.transform.parent==(Side?SideCamera:GameplayCamera).transform);label.text=$"CHARACTER GAMEPLAY TRIAL / NGO+UTP LOOPBACK / {(Scripted?"scripted":"human")} input\n{Case} / {(RemoteView?"Reader":"Owner")} {(Side?"Side":"Gameplay")}\n{state.Crouch.Phase} p={state.Crouch.Progress:F3} capsule={state.Height:F3}m\nspeed={new Vector2(state.Velocity.x,state.Velocity.z).magnitude:F2}m/s jump={state.Jumping} dash={state.Dashing}\n{Match.Snapshot.Ball.Mode}/{Match.Snapshot.Ball.Kind} hits={Match.Snapshot.Ball.HitCount}\nVISUAL != HITBOX; no HIGH immunity";
+                var state=(RemoteView?RemoteReader:Owner).PresentationSnapshot;foreach(var label in labels){label.gameObject.SetActive(label.transform.parent==(Side?SideCamera:GameplayCamera).transform);label.text=$"CHARACTER GAMEPLAY TRIAL / NGO+UTP LOOPBACK / {(Scripted?"scripted":"human")} input\n{Case} / {(RemoteView?"Reader":"Owner")} {(Side?"Side":"Gameplay")}\n{state.Crouch.Phase} p={state.Crouch.Progress:F3} capsule={state.Height:F3}m\nspeed={new Vector2(state.Velocity.x,state.Velocity.z).magnitude:F2}m/s jump={state.Jumping} dash={state.Dashing}\n{Match.Snapshot.Ball.Mode}/{Match.Snapshot.Ball.Kind} hits={Match.Snapshot.Ball.HitCount}\nVISUAL != HITBOX; HIGH hit uses capsule contact";
                     var labelCamera=label.GetComponentInParent<Camera>();
                     if(RagdollViews){var live=RemoteView?RemoteMatch:Match;var body=live.Snapshot.Bodies.Left;var visual=live.GetComponent<M3.M3State>()?.Model(0);label.text=$"CHARACTER RAGDOLL / scripted Play Mode / NGO+UTP localhost\n{Case} / {(RagdollCloseupPass?"PEER EFFECTS CLOSEUP":RagdollDebugPass?"PEER PHYSICS DEBUG":RemoteView?"PEER FIXED SIDE":"OWNER GAMEPLAY")}\n{body.Phase} / generation {body.Generation} / HP {live.Snapshot.Left.Hp}\nAuthority={live.CanWrite} / model skins={visual?.ActiveRenderers??0} / floor lift={visual?.FloorLift??0:F3}m\n10 physics parts / 9 joints; @ eyes + orbital stars";if(labelCamera.orthographic){float size=labelCamera.orthographicSize;label.transform.localPosition=new Vector3(-size*16f/9+.1f,size-.1f,2);label.characterSize=size*.010f;}}
                     if(!labelCamera.orthographic){float half=2*Mathf.Tan(labelCamera.fieldOfView*.5f*Mathf.Deg2Rad);label.transform.localPosition=new Vector3(-half*16f/9+.025f,half-.025f,2);label.characterSize=half*.01f;label.color=Color.white;}
@@ -88,7 +88,7 @@ namespace DodgeDislodge.M1
                     if(CompactArenaLabel&&labelCamera==GameplayCamera){float half=2*Mathf.Tan(labelCamera.fieldOfView*.5f*Mathf.Deg2Rad);label.anchor=TextAnchor.LowerCenter;label.transform.localPosition=new Vector3(0,-half+.002f,2);label.characterSize=half*.012f;label.text=CompactTrialLabel+" / Unity Play Mode / scripted input / NGO+UTP localhost";}
                     if(BallCloseup&&labelCamera==SideCamera){label.transform.localPosition=new Vector3(-.42f*16/9+.025f,.40f,.5f);label.characterSize=.0042f;label.color=Color.white;}
                     if(HighFlightView){var camera=label.GetComponentInParent<Camera>();label.transform.localPosition=new Vector3(-camera.orthographicSize*16f/9+.15f,camera.orthographicSize-.15f,2);label.characterSize=camera.orthographicSize*.010f;
-                        var b=(RemoteView?RemoteMatch:Match).Snapshot.Ball;label.text+=$"\nphase={(b.HoldsHighHeight?"HIGH LEVEL":"PHYSICS / INACTIVE")} walls={b.WallBounces} charge={TestCharge:F2}s\ny={b.Position.y:F3} velocity={b.Velocity:F2} launch={b.LaunchSpeed:F2}";}}
+                        var b=(RemoteView?RemoteMatch:Match).Snapshot.Ball;label.text+=$"\nphase={(b.HoldsHighHeight?"HIGH LEVEL":b.Mode==M0d.M0dBallMode.Attack&&b.WallBounces>0?"POST WALL PHYSICS":b.Mode.ToString())} walls={b.WallBounces} charge={TestCharge:F2}s\ny={b.Position.y:F3} velocity={b.Velocity:F2} launch={b.LaunchSpeed:F2}";}}
         }
         void CaptureFrame(){
             if(log==null||!Owner||!Match||!RemoteMatch||!RemoteReader||!RecordFrames)return;double now=Time.realtimeSinceStartupAsDouble;if(now<next)return;next=now+(CaptureEveryFrame||Case.StartsWith("HIGH_FullCrouch")?0:1.0/24);
@@ -176,7 +176,7 @@ namespace DodgeDislodge.M1
             var feet=(RemoteView?RemoteReader:Owner).PresentationFeet;float top=feet.y+2;var body=Match.Snapshot.Bodies.Left;
             if(body.Enabled&&body.Phase!=M3.M3Phase.Playing){feet=body.Bone(0).Position;feet.y=0;top=0;for(int i=0;i<M3.M3RigDefinition.Count;i++)top=Mathf.Max(top,body.Bone(i).Position.y+M3.M3Rules.Size(i).magnitude*.5f);}
             float middle=top*.5f;SideCamera.orthographicSize=Mathf.Max(1.65f,middle+.25f);
-            SideCamera.transform.SetPositionAndRotation(new Vector3(feet.x,middle+.35f,feet.z-5),Quaternion.LookRotation(new Vector3(0,-.35f,5)));
+            SideCamera.transform.SetPositionAndRotation(new Vector3(feet.x,middle,feet.z)+Quaternion.Euler(0,EvidenceSideYaw,0)*new Vector3(0,.35f,-5),Quaternion.LookRotation(Quaternion.Euler(0,EvidenceSideYaw,0)*new Vector3(0,-.35f,5)));
         }
         void OnGUI(){if(!Owner||!Match)return;var s=Owner.PresentationSnapshot;var m=Match.Snapshot;
             GUI.Box(new Rect(10,10,Screen.width-20,92),$"CHARACTER GAMEPLAY TRIAL / local NGO+UTP, Auth/Lobby fixture / {Case}\n{(Side?"Side":"Gameplay")} F5 view | {s.Crouch.Phase} p={s.Crouch.Progress:F3} capsule={s.Height:F3} m | body={m.Bodies.Left.Phase} gen={s.BodyGeneration} | HP={m.Left.Hp}\nBall={m.Ball.Mode}/{m.Ball.Kind} hits={m.Ball.HitCount} | charge={M2Prototype.Instance?.Charge.Seconds:F2} | rig visual != capsule silhouette");}

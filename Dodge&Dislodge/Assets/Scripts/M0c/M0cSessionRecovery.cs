@@ -209,6 +209,7 @@ namespace DodgeDislodge.M0c
                 _snapshotObservedEpoch = _ackObservedEpoch = ulong.MaxValue;
                 RoomId = session.Id; _pendingMutation = Task.CompletedTask;
                 _anchor = _controller.Netcode.ServerTime.Time; _anchorRealtime = Time.realtimeSinceStartupAsDouble;
+                M0bMatchState.FindFor(_controller.Netcode)?.BindFreshRoomClock(session.Id, _anchor);
                 _savedMatch = default; _savedRecovery = default; _detached = null; LocalCancelled = false; _intentional = false;
             }
             var inner = session.Network.NetworkHandler;

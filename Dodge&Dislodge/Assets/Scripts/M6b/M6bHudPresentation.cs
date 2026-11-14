@@ -50,16 +50,11 @@ namespace DodgeDislodge.M6b
             // Static real 700/800 faces; no synthetic emboldening or outline substitute.
             if (hudStyle.BodyFont) { hud.style.unityFont = hudStyle.BodyFont; hud.style.unityFontDefinition = FontDefinition.FromFont(hudStyle.BodyFont); }
             hud.Query<Label>().ForEach(label => label.style.unityFontStyleAndWeight = FontStyle.Normal);
-            // Use the same default theme face as pre-HUD charge; do not inherit the new HUD font.
-            var chargeElement=E("charge");
-            chargeElement.style.unityFontDefinition=root.resolvedStyle.unityFontDefinition;
-            chargeElement.style.unityFont=root.resolvedStyle.unityFont;
-            chargeElement.Query<Label>().ForEach(label=>label.style.unityFontStyleAndWeight=FontStyle.Bold);
-            foreach (string cls in new[] { "game-title", "score", "score-divider", "round", "round-clock", "key", "dash-time" })
-                hud.Query<Label>(className: cls).ForEach(label => {
-                    if (hudStyle.HeadingFont) { label.style.unityFont = hudStyle.HeadingFont; label.style.unityFontDefinition = FontDefinition.FromFont(hudStyle.HeadingFont); }
-                    label.style.unityFontStyleAndWeight = FontStyle.Normal;
-                });
+            foreach (string cls in new[] { "game-title", "score", "score-divider", "round", "round-clock", "key", "dash-time", "player-name", "warning-pill", "small-label", "utility-status" })
+                hud.Query<Label>(className: cls).ForEach(label => M6bHudTypography.Apply(label,hudStyle.HeadingFont));
+            M6bHudTypography.Apply(E("charge"),hudStyle.HeadingFont);
+            M6bHudTypography.Apply(L("ball-message"),hudStyle.HeadingFont);
+            M6bHudTypography.Apply(L("overlay-timer"),hudStyle.HeadingFont);
         }
 
         internal void RenderCharge()

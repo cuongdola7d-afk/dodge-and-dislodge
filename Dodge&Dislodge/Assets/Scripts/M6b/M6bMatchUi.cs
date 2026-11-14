@@ -27,6 +27,8 @@ namespace DodgeDislodge.M6b
         public bool RetainGameplay => Ready && hadGameplay && !dismissed &&
             (c?.Recovery?.IsRecovering == true || c?.Recovery?.LocalStopped == true || c?.Session == null);
         public VisualElement Root => root;
+        M6bPlayerNameTags nameTags;
+        public bool OverheadNamesActive=>nameTags&&nameTags.Visible;
 
         M0aSessionController c;
         M6aFrontend frontend;
@@ -69,6 +71,7 @@ namespace DodgeDislodge.M6b
             root.Query<VisualElement>(className: "paper").ForEach(x => x.style.backgroundColor = frontend.Theme.Paper);
             Image("left-avatar", frontend.Theme.BluePortrait); Image("right-avatar", frontend.Theme.OrangePortrait); Image("ball-icon", frontend.Theme.BallIcon);
             InitializeHudStyle();
+            nameTags=gameObject.AddComponent<M6bPlayerNameTags>();nameTags.Initialize(hud,c);
             // HUD is informational: only the menu button accepts UI events. Bounds still gate gameplay clicks.
             hud.Query<VisualElement>().ForEach(x => x.pickingMode = PickingMode.Ignore);
             menuButton = root.Q<Button>("match-menu"); menuButton.pickingMode = PickingMode.Position;
@@ -335,7 +338,10 @@ namespace DodgeDislodge.M6b
                     icon = "!"; title = "LEAVE MATCH?"; subtitle = "You will forfeit this match.";
                     message = "Leaving stops automatic recovery."; a = "KEEP PLAYING"; b = "FORFEIT & LEAVE"; footer = "ESC  Go back"; break;
                 case M6bScreen.Preparing:
-                    title = "GET READY"; subtitle = "Round " + snapshot.Round; timer = M6bPresentation.Seconds(snapshot.PhaseRemaining(now)).ToString(); footer = "Round starts in"; break;
+                    bool countdownSynchronized=live?.Ready==true&&liveRecovery?.Ready==true&&!snapshot.GameplayPaused&&!liveRecovery.GameplayPaused&&now>=snapshot.PhaseStartedAt-.1;
+                    title=countdownSynchronized?"GET READY":"SYNCHRONIZING COURT";subtitle="Round "+snapshot.Round;
+                    timer=countdownSynchronized?M6bPresentation.Seconds(snapshot.PhaseRemaining(now)).ToString():"";
+                    message=countdownSynchronized?"":"Waiting for the court and both player snapshots...";footer=countdownSynchronized?"Round starts in":"Please wait";break;
                 case M6bScreen.RoundEnd:
                     icon = "★"; title = M6bPresentation.Result(snapshot.Loop.RoundWinner, localSlot, true, true);
                     subtitle = "Round " + snapshot.Round + " complete"; timer = "NEXT ROUND IN " + M6bPresentation.Seconds(snapshot.PhaseRemaining(now)); footer = "Get ready!"; break;

@@ -31,6 +31,7 @@ namespace DodgeDislodge.Editor
             var frontend = scene.GetRootGameObjects().SelectMany(x => x.GetComponentsInChildren<M6aFrontend>(true)).Single();
             var ui = frontend.GetComponent<M6bMatchUi>() ?? frontend.gameObject.AddComponent<M6bMatchUi>();
             ui.MatchTree = AssetDatabase.LoadAssetAtPath<VisualTreeAsset>(TreePath);
+            scene.GetRootGameObjects().SelectMany(x=>x.GetComponentsInChildren<Unity.Netcode.NetworkManager>(true)).Single().NetworkConfig.ProtocolVersion=4;
             Check(ui.MatchTree != null, "import Match.uxml before scene binding");
             EditorUtility.SetDirty(ui); EditorSceneManager.MarkSceneDirty(scene); EditorSceneManager.SaveScene(scene);
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) }

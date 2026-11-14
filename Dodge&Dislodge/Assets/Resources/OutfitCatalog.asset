@@ -1,0 +1,335 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: eba178dda4cb32d4896e72dbd0f1150d, type: 3}
+  m_Name: OutfitCatalog
+  m_EditorClassIdentifier: Assembly-CSharp::DodgeDislodge.M1.M1OutfitCatalog
+  Items:
+  - Id: outfit.default.male
+    DisplayName: DEFAULT
+    Character: 0
+    Mesh: {fileID: 0}
+    Bones: []
+    Materials: []
+    Thumbnail: {fileID: 2800000, guid: 4f7a8b896d03325409a019f0f6987be4, type: 3}
+    ReplacesLowerGarment: 0
+  - Id: outfit.varsity_blue.male.v1
+    DisplayName: VARSITY BLUE
+    Character: 0
+    Mesh: {fileID: 4300000, guid: f6539a94d181c9e4ba383e4e0941d236, type: 2}
+    Bones:
+    - Root
+    - Hips
+    - Spine
+    - Head
+    - Clavicle.L
+    - UpperArm.L
+    - ForeArm.L
+    - Hand.L
+    - Clavicle.R
+    - UpperArm.R
+    - ForeArm.R
+    - Hand.R
+    - Hip.L
+    - Thigh.L
+    - Shin.L
+    - Foot.L
+    - Hip.R
+    - Thigh.R
+    - Shin.R
+    - Foot.R
+    Materials:
+    - {fileID: 2100000, guid: 95bc3a6e776f33d41a95ea7f38a3ddee, type: 2}
+    - {fileID: 2100000, guid: b518b4d829ae31a4a98cf3680c8977b7, type: 2}
+    - {fileID: 2100000, guid: 1ab6595f7f8381d49ac1de755b1fa295, type: 2}
+    Thumbnail: {fileID: 2800000, guid: c56a27d9f78537441804bf0cf67a96ba, type: 3}
+    ReplacesLowerGarment: 0
+  - Id: outfit.varsity_orange.male.v1
+    DisplayName: VARSITY ORANGE
+    Character: 0
+    Mesh: {fileID: 4300000, guid: 361574b0db124624a850d20410124ad3, type: 2}
+    Bones:
+    - Root
+    - Hips
+    - Spine
+    - Head
+    - Clavicle.L
+    - UpperArm.L
+    - ForeArm.L
+    - Hand.L
+    - Clavicle.R
+    - UpperArm.R
+    - ForeArm.R
+    - Hand.R
+    - Hip.L
+    - Thigh.L
+    - Shin.L
+    - Foot.L
+    - Hip.R
+    - Thigh.R
+    - Shin.R
+    - Foot.R
+    Materials:
+    - {fileID: 2100000, guid: 7a8dff443783eaf40b191b2dc307dc28, type: 2}
+    - {fileID: 2100000, guid: b518b4d829ae31a4a98cf3680c8977b7, type: 2}
+    Thumbnail: {fileID: 2800000, guid: 94fed0946a645004fa3a763b35e71734, type: 3}
+    ReplacesLowerGarment: 0
+  - Id: outfit.cream_raglan.male.v1
+    DisplayName: CREAM RAGLAN
+    Character: 0
+    Mesh: {fileID: 4300000, guid: be273e564e2388e4999cd257fd938784, type: 2}
+    Bones:
+    - Root
+    - Hips
+    - Spine
+    - Head
+    - Clavicle.L
+    - UpperArm.L
+    - ForeArm.L
+    - Hand.L
+    - Clavicle.R
+    - UpperArm.R
+    - ForeArm.R
+    - Hand.R
+    - Hip.L
+    - Thigh.L
+    - Shin.L
+    - Foot.L
+    - Hip.R
+    - Thigh.R
+    - Shin.R
+    - Foot.R
+    Materials:
+    - {fileID: 2100000, guid: b518b4d829ae31a4a98cf3680c8977b7, type: 2}
+    - {fileID: 2100000, guid: 61f85e04fe60fb9499301e408c6a3b29, type: 2}
+    Thumbnail: {fileID: 2800000, guid: 8cb76804348f4fa4696a0558cc40a080, type: 3}
+    ReplacesLowerGarment: 0
+  - Id: outfit.navy_tracksuit.male.v1
+    DisplayName: NAVY TRACKSUIT
+    Character: 0
+    Mesh: {fileID: 4300000, guid: 0667a3d418963df4abcdfc4acb848b31, type: 2}
+    Bones:
+    - Root
+    - Hips
+    - Spine
+    - Head
+    - Clavicle.L
+    - UpperArm.L
+    - ForeArm.L
+    - Hand.L
+    - Clavicle.R
+    - UpperArm.R
+    - ForeArm.R
+    - Hand.R
+    - Hip.L
+    - Thigh.L
+    - Shin.L
+    - Foot.L
+    - Hip.R
+    - Thigh.R
+    - Shin.R
+    - Foot.R
+    Materials:
+    - {fileID: 2100000, guid: 61f85e04fe60fb9499301e408c6a3b29, type: 2}
+    - {fileID: 2100000, guid: b518b4d829ae31a4a98cf3680c8977b7, type: 2}
+    Thumbnail: {fileID: 2800000, guid: a3614e93c084b644a88ae585228c387e, type: 3}
+    ReplacesLowerGarment: 1
+  - Id: outfit.coral_hoodie.male.v1
+    DisplayName: CORAL HOODIE
+    Character: 0
+    Mesh: {fileID: 4300000, guid: 61726bd512897c341842ab5840944a45, type: 2}
+    Bones:
+    - Root
+    - Hips
+    - Spine
+    - Head
+    - Clavicle.L
+    - UpperArm.L
+    - ForeArm.L
+    - Hand.L
+    - Clavicle.R
+    - UpperArm.R
+    - ForeArm.R
+    - Hand.R
+    - Hip.L
+    - Thigh.L
+    - Shin.L
+    - Foot.L
+    - Hip.R
+    - Thigh.R
+    - Shin.R
+    - Foot.R
+    Materials:
+    - {fileID: 2100000, guid: 4a87a237e5150fb4894023d371491b87, type: 2}
+    - {fileID: 2100000, guid: 3a48f688deea70147974c2a56e4d909f, type: 2}
+    - {fileID: 2100000, guid: b518b4d829ae31a4a98cf3680c8977b7, type: 2}
+    Thumbnail: {fileID: 2800000, guid: 44c4b40dfc02ad5439c2cc5d57f9bd89, type: 3}
+    ReplacesLowerGarment: 0
+  - Id: outfit.default.female
+    DisplayName: DEFAULT
+    Character: 1
+    Mesh: {fileID: 0}
+    Bones: []
+    Materials: []
+    Thumbnail: {fileID: 2800000, guid: 074ab8f51b70b2247bbdfd8f0c52fbfd, type: 3}
+    ReplacesLowerGarment: 0
+  - Id: outfit.varsity_blue.female.v1
+    DisplayName: VARSITY BLUE
+    Character: 1
+    Mesh: {fileID: 4300000, guid: 6052748e071a06b49a130f308c6cd328, type: 2}
+    Bones:
+    - Root
+    - Hips
+    - Spine
+    - Head
+    - Clavicle.L
+    - UpperArm.L
+    - ForeArm.L
+    - Hand.L
+    - Clavicle.R
+    - UpperArm.R
+    - ForeArm.R
+    - Hand.R
+    - Hip.L
+    - Thigh.L
+    - Shin.L
+    - Foot.L
+    - Hip.R
+    - Thigh.R
+    - Shin.R
+    - Foot.R
+    Materials:
+    - {fileID: 2100000, guid: 95bc3a6e776f33d41a95ea7f38a3ddee, type: 2}
+    - {fileID: 2100000, guid: b518b4d829ae31a4a98cf3680c8977b7, type: 2}
+    - {fileID: 2100000, guid: 1ab6595f7f8381d49ac1de755b1fa295, type: 2}
+    Thumbnail: {fileID: 2800000, guid: 83cc0e9ae9957c94b8ff0fd77bf25e72, type: 3}
+    ReplacesLowerGarment: 0
+  - Id: outfit.varsity_orange.female.v1
+    DisplayName: VARSITY ORANGE
+    Character: 1
+    Mesh: {fileID: 4300000, guid: 493566acebe59df4fa8519060cfec4b9, type: 2}
+    Bones:
+    - Root
+    - Hips
+    - Spine
+    - Head
+    - Clavicle.L
+    - UpperArm.L
+    - ForeArm.L
+    - Hand.L
+    - Clavicle.R
+    - UpperArm.R
+    - ForeArm.R
+    - Hand.R
+    - Hip.L
+    - Thigh.L
+    - Shin.L
+    - Foot.L
+    - Hip.R
+    - Thigh.R
+    - Shin.R
+    - Foot.R
+    Materials:
+    - {fileID: 2100000, guid: 7a8dff443783eaf40b191b2dc307dc28, type: 2}
+    - {fileID: 2100000, guid: b518b4d829ae31a4a98cf3680c8977b7, type: 2}
+    Thumbnail: {fileID: 2800000, guid: 0e3fa64bb5ede9e468a49c5b1b714939, type: 3}
+    ReplacesLowerGarment: 0
+  - Id: outfit.cream_raglan.female.v1
+    DisplayName: CREAM RAGLAN
+    Character: 1
+    Mesh: {fileID: 4300000, guid: 5b6691a323ef0624ab6aa4ac2c2ded7d, type: 2}
+    Bones:
+    - Root
+    - Hips
+    - Spine
+    - Head
+    - Clavicle.L
+    - UpperArm.L
+    - ForeArm.L
+    - Hand.L
+    - Clavicle.R
+    - UpperArm.R
+    - ForeArm.R
+    - Hand.R
+    - Hip.L
+    - Thigh.L
+    - Shin.L
+    - Foot.L
+    - Hip.R
+    - Thigh.R
+    - Shin.R
+    - Foot.R
+    Materials:
+    - {fileID: 2100000, guid: b518b4d829ae31a4a98cf3680c8977b7, type: 2}
+    - {fileID: 2100000, guid: 61f85e04fe60fb9499301e408c6a3b29, type: 2}
+    Thumbnail: {fileID: 2800000, guid: 996e730c6e73dcd4680db560747829e6, type: 3}
+    ReplacesLowerGarment: 0
+  - Id: outfit.navy_tracksuit.female.v1
+    DisplayName: NAVY TRACKSUIT
+    Character: 1
+    Mesh: {fileID: 4300000, guid: 3e2c5b6215df735408aaaf13c1dacb79, type: 2}
+    Bones:
+    - Root
+    - Hips
+    - Spine
+    - Head
+    - Clavicle.L
+    - UpperArm.L
+    - ForeArm.L
+    - Hand.L
+    - Clavicle.R
+    - UpperArm.R
+    - ForeArm.R
+    - Hand.R
+    - Hip.L
+    - Thigh.L
+    - Shin.L
+    - Foot.L
+    - Hip.R
+    - Thigh.R
+    - Shin.R
+    - Foot.R
+    Materials:
+    - {fileID: 2100000, guid: 61f85e04fe60fb9499301e408c6a3b29, type: 2}
+    - {fileID: 2100000, guid: b518b4d829ae31a4a98cf3680c8977b7, type: 2}
+    Thumbnail: {fileID: 2800000, guid: f46bd6f8fb4e4fc4d8cc44d3d1bae627, type: 3}
+    ReplacesLowerGarment: 1
+  - Id: outfit.coral_hoodie.female.v1
+    DisplayName: CORAL HOODIE
+    Character: 1
+    Mesh: {fileID: 4300000, guid: 7794a4ad06805c34d95055a98ddc7877, type: 2}
+    Bones:
+    - Root
+    - Hips
+    - Spine
+    - Head
+    - Clavicle.L
+    - UpperArm.L
+    - ForeArm.L
+    - Hand.L
+    - Clavicle.R
+    - UpperArm.R
+    - ForeArm.R
+    - Hand.R
+    - Hip.L
+    - Thigh.L
+    - Shin.L
+    - Foot.L
+    - Hip.R
+    - Thigh.R
+    - Shin.R
+    - Foot.R
+    Materials:
+    - {fileID: 2100000, guid: 4a87a237e5150fb4894023d371491b87, type: 2}
+    - {fileID: 2100000, guid: 3a48f688deea70147974c2a56e4d909f, type: 2}
+    - {fileID: 2100000, guid: b518b4d829ae31a4a98cf3680c8977b7, type: 2}
+    Thumbnail: {fileID: 2800000, guid: 437d3cdf512620f408b878bcbf34e500, type: 3}
+    ReplacesLowerGarment: 0

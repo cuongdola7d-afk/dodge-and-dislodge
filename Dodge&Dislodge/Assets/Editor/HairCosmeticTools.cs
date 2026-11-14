@@ -21,11 +21,12 @@ namespace DodgeDislodge.Editor {
     mesh.vertices=v;mesh.normals=n;mesh.RecalculateBounds();
     string path=Folder+"/IvyLeague_HeadLocal.asset";var old=AssetDatabase.LoadAssetAtPath<Mesh>(path);if(old){EditorUtility.CopySerialized(mesh,old);UnityEngine.Object.DestroyImmediate(mesh);mesh=old;}else AssetDatabase.CreateAsset(mesh,path);
     var catalog=Resources.Load<M1HairCatalog>("HairCosmeticCatalog");if(!catalog){catalog=ScriptableObject.CreateInstance<M1HairCatalog>();AssetDatabase.CreateAsset(catalog,"Assets/Resources/HairCosmeticCatalog.asset");}
-    catalog.Items=new[]{
-     new M1HairCatalog.Item{Id="hair.default.male",Female=false,MaleRenderer="DD_CurrentHair_Crouch_v011"},
-     new M1HairCatalog.Item{Id="hair.default.female",Male=false,FemaleRenderer="DD_Female_Hair"},
-     new M1HairCatalog.Item{Id=M1HairPresentation.IvyId,HeadLocalMesh=mesh,Material=AssetDatabase.LoadAssetAtPath<Material>("Assets/Art/Characters/RoundAthleteMale/Materials/DD_MAT_HairBrown.mat")}
-    };EditorUtility.SetDirty(catalog);AssetDatabase.SaveAssets();
+    var entries=catalog.Items.ToList();
+    var ivy=entries.FirstOrDefault(i=>i.Id==M1HairPresentation.IvyId);
+    if(ivy==null){ivy=new M1HairCatalog.Item{Id=M1HairPresentation.IvyId};entries.Add(ivy);}
+    ivy.Male=true;ivy.Female=false;ivy.DisplayName="IVY LEAGUE";ivy.CharacterSelectable=true;ivy.HeadLocalMesh=mesh;
+    ivy.Material=AssetDatabase.LoadAssetAtPath<Material>("Assets/Art/Characters/RoundAthleteMale/Materials/DD_MAT_HairBrown.mat");
+    catalog.Items=entries.ToArray();EditorUtility.SetDirty(catalog);AssetDatabase.SaveAssets();
     Directory.CreateDirectory("../Evidence");using(var log=new StreamWriter("../Evidence/import_audit.txt")){
      log.WriteLine("Ivy triangles="+mesh.triangles.Length/3+" vertices="+mesh.vertexCount+" world bounds="+filter.GetComponent<Renderer>().bounds+" head="+head.position);
      foreach(string model in new[]{Male,Female}){

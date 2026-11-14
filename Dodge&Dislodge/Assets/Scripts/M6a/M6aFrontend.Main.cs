@@ -33,20 +33,18 @@ namespace DodgeDislodge.M6a
         }
         byte MainChoice()
         {
-            if (!string.IsNullOrEmpty(mainCharacterArgument))
-                return string.Equals(mainCharacterArgument, "female", StringComparison.OrdinalIgnoreCase) ? (byte)1 : (byte)0;
-            return mainCharacterSettings && mainCharacterSettings.LocalCharacter == M1CharacterChoice.Female ? (byte)1 : (byte)0;
+            return M1AppearanceStore.EffectiveCharacter;
         }
         void MainMenuVisible(bool shown)
         {
             root.EnableInClassList("main-menu-active", shown);
-            if (shown) mainPreview?.SetPlayer(0, "main-local", MainChoice(), false);
+            if (shown) mainPreview?.SetPlayer(0, "main-local", MainChoice(), false,M1HairPresentation.RequestedFor(MainChoice(),true),M1OutfitPresentation.RequestedFor(MainChoice(),true),M1AccessoryPresentation.RequestedFor(MainChoice(),true));
             mainPreview?.SetVisible(shown);
         }
         void TickMainMenu()
         {
             if (modalKind.Length != 0) return;
-            mainPreview?.SetPlayer(0, "main-local", MainChoice(), false);
+            mainPreview?.SetPlayer(0, "main-local", MainChoice(), false,M1HairPresentation.RequestedFor(MainChoice(),true),M1OutfitPresentation.RequestedFor(MainChoice(),true),M1AccessoryPresentation.RequestedFor(MainChoice(),true));
             mainPreview?.Tick(Time.unscaledDeltaTime);
         }
     }

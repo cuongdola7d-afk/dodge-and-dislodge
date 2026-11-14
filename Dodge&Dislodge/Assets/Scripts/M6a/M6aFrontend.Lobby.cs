@@ -60,7 +60,7 @@ namespace DodgeDislodge.M6a
             root.Q(prefix+"-state-icon").style.backgroundImage=new StyleBackground(value.Ready?lobbyStyle.Tick:lobbyStyle.Dot);
             root.Q<Label>(prefix+"-ready").text=value.Synchronized?(value.Ready?"READY":"NOT READY"):"CONNECTING";
             root.Q(prefix+"-status").tooltip=value.State;
-            lobbyPreview?.SetPlayer(prefix=="left"?0:1,value.PlayerId,value.Character,value.Empty);
+            lobbyPreview?.SetPlayer(prefix=="left"?0:1,value.PlayerId,value.Character,value.Empty,value.HasAppearance?value.Hair:DodgeDislodge.M1.M1HairPresentation.RequestedFor(value.Character,value.You),value.HasAppearance?value.Outfit:DodgeDislodge.M1.M1OutfitPresentation.RequestedFor(value.Character,value.You),DodgeDislodge.M1.M1AccessoryPresentation.RequestedFor(value.Character,value.You));
         }
         static void FitLobbyText(Label label,float maximum,float minimum)
         {
@@ -71,6 +71,6 @@ namespace DodgeDislodge.M6a
             float width=label.MeasureTextSize(label.text,0,VisualElement.MeasureMode.Undefined,0,VisualElement.MeasureMode.Undefined).x;
             label.style.fontSize=Mathf.Clamp(measuredSize*available/Mathf.Max(1,width),minimum,maximum);
         }
-        void OnDestroy(){mainPreview?.Dispose();mainPreview=null;if(mainBackdrop)Destroy(mainBackdrop);lobbyPreview?.Dispose();lobbyPreview=null;}
+        void OnDestroy(){DisposeCharacter();mainPreview?.Dispose();mainPreview=null;if(mainBackdrop)Destroy(mainBackdrop);lobbyPreview?.Dispose();lobbyPreview=null;}
     }
 }

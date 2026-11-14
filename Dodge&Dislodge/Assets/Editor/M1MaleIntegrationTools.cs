@@ -17,7 +17,8 @@ namespace DodgeDislodge.Editor
         public const string Crouch=AnimationRoot+"/Crouch/DD_Male@Crouch_PoseSpace_v011.fbx";
         public const string Walk=AnimationRoot+"/Locomotion/DD_Male@Walk_InPlace.fbx";
         public const string Throw=AnimationRoot+"/Throw/DD_Male@NeutralToThrowReady.fbx";
-        public static string Evidence=>Path.GetFullPath(DodgeDislodge.M0a.M0aLocalSettings.Argument(Environment.GetCommandLineArgs(),"-dd-male-evidence",Path.Combine(Application.dataPath,"../../_art_staging/MaleGameplayTrial_v001")));
+        public static string EvidenceOverride;
+        public static string Evidence=>EvidenceOverride??Path.GetFullPath(DodgeDislodge.M0a.M0aLocalSettings.Argument(Environment.GetCommandLineArgs(),"-dd-male-evidence",Path.Combine(Application.dataPath,"../../_art_staging/MaleGameplayTrial_v001")));
         static void Check(bool ok,string text){if(!ok)throw new InvalidOperationException("[Male integration] "+text);}
         public static AnimationClip Animation(string path)=>AssetDatabase.LoadAllAssetsAtPath(path).OfType<AnimationClip>().Single(c=>!c.name.StartsWith("__preview__"));
         static void Import(string path,bool animation,Avatar avatar=null){

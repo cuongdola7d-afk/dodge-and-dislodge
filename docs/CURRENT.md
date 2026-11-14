@@ -1,6 +1,295 @@
 # Dodge & Dislodge — trạng thái hiện hành
 
-Cập nhật: 2026-11-08.
+Cập nhật: 2026-11-13.
+
+## Hair sync + HUD typography v001 — 2026-11-13
+
+**Build đã kiểm tra:** `Dodge&Dislodge/Builds/M6bWindows_20261113_HairHud_v001/DodgeDislodge.exe`, M6bFrontend, Unity 6000.6.5f1, Windows x64 Development. Protocol **4** thêm HairId; không trộn với build protocol 3. Giữ bản SessionFlow_v004 trước đó. Source/runtime/UI/catalog/font revision hai phía: `7082f4c53fc405f62537c10db6ffe706834ff361511096511c54f0e50daa3f55`.
+
+**Tóc:** đã tái hiện trong phòng MPS/DA thật: Editor thấy nữ Windows là ponytail mặc định, Windows thấy nam Editor là classic tuft; tóc local và hai outfit đều đúng. Identity chưa có HairId, còn `M1HairPresentation.RequestedFor(..., false)` luôn trả Default. Nay `M0aCapsule` đồng bộ HairId ổn định bằng NetworkVariable Owner-write/Everyone-read, chỉ từ `SavedHair` đã Apply, kiểm tra theo catalog nam/nữ. `M1CharacterVisual`, Room Lobby và nhánh M3 dùng ID này; model đọc lại mỗi LateUpdate nên dữ liệu đến sau model vẫn được áp. Thiếu/sai ID hoặc sai giới dùng Default đúng giới. Accessories vẫn local-only; Hair và Outfit đã đồng bộ.
+
+**Đã kiểm tra:** Editor tạo phòng, Windows vào mã, hai tài khoản khác nhau, cùng revision. Nam **Mohawk + Navy Tracksuit**, nữ **F05 Double Bubble Braids + Coral Hoodie** đúng trên cả hai đầu ra 1280×720. Đã đổi Ivy→Mohawk và Hime→F05 rồi Apply trước Join, thử tóc khác rồi Discard; chỉ tóc đã lưu xuất hiện qua mạng. Kiểm tra mesh đúng catalog, chỉ một kiểu hiển thị, gắn đúng Head; kiểm tra khi dữ liệu đến sau model, ragdoll/replacement/recover (body generation 1→3) và reconnect Windows (object 20001→30001). Outfit vẫn đúng.
+
+**Font HUD:** dùng nguyên `Assets/Art/UI/Fonts/Baloo2/Baloo2-ExtraBold.ttf`, GUID `2699e1051a848bf41a4fb87be712d714`, từ `HudStyle.HeadingFont` đang dùng cho tiêu đề/tỉ số. Áp cùng font cho tên đầu/avatar, NEXT SHRINK, YOUR PICKUP, DASH/READY/cooldown, CHARGE và countdown. Asset đã là weight 800 nên không thêm synthetic bold. Tracking/word spacing bằng 0; tên đầu đen, viền ngà 0,35 UI units. Chỉ căn cỡ chữ/track nhãn phụ; không đổi khung score/time/avatar. Dòng rig debug tắt mặc định; **F11** bật/tắt trong Editor/Development, hoặc `-dd-rig-debug 1`. F9 là override debug local, không ghi save/mạng.
+
+**Bằng chứng art:** `Previews/Current/Gameplay/HairHud_Gameplay.mp4` (60,5 s, hai đầu ra Unity ghép UTC, tốc độ thật/10 fps); `HairHud_Editor_720p.png`, `HairHud_Windows_720p.png`; `HairHud_v001_Logs.zip`. Có Character front/back, vào phòng, countdown 3–2–1, nhặt/charge thật qua input thử, cooldown DASH, thay model và reconnect. Các asset camera/sân/ánh sáng/material/model/catalog/style được đối chiếu **334 hash**, không thay đổi; scene chỉ đổi ProtocolVersion 3→4.
+
+**Phạm vi:** scripted Editor + Windows cùng máy qua phòng cloud MPS/DA, chưa online hai máy/thao tác bàn phím vật lý. Pickup/charge/dash dùng Input System và gameplay thật; ragdoll/replacement được kích bằng fixture M3 có authority, không phải bằng chứng bóng va chạm gây hit. Reconnect là ngắt SDK có kiểm soát. 23 kiểm tra offline PASS, runtime fonts và hair/outfit binding PASS; đã xem frame Unity ở các trạng thái thực. Source/tests: `M0aCapsule`, `M1HairCatalog`, `M1CharacterVisual`, `M1HairPresentation`, `M1AppearanceStore`, `M6aRoomPresenter`, `M6aFrontend.Lobby`, `M6bHudStyle/HudPresentation/PlayerNameTags`, `Match.uss`, `M1CharacterDebug`, `M6bHairHudChecks` và probe SessionFlow hiện có. Các mô tả Hair local-only và protocol 3 ở phần lịch sử bên dưới được thay bởi mục này.
+
+## Room / countdown / Outfit mạng / tên — SessionFlow v001, 2026-11-13
+
+**Build hiện hành để thử:** `Dodge&Dislodge/Builds/M6bWindows_20261113_SessionFlow_v004/DodgeDislodge.exe`, M6bFrontend, Unity 6000.6.5f1, Windows x64 Development. Chép nguyên thư mục. Protocol **3** do thêm OutfitId vào identity, không trộn build protocol 2. Bản Accessories_v002 trước đó được giữ làm đối chứng.
+
+**Nguyên nhân join/countdown đã tái hiện:** Match từng giữ uptime trước khi bind RoomId làm clock phòng; lease hợp lệ bị đánh giá stale và mốc Preparing nằm ở tương lai. Baseline Windows kẹt Ready ít nhất 22,013 s, Leave/Join lại Ready sau 0,135 s. Một lượt khác Preparing thật kéo dài 8,46 s. Sửa clock theo phạm vi phòng và fresh bind; giữ monotonic khi reconnect. UI đã polling trạng thái nên không sửa bằng cách chỉ thêm event subscription. HUD chờ đồng bộ không hiện sẵn số 3.
+
+**Ba lượt Player mở mới/phòng mới trên cùng build:** first join Ready đạt cả hai phía; Preparing→Playing **2,98–3,02 s**, có đủ 3–2–1, input gate mở theo phase thật. Editor và Windows cùng source revision `dacb6d3cb33219fbd6dc23993b18e6dd11175a5e13a13ffd39e70657488cced4`, hai tài khoản riêng. Có lượt Windows mở trước Editor 20 s. Reconnect qua ngắt SDK đã giữ cửa sổ **15 s**, resume khoảng **3 s** và dựng lại player đúng outfit.
+
+**Outfit nay được đồng bộ:** chỉ SavedOutfit đã Apply, NetworkVariable Owner-write/Everyone-read cùng identity sex/name. Default đúng giới nếu thiếu/ID sai. Preview/Discard không xuất bản. Đã xem và kiểm tra mesh thực Navy Tracksuit ↔ Coral Hoodie trên cả owner/remote khi vào trận và sau reconnect. Các mô tả outfit local-only bên dưới là lịch sử, được thay bởi mục này; Hair/Accessories vẫn local như trước. Chưa quay vòng chết/respawn do hit trong phòng thật ở lượt này.
+
+**Tên:** chữ đen đậm, căn giữa trên đỉnh Head/tóc/phụ kiện, bám final presentation và hướng gameplay camera; viền ngà mảnh. Đã xem bản Windows 1280×720, có Headphones. Không thay hitbox/physics/animation.
+
+**Bằng chứng:** art `Previews/Current/Gameplay/SessionFlow_Gameplay.mp4`, `SessionFlow_Windows_720p.png`, `SessionFlow_v001_Logs.zip`. Chi tiết nguyên nhân, mốc UTC, số đo và file tại [session-flow-v001.md](session-flow-v001.md).
+
+**Giới hạn:** Editor + Windows cùng máy qua phòng MPS/DA thật, chưa online hai máy. UI và bàn phím ảo Input System là scripted; movement đã đi qua gameplay thật, không teleport/bỏ gate. Lượt gửi phím OS chưa được Unity ghi nhận, không báo thao tác bàn phím vật lý PASS. Clip là hai camera/UI Unity runtime readback ghép UTC, 10 fps tốc độ thật, không phải quay desktop. Không dùng kết quả offline thay việc xem clip.
+
+## ACCESSORIES / fit v002 và Tracksuit nam v003 — 2026-11-13
+
+**Build Windows theo yêu cầu sau bàn giao:** `Dodge&Dislodge/Builds/M6bWindows_20261113_Accessories_v002/DodgeDislodge.exe`, scene `M6bFrontend`, Unity 6000.6.5f1, Development/Windows x64. Build thành công qua công cụ current saved scene và các kiểm tra crouch/project bắt buộc; giữ các build trước. Có sửa phụ kiện v002, preview material và Tracksuit nam v003. Chưa kiểm tra online hai máy trên build này. Sao chép nguyên thư mục build khi chuyển máy; hai peer dùng cùng bản.
+
+**Hiện hành:** giữ bảy lựa chọn/ID, một món mỗi nhân vật và luồng lưu local của Accessories v001. Đã sửa None, Gold Chain, Champion Belt và Short Cape; cập nhật thumbnail từ Unity thật. Các mô tả fit Belt/Cape v001 bên dưới là lịch sử, được thay thế bởi mục này.
+
+**None:** vòng ngoài 54→66 px, nét vòng/nét chéo 4→5 px theo đơn vị USS; lòng trống 46→56 px (**+21,7%**), nét **+25%**. Xám `145,151,157`→`119,127,135`; giữa icon trong suốt. Giữ tâm, khoảng đệm và nhãn None. Đã xem trạng thái chọn/chưa chọn ở đầu ra Unity 1280×720. Ảnh `Art/Previews/Current/Gameplay/Accessories_None_UI_v002.png` ghép hai crop đúng số pixel gốc, không phóng to icon để làm bằng chứng.
+
+**Belt:** căn mặt dải đai theo torso Hoodie thật của từng giới, bỏ sleeve/hood rời khỏi phép lấy bề mặt. Thêm khoảng hở 16 mm và weight theo vùng eo áo. Morph `BeltClothFit` giữ mức ôm thân trần khi Default và mở vừa theo áo khi mặc outfit, cập nhật khi đổi outfit cả trên preview lẫn player/ragdoll. Đã xem Hoodie nam/nữ trước, ngang, sau và trong chạy/crouch/giữ–nhả bóng: dải đen hiện liền thay vì chỉ còn ba bản vàng. Thumbnail dùng Default nên không nới dải đai quá rộng trên thân trần.
+
+**Vệt cyan Tracksuit — có xuất hiện khi None:** đã bắt được khe eo trong recovery sau chuỗi hit thứ hai. Ở cùng pose/skeleton/camera, đi qua chính nhánh `Apply(accessory.none)` vẫn còn vệt cyan; vì vậy không quy lỗi này cho Belt. Quỹ đạo lăn không tái lập y hệt từng frame 31,25 s của clip cũ, nhưng đã tái hiện được khe cùng vùng eo trên player hiện hành. Áo và phần hông quần chuyển weight khác thân liền Head; phần trên quần là một khối dome đóng, không phải cạp hình ống đủ chồng lên thân khi nghiêng.
+
+**Sửa đúng asset nam:** `Assets/Art/Characters/Outfits/NavyTracksuit_v001/DD_NavyTracksuit_Male_v001.fbx` và `NavyTracksuit_Male_BodyLocal.asset` nay chứa fit **v003**, giữ GUID/catalog/ID. Giữ toàn bộ vertex/weight của lớp áo–quần ngoài v002; nối thêm phần cạp ẩn vào cùng mesh quần, từ Z 0,73–1,03 m, cách thân 18 mm, theo Head phía trên Z 0,83 và chuyển mềm về Hips phía dưới. Phần này phủ thân dưới gấu áo khi pose mở khe; không ẩn thân hoặc dùng Belt che lỗi. Thêm **384 vertex nguồn / 640 tam giác**: Unity **10.062 vertex / 16.256 tam giác**, vẫn **1 renderer / 2 submesh / tối đa 2 ảnh hưởng/vertex / skeleton 20 bone**. Nữ và các outfit khác không sửa. Đã đối chiếu mesh v002/v003 trên đúng pose Unity đã lưu, cùng camera và None: vệt cyan không còn ở pose đó. Đã xem thêm chuỗi gameplay thật ragdoll→recovery và nhả bóng/crouch sau sửa; không khẳng định phủ mọi va đập có thể xảy ra.
+
+**Chain:** đường kính tiết diện mắt xích tăng khoảng 13% (bán kính 19→21,5 mm); hạ tâm giữa từ Z 1,09→1,02 m, phần hai bên từ 1,40→1,30 m và thu khoảng cách theo thân/áo thật. Đã xem trên nam/nữ khi giữ, charge và nhả bóng; hai bên nằm thấp khỏi tai, đọc thành vòng dây qua ngực.
+
+**Cape:** tăng độ xòe gấu phía sau thêm khoảng 12 cm và bề ngang mỗi bên 3 cm, giữ phần gắn trên. Thêm một morph `CapeHemSway` với dịch chuyển tối đa 35 mm ra sau, 25 mm ngang, 12 mm dọc ở gấu; phần trên không dịch. `M1AccessoryPresentation.AnimateCape` chạy sau pose hiện hành, theo clock presentation và mức di chuyển/release, dừng khi pause và reset khi đổi body/món. Không thêm bone, graph, cloth simulation hoặc physics. Ragdoll dùng dạng nghỉ của cape. Đã xem Soft Mullet nam và F05 nữ trong gameplay; Hime/F05 với Hoodie qua preview phía sau. Tóc/mũ vẫn có thể che phần gắn cape tự nhiên; không thu tóc hoặc mũ để tạo khoảng hở.
+
+**Preview:** sửa cache material và đăng ký renderer outfit được tạo sau khi mở màn hình. Trước đó đổi phụ kiện có thể làm preview áp lại material của outfit cũ (ví dụ Tracksuit bị tô màu Hoodie). `M6aLobbyPreview.RegisterCosmetic` lấy material gốc của món hiện tại cho cả outfit/accessory, giữ hiển thị đúng khi đổi món hoặc chất lượng đồ họa.
+
+**Nguồn:** `Art/Blender/DD_Accessory_Collection_v002.blend`, sáu FBX đã sửa tại `Art/Exports/Accessory_Collection_v002/`; source v001 và ba phụ kiện không sửa vẫn giữ. Unity tiếp tục dùng tên FBX/BodyLocal v001 trong `Assets/Art/Characters/Accessories/Collection_v001/` để giữ tham chiếu. Source riêng của khe eo: `Art/Blender/DD_NavyTracksuit_Male_v003.blend`, `Art/Exports/NavyTracksuit_Male_v003/DD_NavyTracksuit_Male_v003.fbx` (SHA256 `506f2063fb653ac7f7020059e332f02fab768ebe46f2492fe223f66ac2bd7caf`). Script: `tools/art/accessory_collection_v002.py`, `tools/art/tracksuit_male_waist_v003.py`; script eo mở nguồn v002 gốc trước, không chạy chồng lên v003. Bộ phụ kiện giữ số tam giác: Chain 9.296, Belt 5.560, Cape 5.408 mỗi giới; Belt tối đa 2 weight, Chain/Cape 1. Bộ xương/mesh cơ thể, animation và gameplay giữ nguyên hash/cấu hình đã duyệt.
+
+**Kiểm tra:** UI **87 assertion PASS** (gồm lưu/None/Discard/độc lập hair–outfit, material preview đúng và morph Belt trên Hoodie). Fixture sáu tổ hợp Chain/Belt/Cape nam/nữ có **41 PASS**; lượt hai hit sau sửa eo **22 PASS**; kiểm tra lại nhả bóng hai bên/3⁄4 và đứng–crouch–đứng **24 PASS**. Các con số xác minh trạng thái, binding và luồng; đánh giá khe/fit dựa trên frame Unity, không suy từ assertion. Đây là scripted Play Mode với player thật và NGO/UTP localhost cùng tiến trình; ảnh so sánh eo cuối là replay pose Unity đã ghi, không phải một lượt physics trùng tuyệt đối. Chưa thử thao tác tay hoặc online hai máy; phụ kiện vẫn local-only như v001.
+
+**Bàn giao:** `Art/Previews/Current/Gameplay/Character_Accessories.mp4` **46,1 giây**, 1280×720/24 fps, 1.186 frame/ảnh nguồn Unity; hai ảnh UI đầu và các đối chiếu tĩnh có giữ hình, chuyển động gameplay dùng timestamp tốc độ thật. Có Chain/Belt/Cape hai giới, Hoodie/tóc dài, ragdoll Tracksuit mới, Belt/None trước sửa và v002/v003 cùng pose None. Đã decode toàn clip. SHA256 `595b89a54c0e04459197fefabe7c5d5b96914c96761ba0931025294809b86fee`. Clip phụ kiện v001 chuyển sang `Art/Previews/Archive/Accessories_v001/Character_Accessories.mp4`; không thay clip Outfit/waist cũ hoặc tạo build. Dọn capture, bản mesh đối chứng trong Editor và encoder tạm; giữ asset/source/công cụ cần thiết.
+
+## CHARACTER / Accessories v001 — 2026-11-13
+
+**Hiện hành:** M6bFrontend có tab ACCESSORIES với None → Gold Chain → Silver Helix → Black Shades → Champion Belt → Headphones → Short Cape cho cả nam/nữ. Lưới ba cột có thanh cuộn và tự đưa ô được chọn vào vùng nhìn; None dùng vòng/gạch chéo xám, nhãn và highlight như các ô khác. Thumbnail toàn thân được chụp từ asset Unity, cùng tóc/pose/ánh sáng mỗi giới; Silver Helix dùng góc ¾ để thấy tai. Chọn món thay ngay một renderer phụ kiện duy nhất; None tháo món, không thay tóc/outfit.
+
+**Nguồn và import:** `F:/Dodge&Dislodge/DodgeDislodge_Art/Blender/DD_Accessory_Collection_v001.blend`; 12 FBX tại `Art/Exports/Accessory_Collection_v001/`. Generator: `tools/art/accessory_collection_v001.py`. Unity dùng `Assets/Art/Characters/Accessories/Collection_v001/` (FBX, mesh BodyLocal, tám material URP/Lit dùng chung, thumbnail) và `Assets/Resources/AccessoryCatalog.asset`. `CharacterAccessoryTools.Prepare` chuyển/bind vào skeleton thật của từng model, giữ GUID mesh. Không đổi mesh thân, rig 20 bone, weight nhân vật hoặc clip đã duyệt. Phụ kiện theo Head của rig thân–đầu liền khối; mỗi vertex một ảnh hưởng, không thêm bone, collider, Rigidbody, animation graph hoặc cloth. Ragdoll dùng skeleton thay thế của hệ hiện hành; phụ kiện bị loại khỏi phép tính support/floor của visual ragdoll.
+
+| Món | Vertex Unity | Tam giác | Submesh/material trên món |
+| --- | ---: | ---: | ---: |
+| Gold Chain | 9.081 | 9.296 | 1 |
+| Silver Helix | 1.088 | 1.396 | 1 |
+| Black Shades | 1.411 | 1.576 | 2 |
+| Champion Belt | 4.348 | 5.560 | 3 |
+| Headphones | 4.902 | 7.236 | 3 |
+| Short Cape | 3.280 | 5.408 | 1 |
+
+Số liệu bằng nhau giữa hai biến thể nam/nữ; chỉ món đang đeo thêm một SkinnedMeshRenderer. Không thêm texture ngoài thumbnail. Cape có nếp cố định và độ dày mỏng, không mô phỏng vải. Đã sửa mép cape gãy do lấy mẫu bề mặt, bỏ thanh nối lộ, ôm phần trên lưng và hạ vùng sát tóc Hime/F05; thu dây đai ở hai bên eo để giảm giao tay.
+
+**ID/lưu:** `accessory.none`, `accessory.gold_chain.v1`, `accessory.silver_helix.v1`, `accessory.black_shades.v1`, `accessory.champion_belt.v1`, `accessory.headphones.v1`, `accessory.short_cape.v1`. ID dùng chung, catalog chọn mesh theo giới. `M1AppearanceStore` giữ key/schema `dd.appearance.v1`, thêm `MaleAccessory`/`FemaleAccessory`; save cũ hoặc ID không hợp lệ về None. Apply/Back/Discard dùng draft hiện hành. Hair, Outfit và Accessory độc lập. Main Menu, preview Lobby và player local đọc lựa chọn đã áp dụng; peer từ xa dùng None như chính sách cosmetic local hiện hành. **Chưa đồng bộ phụ kiện qua mạng**, không thêm RPC hoặc payload.
+
+**Code chính:** `M1AccessoryCatalog`, `M1AccessoryPresentation`, `M1AppearanceStore`, `M1CharacterVisual`, `M3ModelVisual`, `M6aLobbyPreview`, các partial Frontend Character/Main/Lobby và `Character.uss`. Preview cập nhật cache material khi đổi món để đổi chất lượng đồ họa không khôi phục nhầm material của món trước. Công cụ kiểm tra opt-in: `CharacterAccessoryChecks` và `CharacterAccessoryGameplay`; không tự chạy khi chơi bình thường.
+
+**Kiểm tra thực tế:** 83 assertion UI PASS: catalog 14 mục, save cũ→None, đúng skeleton/không collider, A→B→None, ô cuối truy cập được, Apply→Main→mở lại, dirty Back/Discard, đổi tóc/outfit rồi Apply vẫn giữ phụ kiện. Đã xem ảnh Unity trước/ngang/sau của cả sáu món trên hai model và các tổ hợp tai/tóc; thumbnail không dùng ảnh AI. Gameplay scripted Play Mode trên player thật: chạy/crouch, giữ→charge→nhả LOW→hạ tay, hit→ragdoll→recovery, peer từ xa không đeo món của owner. Lượt toàn bộ 12 trường hợp có 197 assertion PASS; lượt sửa Gold/Belt/Cape có 101 PASS; cape cuối kiểm tra lại hai giới có 37 PASS. Assertion xác minh trạng thái/binding, không tự chứng minh hết xuyên hình. Đánh giá hình ảnh dựa trên frame Unity và clip. Chưa thử nhập tay, khởi động lại ứng dụng độc lập hoặc online hai máy; reload dữ liệu/mở lại CHARACTER đã kiểm tra.
+
+**Giới hạn còn lại để duyệt:** quai Headphones có thể bị tóc Curls che/cấn một phần (một số tóc dày như Wolf cũng che quai), chụp tai vẫn đọc rõ. Champion Belt với Navy Tracksuit còn một phần dây bên eo bị áo che/chìm nhẹ; mặt huy chương và hai bản sao phía trước rõ. Cape nằm dưới tóc dài và mũ Hoodie, phần gắn trên có thể bị che; đã bỏ vệt đỏ xuyên Hime trong góc kiểm tra cuối. Không khẳng định mọi frame của mọi tổ hợp tóc×outfit đã hết cấn. Không đổi hitbox, vật lý, damage hoặc luật gameplay.
+
+**Bàn giao:** `Art/Previews/Current/Gameplay/Character_Accessories.mp4` — 51,9 giây, 1280×720, 24 fps, ghép 1.028 frame Unity theo timestamp tốc độ thật: đủ món/None hai giới, Apply/Discard và Belt/Tracksuit, Cape/Hoodie trong gameplay. Đã decode toàn clip kiểm tra lỗi. Giữ nguyên các clip Outfit/waist và nguồn trước; không tạo build mới trong lượt này. Dữ liệu capture trung gian được dọn sau khi xuất, giữ source, asset và công cụ tái hiện.
+
+## Navy Tracksuit nam / sửa hở eo v002 — 2026-11-13
+
+**Hiện hành:** chỉ cập nhật phần hiển thị `outfit.navy_tracksuit.male.v1`. Catalog và ID không đổi. Unity tiếp tục dùng `Assets/Art/Characters/Outfits/NavyTracksuit_v001/DD_NavyTracksuit_Male_v001.fbx` và `NavyTracksuit_Male_BodyLocal.asset`, nhưng nội dung là fit v002. Không sửa Tracksuit nữ, các outfit khác, material, rig, clip hoặc gameplay.
+
+**Tái hiện/nguyên nhân:** frame 35,75 s của `Character_Outfit.mp4` hiện hành đúng với lỗi được báo trong `Character_Outfit(2).mp4`: vệt cyan nằm giữa gấu áo và cạp quần lúc nhả bóng. Đã tái hiện trên player nam thật trong Unity Play Mode, góc ngang hai bên và 3/4, không chỉ preview Character. Nguồn rest có gấu áo Z 0,835 m và đỉnh cạp khoảng Z 0,850 m, chồng chỉ khoảng 15 mm. Mép áo pha 92% Hips / 8% Head, cạp trên theo Hips; khi thân xoay tương đối với hông, phần chồng không đủ và hai mép tách, lộ thân. Đây là lỗi độ chồng kết hợp weights, không phải material hoặc một vệt sáng giả.
+
+**Sửa tại nguồn nam:** hạ gấu áo tối đa 22 mm, giảm dần về 0 ở Z 0,950 m; đưa mép dưới sang 100% Hips và chuyển mềm về weights cũ trong 55 mm phía trên. Phần dưới khóa kéo đi cùng gấu. Nâng phần cạp ẩn dưới áo tối đa 25 mm, nới bán kính tối đa 8 mm, chuyển mềm từ Z 0,775–0,850 m. Giữ form phần thân trên, tay và ống quần; không thêm vòng thắt lưng nổi, không ẩn thân cyan để che lỗi. Giữ nguyên topology: **15.616 tam giác / 9.678 vertex Unity / 1 renderer trang phục / 2 submesh**, tối đa 2 ảnh hưởng/vertex, skeleton 20 bone không đổi.
+
+**Nguồn:** `Art/Blender/DD_NavyTracksuit_Male_v002.blend`, dựa trên `DD_Outfit_Collection_v003.blend`; chỉ mesh nam được chỉnh, các món còn lại trong bản sao giữ làm tham chiếu ẩn. FBX mới: `Art/Exports/NavyTracksuit_Male_v002/DD_NavyTracksuit_Male_v002.fbx`, SHA256 `60d112fac51e5bba56a983374003514b24e542b6d3f7f19fa61ef91bf3c57357`, trùng FBX Unity đang dùng. Nguồn/export collection v003 vẫn giữ làm đối chứng. Script chỉnh cục bộ: `tools/art/tracksuit_male_waist_v002.py`; mở collection v003 gốc trước khi chạy. `TracksuitWaistChecks.ImportMale` chỉ tái bind mesh nam vào bindposes hiện có và giữ catalog/material/GUID.
+
+**Kiểm tra:** quay trước/sau cùng fixture và camera, giữ → charge → nhả LOW được authority chấp nhận → hạ tay; hai góc ngang 0°/180° và góc 3/4 45°. Xem chuỗi frame quanh release và đối chiếu vùng eo: vệt cyan không còn ở các chuỗi đã kiểm tra, không thấy cạp trồi qua gấu hoặc gấu cộm rõ. Đã xem thêm đứng → full crouch → đứng lại. 24 assertion fixture PASS cho player/grip/release/trạng thái; đánh giá khe dựa trên hình Unity thật, không suy từ assertion. Bản sau ghi mỗi frame render, clip dùng 196 frame Unity và thời gian capture thực. Đây là scripted Play Mode, NGO/UTP localhost cùng tiến trình; chưa kiểm tra thao tác tay hoặc online hai máy. Không sửa collider/ball/damage/network, không thêm bài kiểm tra toàn bộ animation ngoài phạm vi eo nam.
+
+**Clip bàn giao:** `Art/Previews/Current/Gameplay/NavyTracksuit_Male_WaistFix.mp4`, khoảng **6 giây**, H.264 1280×720/30fps: lần lượt ngang hai bên rồi 3/4, mỗi góc trọn giữ bóng → nhả → hạ tay. Đã giải mã hết file; không retouch hình. SHA256 `8f61d7fa147aa8dcbf9f2caf8df779724146abb49155b87f71a41e6fbced3b8a`. Clip tổng quan `Character_Outfit.mp4` v003 giữ nguyên làm lịch sử; đoạn nam Tracksuit 35,4–36,3 s trong đó có lỗi cũ và được thay thế về kết luận fit bằng clip sửa này. Dọn capture/pose/encoder tạm, giữ source, asset/meta và công cụ tái lập. Không tạo build mới.
+
+## CHARACTER / Outfit Collection v003 — 2026-11-13
+
+**Hiện hành:** `M6bFrontend` → CHARACTER → OUTFIT có **Default → Varsity Blue → Varsity Orange → Cream Raglan → Navy Tracksuit → Coral Hoodie**, lưới **3 cột × 2 hàng** cho cả nam và nữ. Catalog `Assets/Resources/OutfitCatalog.asset` có 12 mục. Vẫn dùng nam `RoundAthleteMale/DD_Male_Crouch_Model_v011.fbx`, nữ `RoundAthleteFemale/DD_Female_Model_v002.fbx`, preview model-only từ `Resources/RoomLobbyStyle`, gameplay player hiện hành và `Resources/FemaleCharacterVisual.prefab`. Hai FBX cơ thể giữ nguyên hash đã ghi ở v001; không sửa rig/rest pose, weight cơ thể hoặc animation để fit áo.
+
+**Cream Raglan:** không tìm thấy file mang đúng tên `Character_Outfit(1).mp4`, nhưng clip hiện hành v002 tại 24,9–25,0 s tái hiện đúng vệt xanh ở hông trước sau nhả bóng. Áo chuyển trọng số từ Hips lên Head, trong khi thân chính bám Head; xoay tương đối tại release làm phần vải pha trọng số cắt vào thân. Sửa tại mesh áo: rút vùng chuyển Hips→Head từ 32% xuống 20% chiều cao dưới áo và thêm độ nới cục bộ phía trước, tối đa 0,032 m nam / 0,018 m nữ. Mép gấu vẫn tối đa 92% Hips để giữ chồng cạp. Không ẩn thân để che lỗi Raglan. Đã đối chiếu cùng góc nghiêng, qua giữ bóng → nhả → hạ tay: không còn vệt xanh trong các frame được xem; đã xem thêm nữ nhả bóng và crouch. Varsity Blue giữ fit v002, đã xem lại trọn đoạn nữ ragdoll → đứng dậy, không thấy dải thân hở như v001.
+
+**Ba bộ mới:** Orange dùng form Varsity đã sửa, đổi mảng chính sang cam, giữ bo kem. Tracksuit có tay dài pha UpperArm/ForeArm qua khuỷu, cổ tay kem, khóa kéo/sọc sáng, quần dài theo Thigh/Shin và gấu trên bàn chân. Hông quần cùng các vòng đầu ống chân chồng vào nhau để đóng khe khi gập; đã bỏ vòng waistband phụ lộ ra khi ragdoll. Hoodie có tay dài, túi coral đậm, dây kem ngắn, mũ hạ gọn phía sau; bỏ vòng viền phụ từng lộ trong ragdoll. Mũ nằm giữa hai đuôi F05 và dưới lớp tóc dài. Đã xem Soft Mullet, Hime và F05 từ các góc preview: tóc có thể che mũ tự nhiên từ ngoài; không thu nhỏ tóc. Gameplay chuyển động dùng Soft Mullet/F05; Hime mới kiểm tra xoay preview, chưa phủ toàn bộ clip.
+
+| Mục | ID nam | ID nữ |
+| --- | --- | --- |
+| Default, giữ ID | `outfit.default.male` | `outfit.default.female` |
+| Varsity Blue, giữ ID | `outfit.varsity_blue.male.v1` | `outfit.varsity_blue.female.v1` |
+| Varsity Orange mới | `outfit.varsity_orange.male.v1` | `outfit.varsity_orange.female.v1` |
+| Cream Raglan, giữ ID | `outfit.cream_raglan.male.v1` | `outfit.cream_raglan.female.v1` |
+| Navy Tracksuit mới | `outfit.navy_tracksuit.male.v1` | `outfit.navy_tracksuit.female.v1` |
+| Coral Hoodie mới | `outfit.coral_hoodie.male.v1` | `outfit.coral_hoodie.female.v1` |
+
+**Nguồn/export:** `F:\Dodge&Dislodge\DodgeDislodge_Art\Blender\DD_Outfit_Collection_v003.blend` chứa 10 mesh trang phục chỉnh sửa được và hai model/skeleton tham chiếu. `Art/Exports/Outfit_Collection_v003/` có cặp nam/nữ `DD_VarsityBlue_*_v003.fbx`, `DD_CreamRaglan_*_v002.fbx`, `DD_VarsityOrange_*_v001.fbx`, `DD_NavyTracksuit_*_v001.fbx`, `DD_CoralHoodie_*_v001.fbx`. Các bản FBX bàn giao được chép từ đúng FBX Unity đang dùng. Generator `tools/art/outfit_collection_v003.py` và `outfit_v003_parts.py`; mở nguồn có body tham chiếu trước khi chạy. Nguồn v001/v002 giữ nguyên.
+
+Unity dùng `Assets/Art/Characters/Outfits/{VarsityBlue,VarsityOrange,CreamRaglan,NavyTracksuit,CoralHoodie}_v001/`. Blue/Cream cập nhật nội dung ở đường dẫn/GUID cũ; tên thư mục v001 không phải phiên bản fit cũ. `CharacterOutfitTools.Prepare` tiếp tục chuyển BodyLocal và bind theo skeleton instance đang hiển thị. Thumbnail toàn thân render từ asset Unity thật, cùng tóc mặc định/pose/camera/ánh sáng trong từng giới; đã xem UI 1280×720.
+
+| Trang phục sau import Unity | Vertex nam / nữ | Tam giác mỗi bộ | Renderer / submesh |
+| --- | ---: | ---: | --- |
+| Varsity Blue | 4.401 / 4.537 | 7.640 | 1 / 3 |
+| Varsity Orange | 4.401 / 4.537 | 7.640 | 1 / 2 |
+| Cream Raglan | 4.420 / 4.496 | 7.616 | 1 / 2 |
+| Navy Tracksuit, gồm áo và quần | 9.678 / 9.861 | 15.616 | 1 / 2 |
+| Coral Hoodie | 6.450 / 6.578 | 10.704 | 1 / 3 |
+
+Đây là phần trang phục thêm, chưa cộng cơ thể. Skeleton vẫn 20 bone; trang phục tối đa 2 ảnh hưởng/vertex, không vertex thiếu weight. Không thêm texture, cloth, physics tóc hoặc collider. Material URP/Lit dùng chung, smoothness 0,24 / specular 0,015. Chưa benchmark hiệu năng Player.
+
+**Chuyển lớp quần:** Tracksuit bật `ReplacesLowerGarment`; `M1OutfitPresentation` dùng bản mesh cache chỉ bỏ indices của submesh shorts/skirt/waistband/hem gốc, giữ vertices, bindposes và blendshape. Đổi sang bộ khác khôi phục mesh gốc. `M1CharacterExpressions` và `M6aLobbyPreview` nhận diện mesh canonical để blink không bật lại quần cũ hoặc reset biểu cảm. Không tạo mesh/material mỗi frame. `M3ModelVisual.CacheSurface` bỏ qua vertices không còn được indices sử dụng để quần/váy đã ẩn không ảnh hưởng phép đo đỡ visual ragdoll; không sửa hitbox hoặc luật ragdoll.
+
+**UI/lưu:** Hair và Outfit vẫn độc lập trong `dd.appearance.v1`. 176 assertion scripted Unity UI PASS: đủ 12 mục/thumbnail, 72 tổ hợp tóc–outfit, đổi giới, xoay Tracksuit/Hoodie, APPLY, Main, Room Lobby local/remote card, mở lại, BACK/Discard, ẩn/khôi phục lớp quần và bảo toàn blendshape. Room Lobby dùng consumer `RenderLobbyCard` với fixture, không phải phòng dịch vụ online. Hai tiến trình Windows Player riêng đã lưu rồi đọc lại Male Hoodie/Female Tracksuit và hair không đổi; Main preview đọc đúng áo/quần. Cả hai exit 0; preference người dùng đã được khôi phục. Probe opt-in chỉ chạy Editor/Development khi có tham số QA; build kiểm tra tạm được dọn, không phải build bàn giao mới.
+
+**Gameplay/đánh giá hình ảnh:** 160 assertion scripted NGO/UTP localhost cùng tiến trình PASS cho 10 trang phục: run, crouch, giữ bóng/charge, release được authority chấp nhận, hit/ragdoll/recovery, body generation và remote Default. Sau các chỉnh seam quần/mũ cuối, chạy lại Tracksuit/Hoodie cả hai giới: 67 assertion PASS, có jump cho Tracksuit. Đã xem frame Unity Play Mode thật để kiểm tra gấu Raglan, khuỷu/gối, quần và mũ, không suy độ đẹp từ assertion. Không thay collider, tốc độ, bóng, damage, HIGH/LOW hoặc network. Suite HIGH v002 bên dưới là kết quả lịch sử, không chạy lại trong lượt v003.
+
+Outfit vẫn **local-only**: người chơi local dùng bộ đã lưu, đối thủ thấy Default đúng model. Chưa có đồng bộ outfit qua mạng. Chưa kiểm tra online hai máy hoặc thao tác phím/chuột vật lý. Chưa bảo đảm mọi frame của mọi tổ hợp tóc/động tác đều không clipping; các nếp gập/che khuất nhỏ khi ragdoll vẫn cần người dùng duyệt. Không kiểm tra đầy đủ riêng heal/glue/dash trong lượt này.
+
+**Clip hiện hành:** `Art/Previews/Current/Gameplay/Character_Outfit.mp4`, Unity thật H.264 1280×720/24fps, **54,52 s**. Đủ sáu lựa chọn nam/nữ, xoay Tracksuit/Hoodie, APPLY/mở lại; Cream nam giữ → nhả → hạ tay ở **27,48–29,00 s**; có chạy/crouch/ném các bộ mới và toàn đoạn Varsity nữ ragdoll → đứng lại ở **48,22–54,52 s**. Chỉ ghép theo thời gian capture, không sửa hình; đã giải mã hết file. SHA256 `dcb8e139429fdd29fb483d8e6b9c697b243b116db91b5cd73769e932ea2856e1`. Clip v002 chuyển sang `Art/Previews/Archive/Outfit_v002/Character_Outfit.mp4`; kết luận fit Raglan của v002 được thay bằng lượt này. Dọn raw capture, pose dump, encoder tải tạm và hai build restart QA; giữ source, asset/meta và công cụ tái lập.
+
+**File chính v003:** `M1OutfitCatalog.cs`, `M1OutfitPresentation.cs`, `M1CharacterExpressions.cs`, `M6aLobbyPreview.cs`, `M3ModelVisual.cs`, `Character.uss`, `CharacterOutfitTools.cs`, `CharacterOutfitChecks.cs`, phần outfit trong `CharacterGameplayChecks.cs`, `M1AppearanceRestartProbe.cs`, catalog/assets và generator/encoder trong `tools/art`. Về diện mạo gốc: chọn Default cho từng giới rồi APPLY; không cần đổi tóc.
+
+## CHARACTER / Outfit Collection v002 — 2026-11-12
+
+**Hiện hành:** `M6bFrontend` → CHARACTER → OUTFIT có **Default, Varsity Blue, Cream Raglan** cho mỗi giới. Dùng model nam `Assets/Art/Characters/RoundAthleteMale/DD_Male_Crouch_Model_v011.fbx`, nữ `RoundAthleteFemale/DD_Female_Model_v002.fbx`; preview lấy model-only prefab từ `Resources/RoomLobbyStyle`, gameplay dùng nhánh nam trong player và `Resources/FemaleCharacterVisual.prefab`. Catalog thật là `Resources/OutfitCatalog.asset`; runtime `M1OutfitPresentation` dùng một renderer áo gắn vào skeleton instance đang hiển thị, kể cả ragdoll replacement. Không sửa prefab player, rig/rest pose, mesh/weight cơ thể hoặc clip đã duyệt.
+
+**Sửa Varsity Blue:** đã xem lại trực tiếp clip v001 tại 25,4 s và 27,1–27,3 s. Dải xanh ngọc ở lưng là lỗi fit: toàn bộ gấu áo cũ theo Head, còn waistband/váy nữ theo Hips (xác minh weight nguồn). Khi Head nghiêng tương đối với Hips trong ragdoll/recovery, hai mép tách nhau. Asset mới hạ gấu nữ từ Z 0,835 xuống 0,802 m trong rest space, nam 0,855 xuống 0,835 m; các hàng gấu có tối đa 92% Hips, chuyển mềm lên Head trong 32% chiều cao dưới áo. Bán kính gấu tiếp tục fit cả mặt waistband, tạo phần chồng thay vì chỉ kéo một viền xuống. Đã xem lại full crouch, chuyển đứng lên và toàn đoạn female Varsity ragdoll → Falling → GettingUp → đứng lại; không còn dải xanh ở các mẫu đã xem và không thấy gấu xuyên váy rõ rệt.
+
+Tay áo cũ vừa bị thu ngắn theo góc nhìn, vừa bị ép ở vùng nối: root ống tay pha mạnh với Head trong khi UpperArm xoay ra trước. Không mất material kem; cuff mỏng bị khuất/thu ngắn trong hình chiếu. Sửa tại áo: root chuyển sang Clavicle/UpperArm, phần còn lại và toàn cuff theo UpperArm; tăng chiều dài phần tay từ 0,175 lên 0,205 m và chỉnh bán kính. Đã xem động tác nhả bóng thật góc nghiêng và 3/4: miệng ống tay và bo kem giữ quanh tay, không còn cảm giác chỉ có vòng nhỏ chìm ở vai. Các thử ném là clip/rig runtime hiện hành, không chỉnh keyframe tay hoặc pose gameplay để che lỗi áo.
+
+**Cream Raglan:** thân kem ấm, cổ navy gọn, tay ngắn/shoulder panel navy; biên hai mảng có đường xéo từ cổ xuống nách, không chỉ đổi màu Varsity. Có mesh nam/nữ riêng cho vị trí gấu/cạp; dùng cùng cách fit và weight với bản Varsity sửa. Không badge cam trên Raglan. Không thêm collider, Rigidbody, cloth hoặc bone.
+
+| Món | ID nam | ID nữ |
+| --- | --- | --- |
+| Default | `outfit.default.male` | `outfit.default.female` |
+| Varsity Blue, giữ ID cũ | `outfit.varsity_blue.male.v1` | `outfit.varsity_blue.female.v1` |
+| Cream Raglan | `outfit.cream_raglan.male.v1` | `outfit.cream_raglan.female.v1` |
+
+**Nguồn/export:** `Art/Blender/DD_Outfit_Collection_v002.blend` giữ bốn mesh áo chỉnh sửa được và hai model/skeleton tham chiếu. `Art/Exports/Outfit_Collection_v002/` có `DD_VarsityBlue_Male_v002.fbx`, `DD_VarsityBlue_Female_v002.fbx`, `DD_CreamRaglan_Male_v001.fbx`, `DD_CreamRaglan_Female_v001.fbx`. Generator: `tools/art/outfit_collection_v002.py`; nguồn v001 giữ nguyên. Trong Unity, Varsity cập nhật dữ liệu tại đường dẫn `Outfits/VarsityBlue_v001` cũ, giữ GUID và ID đã lưu; Raglan mới tại `Outfits/CreamRaglan_v001`. `CharacterOutfitTools.Prepare` chuyển sang BodyLocal/bind theo skeleton hiện hành như lượt trước. Thư mục Unity có tên Varsity v001 không có nghĩa còn dùng fit cũ.
+
+| Áo sau import Unity | Vertex | Tam giác | Renderer / submesh |
+| --- | ---: | ---: | --- |
+| Varsity nam | 4.401 | 7.640 | 1 / 3 |
+| Varsity nữ | 4.537 | 7.640 | 1 / 3 |
+| Raglan nam | 4.402 | 7.616 | 1 / 2 |
+| Raglan nữ | 4.489 | 7.616 | 1 / 2 |
+
+Tăng hàng lưới ở phần chuyển trọng số gấu; không tăng polygon cơ thể. Mỗi vertex áo tối đa 2 ảnh hưởng, tổng trọng số 1, không vertex thiếu weight; skeleton vẫn 20 bone. Varsity dùng lại ba material URP/Lit xanh/kem/cam; Raglan dùng kem chung và một navy mới. Không texture thêm. Không đo FPS/hiệu năng Player trong lượt này. Hai FBX cơ thể vẫn có hash trùng bản đã duyệt ở mục v001 bên dưới.
+
+**UI/lưu:** ba ô toàn thân render từ Unity thật, cùng tóc mặc định, pose, góc 15° và ánh sáng trong từng giới. Đã xem layout 1280×720 để xác nhận mảng kem/navy và áo xanh phân biệt được. Preview lớn giữ tóc đang chọn. Hair/outfit tiếp tục có ID riêng và dùng schema/key `dd.appearance.v1`; không reset tóc khi đổi áo. **46 assertion UI scripted PASS**: sáu món đúng giới, thumbnail, phối Cream với cả 12 lựa chọn tóc, đổi giới, APPLY, Main, Room Lobby local/remote card qua đường `RenderLobbyCard`, mở lại, Back/Discard. Test Room Lobby là card fixture tại consumer thật, không phải phòng dịch vụ online.
+
+**Khởi động lại thật:** build Development tạm từ scene đã lưu, chạy hai tiến trình Windows Player riêng bằng D3D11/batchmode. Tiến trình thứ nhất lưu Cream cho cả hai giới, thoát; tiến trình thứ hai đọc lại đúng hai outfit ID, hair ID không đổi và Main preview nữ mặc đúng áo. Cả hai exit 0. Dùng probe opt-in `M1AppearanceRestartProbe` chỉ hoạt động khi có tham số QA; backup preference gốc được phục hồi sau thử. Lượt sandbox đầu không cho Unity ghi PlayerPrefs vào registry; chạy với quyền ghi thông thường đã PASS. Đây là scripted Player restart, không phải thao tác chuột của người dùng. Build tạm được dọn sau kiểm tra, không phải bản build bàn giao mới.
+
+**Gameplay:** 76 assertion NGO/UTP localhost cùng tiến trình PASS cho bốn áo: owner đúng outfit, peer thấy Default đúng giới, run 7 m/s, crouch, giữ grip/charge, release được authority chấp nhận, hit/ragdoll/recovery và generation mới. Có thêm lượt ném female Varsity từ camera 3/4. Đã xem frame Play Mode thật của các phần cổ/nách/tay/gấu, không chỉ kết quả logic. Outfit vẫn local-only như tóc; chưa thêm payload cosmetic. Chưa kiểm tra online hai máy hoặc thao tác phím/chuột vật lý; chưa chứng minh mọi frame của mọi tổ hợp tóc/động tác đều hết clipping. Các đoạn heal/glue/jump/dash không được kiểm tra đầy đủ riêng trong lượt này.
+
+**HIGH kiểm tra riêng, không phát hiện hồi quy ở các tình huống đã chạy:** chạy lại một suite 13 assertion PASS trên player thật, full crouch progress 1, capsule cao 0,8 m, bóng đường kính 0,42 m, max charge 1 s / launch speed 22 m/s.
+
+| Tình huống | Quan sát |
+| --- | --- |
+| Người ném đứng, HIGH trước tường | Tâm bóng giữ Y 1,60 m, đi qua full crouch, wall count 0, HP 3 → 3 |
+| Người ném cũng crouch, HIGH trước tường | Độ cao cấu hình hiện hành giảm còn Y 1,03 m; đáy bóng 0,82 m, cao hơn capsule 0,02 m; HP 3 → 3 |
+| HIGH sau một lần chạm tường thật | Bóng hạ xuống sát sàn, mẫu thấp khoảng Y 0,218 m; giao capsule tại impact Y ≈ 0,228 m, HP 3 → 2, đúng một hit rồi hết quyền damage |
+
+Đã xem frame đường bay và capsule wire của lượt HIGH riêng. Kiểm tra này dùng va chạm capsule hiện hành; không có nhánh miễn HIGH khi Crouched. Không sửa `M0dBallRules`, collider, damage hoặc thông số bóng. Dòng `no HIGH immunity` cũ trong `M1GameplayTrialCapture.LateUpdate` là nhãn cố định cho mọi case, kể cả LOW, không phải bằng chứng đã test HIGH. Đổi nhãn evidence thành `HIGH hit uses capsule contact`; phân biệt `HIGH LEVEL` với `POST WALL PHYSICS` và set đúng charge thử 1 s. Nhãn này chỉ thuộc công cụ quay Editor, không phải HUD gameplay mới.
+
+**Bàn giao hiện hành:** `Art/Previews/Current/Gameplay/Character_Outfit.mp4`, Unity thật 1280×720/24fps, khoảng **44,94 s**. Có Cream nam/nữ xoay trước/nghiêng/sau, APPLY/mở lại, các đoạn chạy/crouch/ném; giữ **liên tục toàn đoạn Varsity nữ ragdoll → đứng lại**, bổ sung pose ném nghiêng và 3/4. Đã giải mã hết video; chỉ ghép đoạn theo thời gian capture, không retouch hình. SHA256 `bfada556bdb3e006aa50d6f6d4c567e9b45e4410e6c8965f20b3b6f255a518b4`. HIGH được kiểm tra riêng, không suy từ nhãn ở clip trang phục. Clip cũ chuyển sang `Art/Previews/Archive/Outfit_v001/Character_Outfit.mp4`; mục v001 bên dưới là lịch sử và kết luận fit ở đó được thay bằng lượt này. Dọn raw capture, snapshot pose, encoder và build tạm; giữ source, asset/meta và công cụ tái lập.
+
+## CHARACTER / OUTFIT Varsity Blue v001 — 2026-11-12
+
+**Hiện hành:** `M6bFrontend` → CHARACTER → OUTFIT có hai lựa chọn thật cho mỗi giới: DEFAULT và VARSITY BLUE. Preview đổi áo ngay, giữ tóc đang chọn; APPLY lưu, BACK/Discard dùng luồng draft hiện có. Hai ô outfit rộng hơn ô tóc để thumbnail toàn thân đọc được ở 1280×720. Thumbnail render từ asset Unity thật, dùng tóc mặc định, cùng pose, yaw 15°, camera và ánh sáng trong từng giới. Preview lớn vẫn dùng tóc người dùng đang chọn.
+
+**Nguồn:** `Art/Blender/DD_VarsityBlue_v001.blend`; hai FBX tại `Art/Exports/VarsityBlue_v001/DD_VarsityBlue_Male_v001.fbx` và `DD_VarsityBlue_Female_v001.fbx`. Blender giữ hai mesh áo và hai model/skeleton tham chiếu lấy từ đúng FBX gameplay hiện hành. Generator: `tools/art/varsity_outfit_v001.py`. Thân áo bám mặt thân, cổ/bo tay kem, điểm cam nhỏ; gấu nam/nữ fit riêng, giữ nguyên shorts/skirt. Không cloth, collider, Rigidbody hoặc Animator mới. Hai FBX nhân vật gốc có Git object hash trùng HEAD: nam `247ab0258aa8da2dc377de65f3eafbc7165206bd`, nữ `07d597f0d34c622eed908eff1ac3c7c63c6354aa`.
+
+**Import Unity:** `Assets/Art/Characters/Outfits/VarsityBlue_v001/`, catalog `Resources/OutfitCatalog.asset`. `CharacterOutfitTools.Prepare` chuyển vertex/normal sang local space của body, bind theo bone names và bind poses **của mesh body hiện hành**; không tạo skeleton thứ hai trong runtime. Bước này bắt buộc: bind pose FBX áo sau round-trip Blender có hệ scale/trục khác, khiến bản đầu chọn đúng ID nhưng áo không hiển thị đúng. Đã sửa import và cập nhật buffer mesh rõ ràng để dữ liệu GPU không giữ bản cũ. Hai thumbnail Default/Varsity được kiểm tra khác nhau, không chỉ assert ID. Gấu nữ từng có khoảng hở/giao cạp: đã hạ gấu và lấy cả mặt waistband khi tính độ ôm, kiểm tra lại ảnh cận và chuyển động.
+
+| Lựa chọn | ID nam | ID nữ |
+| --- | --- | --- |
+| Default | `outfit.default.male` | `outfit.default.female` |
+| Varsity Blue | `outfit.varsity_blue.male.v1` | `outfit.varsity_blue.female.v1` |
+
+Mỗi áo: **6.872 tam giác, 4.002 vertex sau Unity import**, thêm **1 SkinnedMeshRenderer / 3 submesh**, dùng chung 3 material URP/Lit xanh/kem/cam. Blender trước split UV/material có 3.609 vertex. Tối đa **2 ảnh hưởng/vertex**, tổng trọng số 1; không vertex thiếu weight. Dùng Head và hai UpperArm cho phần có trọng số, không thêm bone; FBX mang skeleton 20 bone hiện có. Vải smoothness 0,24, specular 0,015, không texture bổ sung. Default không bật renderer áo. Đây là số tài nguyên, **chưa benchmark hiệu năng Player**.
+
+**Lưu/hiển thị:** `M1AppearanceStore` giữ key/schema `dd.appearance.v1`, validate outfit theo catalog thay vì ép về Default. `MaleOutfit`/`FemaleOutfit` và `MaleHair`/`FemaleHair` độc lập. ID sai/thiếu trở về Default đúng giới. `M1OutfitPresentation` bind vào skeleton instance đang hiển thị, dùng chung cho CHARACTER/Main/Room Lobby, `M1CharacterVisual` và `M3ModelVisual` ragdoll/recovery. Outfit **local-only** tương tự tóc: local player/card dùng lựa chọn đã lưu; remote dùng Default đúng giới, không lấy preference của máy xem. Không thêm RPC/network payload. Giữ nguyên collider, luật hit, animation, grip, vật liệu nhân vật và vật lý bóng.
+
+**Kiểm tra UI:** 26 assertion scripted PASS trong Unity project chính: catalog, đúng renderer/skeleton, không collider, thumbnail khác nhau, đổi outfit giữ tóc, APPLY/readback/reload/reopen, Main preview, Room Lobby local/remote card qua chính `RenderLobbyCard`, dirty BACK/Discard. Kiểm tra Lobby dùng card fixture tại đường render thật, không phải kết nối phòng dịch vụ online. PlayerPrefs được phục hồi về lựa chọn người dùng sau thử.
+
+**Gameplay:** 35 assertion scripted NGO/UTP **localhost cùng tiến trình** PASS trên player hiện hành: cả hai giới, local Varsity/remote Default, run 7 m/s, crouch, grip/charge, release hợp lệ, ném LOW được authority chấp nhận, hit/ragdoll/recovery/new generation và skeleton replacement. Telemetry có releaseWeight đạt 1 ở cả hai giới. Một lượt trước ném trúng peer trước bước nhặt phục vụ ragdoll, gây timeout fixture; lượt cuối đặt peer ngoài đường ném đầu tiên và chạy lại, không sửa luật gameplay để vượt test.
+
+Đã xem ảnh Unity của idle/UI xoay trước–sau, chạy, full crouch, nhả bóng góc ngang và ragdoll; không thấy xuyên áo lớn ở mẫu đã xem. Không dùng assertion để tuyên bố mọi frame/mọi tổ hợp tóc/pose đều hết clipping. Chưa kiểm tra thao tác phím/chuột thật, khởi động lại ứng dụng, online hai máy, HIGH riêng hoặc toàn bộ heal/glue/jump/dash trong lượt này. Không đổi clip/weight cơ thể để fit áo.
+
+**Bàn giao:** clip Unity tốc độ thật `Art/Previews/Current/Gameplay/Character_Outfit.mp4`, H.264 1280×720/24fps, khoảng **27,3 giây**: Default → Varsity nam/nữ, xoay áo, APPLY/mở lại, chạy/crouch/ném/ragdoll. Ghép các đoạn từ thời gian capture thật, không retouch hình Unity. Đã giải mã toàn video và xem frame đầu ra. SHA256 `81cd806f26e728bdc184ca8e5cf987ea76e6cccc3f4af2a35744507cb1fae868`. Giữ các clip tóc hiện có; không tạo build mới trong lượt này.
+
+**File chính:** `M1OutfitCatalog.cs`, `M1OutfitPresentation.cs`, `M1AppearanceStore.cs`, `M1CharacterVisual.cs`, `M3ModelVisual.cs`, `M6aFrontend.Character/Main/Lobby.cs`, `M6aLobbyPreview.cs`, `Character.uss`; import/check: `CharacterOutfitTools.cs`, `CharacterOutfitChecks.cs`, phần outfit trong `CharacterGameplayChecks.cs`; Blender/encoder trong `tools/art`. Dọn raw capture/encoder tạm sau bàn giao; giữ asset/meta, nguồn và công cụ tái lập. Về diện mạo gốc: chọn DEFAULT riêng cho nam/nữ rồi APPLY; không cần đổi tóc hoặc gỡ code.
+
+
+## CHARACTER / Hair Refinement v002 — 2026-11-11
+
+**Hiện hành trong Unity:** `M6bFrontend` → Main Menu → CHARACTER dùng bộ tóc bổ sung đã chỉnh v002. Phần v001 phía dưới là lịch sử; các PASS v001 chỉ chứng minh chức năng, không có nghĩa hình khối tóc được duyệt. Build `M6bWindows_20261111_Character_v001` vẫn giữ bản cũ; lượt sửa này không tạo build mới.
+
+**Mesh và nguyên nhân:** M01 thay hàng bảy khối đều bằng dải năm lọn cong nối nhau, kích thước/chiều cao giảm dần về gáy. M02 giữ bố cục/ngôi của nguồn Ivy thật, hạ độ dày 8%, thêm phần chân kín; xác minh nguồn Ivy có hướng trước ngược collection, nên chuẩn hóa riêng trước export, không xoay sai mesh HeadLocal. M03 hạ cụm xoăn 3,3 cm, cho chồng/cấy sâu vào nền tóc, giữ cụm tròn gọn. M04 có bề mặt chia múi lớn và mép mái ngang thay dome trơn. M05 có mái nằm, hai tầng bên và gáy xòe dài hơn Wolf. F01 giữ hai búi cao, nối chân và chia lọn nhẹ. F02 dựng lại mái tỉa theo bề mặt đầu, ba tầng bên xòe và gáy; có phần tóc nền kín trên băng. F03 có mái lệch ngắn, các mảng tỉa và một bên thấp hơn. F04 giữ mái ngang, tress ngắn cạnh mặt, lớp sau dài; làm tròn cạnh và đưa mép lớp sau ra sau tai/ngoài thân. F05 dùng cap ngôi giữa liền, root nối hai đuôi và ba đốt liên tục, giữ tất cả ở phía sau.
+
+Đã cô lập lỗi hình học: loft rời và khung xoay theo pháp tuyến trước đây tạo mối nối/undercut gắt; đổi sang bề mặt cap liền và khung vận chuyển ổn định, hợp nhất/làm mềm cục bộ chân tóc. Chân cap ngang cũng không khớp băng đô nghiêng: cap mới hạ dần về sau 5,4 cm để hết dải da ngoài thiết kế. Các rãnh nối được xử lý trên mesh; không dùng AO, noise, bóng mạnh hoặc post-processing để che. Tóc tiếp tục dùng material nâu URP/Lit đã duyệt qua mapping hiện hành. M00/F00, cơ thể/mặt không miệng, rig/rest pose/weight/clip và gameplay không được dựng lại. Collider tóc bằng 0; không hair physics/cloth/bone mới.
+
+**Nguồn/reference:** `Art/Blender/DD_Hair_Collection_v002.blend`, `Art/Exports/Hair_Collection_v002/` có đủ 10 FBX v002. File Blender giữ từng phần tóc chỉnh riêng và mesh export; có model tham chiếu fit, không phải nguồn thay thế nhân vật gameplay. Generator `tools/art/character_hair_v002.py`. Nguồn v001/Ivy v001 giữ nguyên trong Art. Trong Unity cập nhật dữ liệu tại đường dẫn FBX/HeadLocal v001 hiện có để giữ GUID/reference và toàn bộ ID lưu trữ; tên đường dẫn v001 không có nghĩa mesh còn là bản cũ. M02 tiếp tục dùng cùng GUID `IvyLeague_HeadLocal.asset`. Catalog vẫn đúng 6 nam/6 nữ; female Ivy cũ fallback nữ mặc định, không đổi schema PlayerPrefs hay network.
+
+**Số liệu:** phần tóc đang hiển thị, sau import; không cộng body hoặc các lựa chọn đang ẩn. Các mesh bổ sung xuất hợp nhất, một renderer và một material slot. M00/F00 không tối ưu lại; nữ mặc định vẫn có tóc/dây buộc hai slot.
+
+| Mã | ID giữ nguyên | Tri v001 → v002 | Vertex Unity v002 | Renderer / slot |
+| --- | --- | ---: | ---: | --- |
+| M00 | `hair.default.male` | 5,892 → 5,892 | 2,952 | 1 / 1 |
+| M01 | `hair.mohawk.brown.v1` | 1,792 → 3,800 | 1,902 | 1 / 1 |
+| M02 | `hair.ivy_league.brown.v1` | 2,482 → 3,800 | 1,959 | 1 / 1 |
+| M03 | `hair.curls.brown.v1` | 3,142 → 3,798 | 1,901 | 1 / 1 |
+| M04 | `hair.modern_bowl.brown.v1` | 838 → 3,800 | 1,902 | 1 / 1 |
+| M05 | `hair.soft_mullet.brown.v1` | 4,422 → 5,200 | 2,602 | 1 / 1 |
+| F00 | `hair.default.female` | 21,092 → 21,092 | 10,595 | 1 / 2 |
+| F01 | `hair.twin_buns.brown.v1` | 1,414 → 3,800 | 1,902 | 1 / 1 |
+| F02 | `hair.short_wolf_cut.brown.v1` | 4,934 → 5,200 | 2,608 | 1 / 1 |
+| F03 | `hair.asymmetric_pixie.brown.v1` | 1,606 → 3,800 | 1,902 | 1 / 1 |
+| F04 | `hair.hime_cut.brown.v1` | 3,206 → 5,200 | 2,602 | 1 / 1 |
+| F05 | `hair.double_bubble_braids.brown.v1` | 3,590 → 5,200 | 2,602 | 1 / 1 |
+
+**UI và preview:** chỉ đổi `Character.uss`, vùng CHARACTER trong `Frontend.uxml`, `M6aFrontend.Character.cs` và nhánh `characterScreen` của `M6aLobbyPreview`. Giữ locker room hiện hành. Tăng độ nổi viền/nút, dùng lại gradient Ready, Tick và bóng giấy từ RoomLobbyStyle; APPLY disabled nền xám/chữ navy rõ, border không đổi kích thước theo trạng thái. Dấu chọn thể hiện lựa chọn xem thử; feedback phân biệt Preview/APPLY với Saved. MALE/FEMALE thành một cụm chung với portrait thật M00/F00. Logo lấy nguyên asset thương hiệu có sẵn `Preferences/Playful cartoon Dodge & Dislodge logo.png`, nhập thành `Resources/CharacterUI/Brand.png`; không thiết kế logo mới. Tên card 18 đơn vị UI, hỗ trợ hai dòng.
+
+Preview toàn thân dịch cân sang vùng trái giữa, orthographic size 1,16, khung 13–83% chiều cao để Mohawk không chạm tiêu đề và chân không bị nút xoay che. Kéo chỉ bắt trong vùng preview; nút xoay/reset được giữ. Bóng tiếp xúc Character mạnh hơn bản trước; key ở phía cửa sổ, fill 0,55, chỉ áp preview CHARACTER và phục hồi trạng thái render sau mỗi lần vẽ. Không đổi ánh sáng/material sân, Main/Lobby hoặc camera gameplay. Portrait vuông 640×640 render thật, yaw −25°, cùng pose/clock/light trong từng giới; nam size 0,57/center Y 1,72, nữ 0,66/center Y 1,65, tâm lùi 0,10 m (nam)/0,17 m (nữ) để chứa gáy. Thumbnail lưu lại vào asset hiện có, không render từng card mỗi frame. RT portrait chỉ tạo khi công cụ cần chụp cận, không cấp phát mỗi frame trong UI chơi.
+
+**Bằng chứng hiện hành duy nhất:** `Art/Previews/Current/Gameplay/Character_UI.mp4` và `Hair_Concept_vs_Unity.png`. Video Unity tốc độ thật có toàn thân và đoạn DETAIL CAMERA cận tóc, 12 lựa chọn, xoay Mullet/Hime/Bubbles, APPLY/mở lại/BACK/Discard/Main. DETAIL CAMERA là camera review của công cụ quay, không giả rằng UI có nút zoom mới. Bảng 10 mẫu ghép crop concept với render Unity mới, chỉ bố trí/resize đồng tỷ lệ/đặt nhãn; không retouch màu hoặc hình khối phần Unity. Không tìm thấy hai video người dùng nêu tên kết thúc 01-55-25 trong các thư mục đã đọc; đã dùng các mô tả mốc chi tiết và bảng concept cuối làm hướng sửa, không nhận đã xem được hai file đó.
+
+**Đối chiếu cuối:** hai FBX model nam/nữ gameplay có Git object hash trùng HEAD, bao gồm tóc mặc định trong model; không đổi nguồn rig/cơ thể. Full UI cuối PASS sau các lượt phát hiện crop; kiểm tra toàn bộ vertex tóc ở ba góc portrait −25°/90°/180° nằm trong khung (36 trường hợp). Video 1280×720, 24 fps, khoảng 67,1 giây, đã giải mã toàn bộ và xem frame cận/quay phía sau. SHA256 video `5b2902358b90a9616bdfbc03bb981c5a5483064e188cea34ddcdb7057bb3ca8e`; bảng đối chiếu `674362311666be6444e75ed9bd8bd39a570d00c7a1ef09a9656759d9e37ca743`. Dọn các raw frame/ảnh góc thử/mesh staging và bộ encoder tạm sau kiểm tra, giữ source tools + source Art + asset Unity.
+
+**Kiểm tra và giới hạn:** tiếp tục dùng player thật trong scene gameplay. Suite scripted NGO/UTP localhost cùng tiến trình có 209 assertion PASS sau mesh cuối: 12 lựa chọn, one-hair, remote không dùng preference local, đi/chạy/crouch/hide-show/jump/dash, grip charge/LOW, hit/ragdoll/recover/new generation; bổ sung Low/High cho từng tóc và lấy mẫu tóc của model ragdoll để kiểm tra đúng Head/skeleton thay thế. Camera/UI-only sau đó được kiểm tra riêng. Các lượt portrait-only không tính là full PASS; kiểm tra khung đã bắt được Mullet/Ivy bị crop và dẫn đến chỉnh camera chung, không scale tóc. Kiểm tra UI scripted submit tab/xoay/reset/APPLY/reopen/STAY/DISCARD; ảnh ở 1280×720, 1920×1080 và 2560×1080. PlayerPrefs.Save + Reload được kiểm tra trong cùng tiến trình, chưa kiểm tra khởi động lại app bằng thao tác người dùng. Chưa thao tác chuột/phím vật lý hoặc online hai máy; chưa đo hiệu năng Player. Không nhận mọi frame đều hết clipping chỉ vì assertion PASS. Tóc dài vẫn gắn cứng theo Head và cần người dùng duyệt mỹ thuật/chuyển động cực hạn. ID tóc vẫn local-only, remote thấy tóc mặc định đúng giới; không protocol cosmetic mới. Chưa kiểm tra riêng HIGH hoặc pause/late join cho từng tóc trong lượt này.
+
+## CHARACTER và Hair Collection v001 — 2026-11-11
+
+Bản thử nằm trực tiếp trong scene gameplay `Assets/Scenes/M6bFrontend.unity`: Main Menu → **CHARACTER**. Dùng đúng nam `DD_Male_Crouch_Model_v011.fbx`, nữ `DD_Female_Model_v002.fbx`, rig/clip hiện hành và Lookdev v002. Không sửa mesh cơ thể, weight, rest pose, animation, collider, physics hoặc luật gameplay.
+
+**UI và cách dùng:** `Frontend.uxml` + `Character.uss` + `M6aFrontend.Character.cs`; nền locker room tại `Resources/CharacterUI/LockerRoom.png` là bitmap nền tạo cho UI, không phải ảnh bằng chứng Unity. Preview là nhân vật Unity thật, dùng một `M6aLobbyPreview` được tái sử dụng; chỉ cập nhật khi màn hiển thị. Kéo vùng nhân vật hoặc dùng hai nút xoay, RESET VIEW trả góc trước. HAIR có sáu món mỗi giới; OUTFIT/ACCESSORIES chỉ có bộ thể thao mặc định/không phụ kiện với ảnh render thật, chưa có bộ varsity hay phụ kiện mới. Tab không thay quần áo. APPLY chỉ lưu khi thành công; BACK/Esc có APPLY / DISCARD / STAY nếu bản tạm khác bản đã lưu. Lựa chọn tóc nam và nữ được giữ riêng.
+
+**Lưu và appearance:** `M1AppearanceStore`, PlayerPrefs `dd.appearance.v1`, version 1. ID không hợp lệ trở về mặc định đúng giới; Ivy chỉ dành cho nam, female Ivy cũ fallback về `hair.default.female`, giữ các trường còn lại. APPLY nối sang Main, Room Lobby và player local. `-dd-character` vẫn là override cấu hình test. Chỉ byte giới tính dùng cơ chế network hiện có; **ID tóc chưa được đồng bộ tới đối thủ**. Renderer từ xa dùng tóc mặc định đúng giới, không lấy PlayerPrefs của máy xem. Không có RPC cosmetic hoặc transform tóc mỗi frame.
+
+**Danh mục và số đo Unity:** số liệu là mesh tóc sau import FBX / HeadLocal, không phải tổng nhân vật. Mỗi lựa chọn có đúng một renderer hiển thị. Tóc gốc nữ giữ hai material slot (tóc/dây buộc); các kiểu mới dùng một slot nâu qua mapping Lookdev/Low/High hiện hành. Không thêm collider, bone, hair physics hoặc cloth.
+
+| Mã | ID | Tam giác | Vertex | Renderer / material slot |
+| --- | --- | ---: | ---: | --- |
+| M00 | `hair.default.male` | 5.892 | 2.952 | 1 / 1 |
+| M01 | `hair.mohawk.brown.v1` | 1.792 | 910 | 1 / 1 |
+| M02 | `hair.ivy_league.brown.v1` | 2.482 | 2.092 | 1 / 1 |
+| M03 | `hair.curls.brown.v1` | 3.142 | 1.842 | 1 / 1 |
+| M04 | `hair.modern_bowl.brown.v1` | 838 | 436 | 1 / 1 |
+| M05 | `hair.soft_mullet.brown.v1` | 4.422 | 2.254 | 1 / 1 |
+| F00 | `hair.default.female` | 21.092 | 10.595 | 1 / 2 |
+| F01 | `hair.twin_buns.brown.v1` | 1.414 | 786 | 1 / 1 |
+| F02 | `hair.short_wolf_cut.brown.v1` | 4.934 | 2.514 | 1 / 1 |
+| F03 | `hair.asymmetric_pixie.brown.v1` | 1.606 | 824 | 1 / 1 |
+| F04 | `hair.hime_cut.brown.v1` | 3.206 | 1.626 | 1 / 1 |
+| F05 | `hair.double_bubble_braids.brown.v1` | 3.590 | 2.010 | 1 / 1 |
+
+**Nguồn và export:** `Art/Blender/DD_Hair_Collection_v001.blend` có các phần tóc chỉnh riêng và mesh export hợp nhất; chín FBX mới tại `Art/Exports/Hair_Collection_v001`. M02 tái sử dụng `DD_Hair_IvyLeague_v001.blend` và mesh Ivy hiện có, không tạo bản sao phân loại nữ. Generator chỉnh sửa được tại `tools/art/character_hair_v001.py`; import/bind tại `Assets/Editor/CharacterHairTools.cs`. Runtime asset và thumbnail tại `Assets/Art/Characters/HairCosmetics/Collection_v001`, catalog `Resources/HairCosmeticCatalog.asset`. Thumbnail render từ asset Unity thật, cùng góc 15°, framing và ánh sáng trong từng giới; không dùng concept crop. F05 gắn sau đầu/thân; xem phần đuôi bằng xoay preview.
+
+**Lỗi trục và cache đã sửa:** collection FBX dùng quy ước trước của Blender khác character FBX, cần quay Y 180° trước khi chuyển vào local Head. Bản đầu khiến F05 ra phía mặt. Lần ghi đè Mesh bằng CopySerialized còn giữ buffer render cũ; import hiện cập nhật vertices/normals/UV/triangles và UploadMeshData, giữ GUID asset. Ảnh và video đầu sai trục không được dùng làm kết quả. Tóc mới dùng một MeshRenderer con của đúng Head, đổi sharedMesh, không tạo object/material mỗi lần chọn. Ragdoll cũng dùng cùng lựa chọn local và attachment Head; bounds hiển thị có tính tóc. Các model gốc và action không bị dựng lại.
+
+**Cách ly preview và kiểm tra UI cuối:** phát hiện thêm một stage preview cũ không còn owner sau gián đoạn/reload, có renderer nam còn bật ở cùng tọa độ/layer 27. Vì các preview trước đây cùng dùng gốc x=10000, camera CHARACTER có thể thấy cả ba lọn tóc/body của stage cũ; ActiveChoiceCount của riêng model không bắt được lỗi này. Mỗi instance preview hiện có vị trí cách nhau 64 m và camera chỉ render phạm vi riêng; công cụ opt-in dọn đúng legacy stage tạm trong Edit Mode trước lượt thử. Không sửa tóc nữ hoặc mesh cơ thể để che ghost. Bộ thumbnail/video được render lại sau sửa. UI scripted submit đã kiểm tra tab, xoay/reset, APPLY thực sự lưu draft, mở lại, STAY/DISCARD. Lượt đầu assertion modal quá sớm trước khi UI Toolkit xử lý submit đã FAIL; lượt cuối chờ xử lý event rồi PASS. Đã xem ảnh Unity 1280×720, 1920×1080 và 2560×1080; kiểm tra card trong grid, footer không chồng, giữ toàn thân. Chưa coi đây là thao tác phím/chuột vật lý hoặc kiểm tra mọi hành vi Tab/Esc/drag.
+
+**Kiểm tra thực tế:** chạy trong Unity Editor project chính, M6bFrontend, không phải kết quả từ project preview sao chép. Suite `CharacterCollectionGameplay` có **173 assertion PASS**, NGO/UTP hai manager localhost cùng tiến trình: đủ 12 lựa chọn, giới tính được phản chiếu qua peer, remote không bị áp tóc local, đi/chạy, crouch và hide/show tóc, jump/dash, grip charge/ném LOW, hit, ragdoll/recover và body generation. Video có mẫu M05/F05 qua các trạng thái, không quay riêng từng tóc. Đây là scripted input trên player gameplay thật; chưa thao tác chuột/phím vật lý, chưa online hai máy. Assertion xác nhận trạng thái/attachment, không chứng minh mọi frame đều hết clipping.
+
+**Giới hạn cần duyệt:** đây là 12 asset tóc thật ở mức bản thử; hình khối mới còn đơn giản, một số đầu lọn/mối tiếp giáp và mặt cắt Hime còn thô hơn concept. Chưa coi mỹ thuật đã được người dùng duyệt. Tóc dài gắn cứng theo Head nên không đung đưa; có thể tiếp cận thân khi pose cực hạn. Chưa hoàn tất kiểm tra cận cảnh mọi góc/mọi frame, HIGH riêng, pause/respawn giữa từng kiểu, late join, mọi chế độ Low/High, hoặc đo chi phí Player. Tóc nữ gốc còn nặng hơn các món mới; giữ nguyên nguồn đã duyệt trong lượt này. Không dùng FPS Editor đang capture để kết luận hiệu năng.
+
+Video hiện hành duy nhất: `Art/Previews/Current/Gameplay/Character_UI.mp4` — render thật Unity, 1280×720, 24 fps, khoảng 69,3 giây, giữ thời gian gốc của capture; lần lượt 12 kiểu, xoay Mullet/Hime/F05, lưu/mở lại, bỏ thay đổi và mẫu gameplay/ragdoll localhost. Đã giải mã toàn bộ H.264 thành công và xem lại frame sau sửa ghost; SHA256 `1517567adc6adf2aa16b967b5405ed7ffab00896e52ecd8ee329e385ef391292`. Không tạo build hoặc báo cáo riêng. Source kiểm tra opt-in: `CharacterLiveChecks.cs`, `CharacterGameplayChecks.cs`; menu **Dodge & Dislodge → Checks → Current Character UI**. Công cụ chỉ chạy khi được yêu cầu, phục hồi PlayerPrefs trước lượt thử và tự thoát Play.
+
+**Build Windows để người dùng test (yêu cầu bổ sung 2026-11-11):** `Dodge&Dislodge/Builds/M6bWindows_20261111_Character_v001`, chạy `Play.cmd` hoặc `DodgeDislodge.exe`. Build Development x64 bằng Unity 6000.6.5f1 từ scene đã lưu, không chạy Prepare/regenerate; giữ các build trước. Build GUID `a312f6c104a645c7acebd38cc1585dcd`, kiểm tra crouch/offline và validate scene PASS. Manifest `M6b-build.txt` có hash assembly, appearance, catalog và UXML; đã đối chiếu với nguồn tại thời điểm build v001. Smoke chạy chính EXE bằng `-batchmode -force-d3d11` có graphics tới log Frontend ready, không có NullReference/MissingReference/TypeLoad/DllNotFound trong lượt khởi động; đây chưa phải kiểm tra thao tác GUI của Player. Có Curl reset và cảnh báo stripping shader Gaussian/Bokeh Depth of Field, Panini; không ghi log sạch tuyệt đối hoặc tự thay cấu hình đồ họa. Chưa kiểm tra online hai máy trên build này. Chép **toàn bộ thư mục** sang laptop, dùng cùng build ở hai máy, tạo phòng mới. CHARACTER lưu tóc local như giới hạn phía trên; Play.cmd không ép giới/tóc bằng tham số. Tiện ích `M6bCurrentBuildTools` nhận yêu cầu opt-in khi Editor đang mở và chỉ cho thư mục mới trong Builds, không ghi đè bản cũ.
 
 ## Lookdev v002 — hai khung hình đối chứng, 2026-11-08
 

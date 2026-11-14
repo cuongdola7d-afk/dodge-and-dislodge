@@ -148,3 +148,7 @@ Button:disabled { opacity: 0.55; }
 .match-ui .charge .meter { height: 16px; border-width: 3px; border-color: white; background-color: rgb(9,39,70); border-radius: 12px; }
 .match-ui .charge .fill { background-color: rgb(0,215,239); border-radius: 10px; }
 .match-ui .charge .pill { background-color: rgb(9,39,70); color: white; align-self: stretch; font-size: 16px; margin-top: 3px; margin-bottom: 0; padding: 0 5px; }
+/* Shared scoreboard face; only text tracks change, not score/time/avatar frames. */
+.match-ui .player-data .player-name { font-size: 18px; height: 26px; letter-spacing: 0; }
+.match-ui .dash .small-label { font-size: 17px; height: 22px; min-height: 22px; }
+.match-ui .charge .pill { font-size: 17px; padding: 1px 5px; }

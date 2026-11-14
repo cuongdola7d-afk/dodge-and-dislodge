@@ -49,10 +49,30 @@ namespace DodgeDislodge.M1
         public float PresentedThrowProgress {get;private set;}
         public bool ModelVisible=>Character&&Character.gameObject.activeInHierarchy;
         M1HairPresentation hairPresentation;
+        M1OutfitPresentation outfitPresentation;
+        M1AccessoryPresentation accessoryPresentation;
+        public string RequestedAccessoryId {
+            get {var id=GetComponent<M0aCapsule>();var session=M0aSessionController.Instance;
+                bool local=id&&id.IsOwner&&session!=null&&session.Netcode==id.NetworkManager&&id.AuthenticationId==session.PlayerId;
+                return M1AccessoryPresentation.RequestedFor(PresentedCharacter,local);}
+        }
+        public string RequestedOutfitId {
+            get {var id=GetComponent<M0aCapsule>();var session=M0aSessionController.Instance;
+                if(id&&id.IsSpawned)return id.OutfitId;
+                bool local=id&&id.IsOwner&&session!=null&&session.Netcode==id.NetworkManager&&id.AuthenticationId==session.PlayerId;
+                return M1OutfitPresentation.RequestedFor(PresentedCharacter,local);}
+        }
         public string HairId=>hairPresentation?hairPresentation.ActiveId:"hair.default";
+        public string RequestedHairId {
+            get {var id=GetComponent<M0aCapsule>();var session=M0aSessionController.Instance;
+                bool local=id&&id.IsOwner&&session!=null&&session.Netcode==id.NetworkManager&&id.AuthenticationId==session.PlayerId;
+                if(local&&(Application.isEditor||Debug.isDebugBuild)&&M1HairPresentation.DebugOverrideId!=null)return M1HairPresentation.DebugOverrideId;
+                if(id&&id.IsSpawned)return id.HairId;
+                return M1HairPresentation.RequestedFor(PresentedCharacter,local);}
+        }
         public int VisibleHairCount=>hairPresentation?hairPresentation.ActiveChoiceCount:0;
         public bool GraphValid=>graph.IsValid();
-        public int ActiveRendererCount=>(skins?.Count(r=>r.gameObject.activeInHierarchy&&r.enabled)??0)+(hairPresentation&&hairPresentation.ActiveRenderer is MeshRenderer extra&&extra.enabled&&extra.gameObject.activeInHierarchy?1:0);
+        public int ActiveRendererCount=>(accessoryPresentation&&accessoryPresentation.Visual&&accessoryPresentation.VisibleCount>0&&!skins.Contains(accessoryPresentation.Visual)?1:0)+(outfitPresentation&&outfitPresentation.Shirt&&outfitPresentation.Shirt.gameObject.activeInHierarchy&&!skins.Contains(outfitPresentation.Shirt)?1:0)+(skins?.Count(r=>r.gameObject.activeInHierarchy&&r.enabled)??0)+(hairPresentation&&hairPresentation.ActiveRenderer is MeshRenderer extra&&extra.enabled&&extra.gameObject.activeInHierarchy?1:0);
         PlayableGraph graph;AnimationMixerPlayable mixer,locomotion;
         AnimationClipPlayable neutral,walk,ready,crouch;
         AnimationClipPlayable freeIdleClip;AnimationMixerPlayable neutralChoice;
@@ -94,14 +114,16 @@ namespace DodgeDislodge.M1
             if(!Character)return;hairPresentation=M1HairPresentation.Ensure(Character.gameObject,PresentedCharacter);M1ToyLook.Attach(Character.gameObject);skins=Character.GetComponentsInChildren<SkinnedMeshRenderer>(true);
             // Same fix verified in hair Play Mode v003: include inactive cosmetic choices.
             foreach(var r in skins){r.updateWhenOffscreen=true;r.forceMatrixRecalculationPerRender=true;}
-            hairPresentation.Apply(M1HairPresentation.RequestedId,HairVisible);
+            hairPresentation.Apply(RequestedHairId,HairVisible);
+            outfitPresentation=M1OutfitPresentation.Ensure(Character.gameObject,PresentedCharacter);outfitPresentation.Apply(RequestedOutfitId);
+            accessoryPresentation=M1AccessoryPresentation.Ensure(Character.gameObject,PresentedCharacter);accessoryPresentation.Apply(RequestedAccessoryId);
         }
         public void SelectHair(int index){
             M1HairPresentation.OverrideId=index==4?M1HairPresentation.IvyId:"hair.default";
-            if(hairPresentation)hairPresentation.Apply(M1HairPresentation.RequestedId,HairVisible);
+            if(hairPresentation)hairPresentation.Apply(RequestedHairId,HairVisible);
             HairIndex=index==4?4:0;
         }
-        public void SetHairVisible(bool value){HairVisible=value;if(hairPresentation)hairPresentation.Apply(M1HairPresentation.RequestedId,value);}
+        public void SetHairVisible(bool value){HairVisible=value;if(hairPresentation)hairPresentation.Apply(RequestedHairId,value);}
 
         static AnimationClipPlayable Clip(PlayableGraph g,AnimationClip c){var p=AnimationClipPlayable.Create(g,c);p.SetApplyFootIK(false);p.SetApplyPlayableIK(false);p.SetSpeed(0);return p;}
         void BuildGraph(){
@@ -145,7 +167,9 @@ namespace DodgeDislodge.M1
         }
         void LateUpdate(){
             SyncAppearance();
-            if(hairPresentation){hairPresentation.Apply(M1HairPresentation.RequestedId,HairVisible);HairIndex=hairPresentation.ActiveId==M1HairPresentation.IvyId?4:0;}
+            if(outfitPresentation)outfitPresentation.Apply(RequestedOutfitId);
+            if(accessoryPresentation)accessoryPresentation.Apply(RequestedAccessoryId);
+            if(hairPresentation){hairPresentation.Apply(RequestedHairId,HairVisible);HairIndex=hairPresentation.ActiveId==M1HairPresentation.IvyId?4:0;}
             if(!Movement||!Character)return;
             capsule??=Movement.BodyVisual?Movement.BodyVisual.GetComponent<Renderer>():null;
             aim??=Movement.AimVisual?Movement.AimVisual.GetComponent<Renderer>():null;
@@ -221,6 +245,7 @@ namespace DodgeDislodge.M1
             float p=PresentedCrouch,drop=Mathf.Lerp(HipDrop*p*p*(3-2*p),.29f,PresentedHealWeight);float tuck=Mathf.InverseLerp(ClothTuckStartsAtDrop,ClothTuckFullAtDrop,drop)*100;
             foreach(var r in skins){int index=r.sharedMesh.GetBlendShapeIndex("CrouchClothTuck");if(index>=0)r.SetBlendShapeWeight(index,tuck);}
             BlendBodyReturn(match,s,paused,dt);
+            accessoryPresentation?.AnimateCape(dt,Mathf.Clamp01(PresentedSpeed/4+PresentedReleaseWeight*.7f),paused,changedScope);
             if(wornGlove==null)wornGlove=new M1WornGlove(Character.transform,skins);wornGlove.Draw(HasPowerGlove,gameObject.layer);
             shrinkFlash.Targets(skins,wornGlove.Renderers);
             shrinkFlash.Apply();

@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.UIElements;
 
 namespace DodgeDislodge.M6b
 {
@@ -16,5 +17,18 @@ namespace DodgeDislodge.M6b
         [Tooltip("World-space body envelope, independent of the head animation and hitbox.")]
         public float BodyHalfWidth = .56f, BodyAnchorHeight = 1.04f, CrouchAnchorDrop = .57f;
         public float FullHoldSeconds = .8f, FadeSeconds = .18f;
+    }
+    public static class M6bHudTypography
+    {
+        public static void Apply(VisualElement element, Font face)
+        {
+            if (element == null || !face) return;
+            element.style.unityFont = face;
+            element.style.unityFontDefinition = FontDefinition.FromFont(face);
+            // The asset is already ExtraBold 800: avoid synthetic bold and inherited tracking.
+            element.style.unityFontStyleAndWeight = FontStyle.Normal;
+            element.style.letterSpacing = 0;
+            element.style.wordSpacing = 0;
+        }
     }
 }
