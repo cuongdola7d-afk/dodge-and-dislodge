@@ -10,7 +10,7 @@ Trạng thái hiện hành: [docs/CURRENT.md](docs/CURRENT.md). Tài liệu theo
 - **Không commit, không tạo build** nếu người dùng chưa yêu cầu. Không push.
 - **Giữ build cũ.** Mỗi build mới vào thư mục mới trong `Dodge&Dislodge/Builds/`; không xóa/ghi đè build đối chứng.
 - **Cập nhật [docs/CURRENT.md](docs/CURRENT.md)** (và doc chủ đề liên quan) thay vì tạo báo cáo bàn giao riêng cho từng việc.
-- **Trước khi đụng camera, màu sân, ánh sáng, vật liệu hoặc model nhân vật**: đọc mục "Tạm hoãn" trong [docs/CURRENT.md](docs/CURRENT.md#tạm-hoãn-theo-quyết-định-người-dùng) và hỏi lại người dùng.
+- **Camera, màu sân, ánh sáng, vật liệu, model nhân vật: chỉ sửa khi người dùng ra lệnh rõ ràng cho đúng việc đó.** Không tự ý sửa, kể cả khi thấy lỗi; chỉ báo cáo. Xem [docs/CURRENT.md](docs/CURRENT.md#hình-ảnh-chỉ-sửa-khi-được-yêu-cầu).
 - Khi tài liệu và code khác nhau: code/asset/scene đúng revision quyết định hành vi; nêu chỗ khác trước khi sửa.
 
 ## Định dạng báo cáo cuối việc
@@ -106,7 +106,7 @@ python "Dodge&Dislodge/scripts/Test-JoinABSource.py"
 
 | File | Nội dung |
 |---|---|
-| [docs/CURRENT.md](docs/CURRENT.md) | Build mới nhất, bảng tính năng, chưa kiểm tra, tạm hoãn, backlog |
+| [docs/CURRENT.md](docs/CURRENT.md) | Build mới nhất, bảng tính năng, chưa kiểm tra, quy tắc hình ảnh, còn thiếu, tạm hoãn, backlog |
 | [docs/networking.md](docs/networking.md) | Session DA, identity, lịch sử protocol, SessionFlow |
 | [docs/characters.md](docs/characters.md) | Tóc, outfit, phụ kiện, lưu appearance |
 | [docs/ui.md](docs/ui.md) | Play UI, Room Lobby, HUD, font, name tag |

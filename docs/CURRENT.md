@@ -47,15 +47,23 @@ Build đối chứng giữ nguyên: `SessionFlow_v004` (protocol 3), `SessionFlo
 - Cảm giác Run v016 / Idle v016 trong gameplay thực: chờ người dùng duyệt. [docs]
 - Hiệu năng (chưa có benchmark; số tam giác không phải kết luận hiệu năng). [docs]
 
+## Hình ảnh: chỉ sửa khi được yêu cầu
+
+Camera, màu sân, ánh sáng, vật liệu và model nhân vật **không còn bị tạm hoãn** (quyết định người dùng 2026-11-14), nhưng **chỉ được sửa khi người dùng ra lệnh rõ ràng cho đúng việc đó**. Không tự ý sửa, kể cả khi thấy lỗi: chỉ báo cáo (vị trí, ảnh/số đo, đề xuất).
+
+## Còn thiếu / đang chờ
+
+- **Chưa có âm thanh**: mục còn thiếu, chưa lên kế hoạch.
+- **Ảnh/nhân vật preview chưa giống trong trận** (Character/Room Lobby so với gameplay): đang chờ người dùng gửi ảnh so sánh.
+
 ## Tạm hoãn (theo quyết định người dùng)
 
-- Camera, màu sân, ánh sáng, vật liệu và model nhân vật: giữ nguyên tới khi mở lại phần hình ảnh. [docs: bàn giao 2026-11-14 ngoài repo]
 - Lệch hình ảnh từ điểm cầm sang điểm phóng của ThrowFlow: tạm chấp nhận. [docs]
 - 2v2 / 3v3: sau khi 1v1 ổn định. [docs]
 
 ## Backlog (theo thứ tự)
 
-1. **Sửa công cụ protocol** — phần lớn đã làm 2026-11-14 (chưa commit):
+1. **Sửa công cụ protocol** — phần lớn đã làm 2026-11-14 (commit `b4af1e5d`):
    - ✅ Hằng số chung `M6bProjectTools.ProtocolVersion = 4` (`Editor/M6bProjectTools.cs`). `Prepare`, `SessionFlowProductionTools.Run` (ghi + chuỗi kết quả/log), manifest `M6bCurrentBuildTools`, `FemaleGameplayTools.Prepare` (trước →2) và `MaleRagdollV2Tools.Prepare` (trước →1) đều đọc hằng số này. [code]
    - ✅ `scripts/Validate-M6bSource.py` fail khi scene `M6bFrontend` hoặc literal protocol trong C# khác hằng số; đã chứng minh fail trên bản copy ngoài repo (scene lệch, literal 2, hằng số 5 mà scene 4). [tĩnh]
    - ✅ `M6bProjectTools.Validate` từ chối khi scene ≠ hằng số; code đã biên dịch trong batchmode (0 `error CS`). **Chưa chạy** nhánh kiểm tra này trong Unity. [offline batchmode: chỉ compile]
@@ -73,6 +81,8 @@ Build đối chứng giữ nguyên: `SessionFlow_v004` (protocol 3), `SessionFlo
 - `M6bProjectTools.BuildVerified` (và `scripts/Build-M6bWindows.ps1`) ghi đè thư mục cố định `Builds/M6bWindows/`, trái quy tắc giữ build cũ. [code]
 - Chưa kiểm tra khe eo của outfit **nữ** (lỗi hở eo mới được sửa cho Tracksuit nam v003). [docs]
 - Không có Unity Test Framework: gói có trong manifest nhưng không có asmdef/Tests; mọi kiểm tra là `-executeMethod` hoặc menu. [code]
+- Manifest build (`Editor/M6bCurrentBuildTools.cs`, dòng `RagdollSchema=…`) mới ghi OutfitId/HairId; khi làm sync phụ kiện (backlog 2) phải thêm AccessoryId vào manifest. [code]
+- `FemaleGameplayTools.Prepare` và `MaleRagdollV2Tools.Prepare` vẫn ghi đè prefab/material và lưu scene nếu bị gọi (chỉ không còn đổi protocol): Female ghi đè `Resources/FemaleCharacterVisual.prefab`, `DD_Female_Ragdoll_v002.prefab`, material nữ; Male (hiện bị chặn bởi prefab v002 đã có) tạo lại asset ragdoll nam. [code]
 
 ## Quy ước đã chốt
 
