@@ -70,4 +70,39 @@ for name in ('gameplay-hud','round-end','match-end','pause-menu','leave-confirma
     data = path.read_bytes()
     assert data[:8] == b'\x89PNG\r\n\x1a\n', path
     print('REFERENCE', path.relative_to(project), '%sx%s' % struct.unpack('>II', data[16:24]))
+
+# Protocol: one Editor constant is the only source; every literal in C# and the built scene must match it.
+const_re = re.compile(r'\bconst\s+ushort\s+ProtocolVersion\s*=\s*(\d+)\s*;')
+literal_re = re.compile(r'ProtocolVersion\s*=\s*(\d+)|\bprotocol\s*(\d+)\b', re.I)
+sources = sorted(assets.rglob("*.cs"))
+definitions = []
+for path in sources:
+    for number, line in enumerate(path.read_text(encoding="utf-8-sig").splitlines(), 1):
+        for match in const_re.finditer(line):
+            definitions.append((path, number, int(match[1])))
+if len(definitions) != 1:
+    found = ", ".join(f"{p.relative_to(project)}:{n} = {v}" for p, n, v in definitions) or "none"
+    raise SystemExit(f"FAIL protocol: expected exactly one 'const ushort ProtocolVersion' in Assets, found {found}")
+const_path, const_line, protocol = definitions[0]
+const_where = f"{const_path.relative_to(project)}:{const_line}"
+problems = []
+for path in sources:
+    for number, line in enumerate(path.read_text(encoding="utf-8-sig").splitlines(), 1):
+        for match in literal_re.finditer(line):
+            if const_re.search(line) and path == const_path and number == const_line:
+                continue
+            value = int(match[1] or match[2])
+            if value != protocol:
+                problems.append(f"{path.relative_to(project)}:{number} declares protocol {value}")
+scene_path = assets / "Scenes/M6bFrontend.unity"
+scene_values = re.findall(r'^\s*ProtocolVersion:\s*(\d+)\s*$', scene_path.read_text(encoding="utf-8-sig"), re.M)
+if len(scene_values) != 1:
+    problems.append(f"{scene_path.relative_to(project)} has {len(scene_values)} ProtocolVersion fields (expected 1)")
+elif int(scene_values[0]) != protocol:
+    problems.append(f"{scene_path.relative_to(project)} NetworkConfig.ProtocolVersion: {scene_values[0]}")
+if problems:
+    for problem in problems:
+        print(f"FAIL protocol: {problem}; expected {protocol} from {const_where}")
+    raise SystemExit(1)
+print(f"PASS protocol: {const_where} = {protocol}; no other C# literal differs; {scene_path.relative_to(project)} = {scene_values[0]}")
 print('DONE: source/assets only. This script does not run Unity compile/import, runtime checks, rendering, build or two-PC GUI; see the PC verification report for separately executed results.')

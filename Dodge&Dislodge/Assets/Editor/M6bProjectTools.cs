@@ -17,6 +17,10 @@ namespace DodgeDislodge.Editor
         public const string ScenePath = "Assets/Scenes/M6bFrontend.unity";
         public const string TreePath = "Assets/M6b/UI/Match.uxml";
         public const string ReferencePath = "docs/art-reference/m6b";
+        // SINGLE SOURCE for NetworkConfig.ProtocolVersion of ScenePath. Bump it for ANY wire change
+        // (NetworkVariable, RPC, INetworkSerializable snapshot, network prefab), then run
+        // scripts/Validate-M6bSource.py. Every Editor tool that writes or reports the protocol reads this.
+        public const ushort ProtocolVersion = 4;
         static void Check(bool value, string message) { if (!value) throw new BuildFailedException("[M6b] " + message); }
 
         [MenuItem("Dodge & Dislodge/M6b/Prepare scene")]
@@ -31,7 +35,7 @@ namespace DodgeDislodge.Editor
             var frontend = scene.GetRootGameObjects().SelectMany(x => x.GetComponentsInChildren<M6aFrontend>(true)).Single();
             var ui = frontend.GetComponent<M6bMatchUi>() ?? frontend.gameObject.AddComponent<M6bMatchUi>();
             ui.MatchTree = AssetDatabase.LoadAssetAtPath<VisualTreeAsset>(TreePath);
-            scene.GetRootGameObjects().SelectMany(x=>x.GetComponentsInChildren<Unity.Netcode.NetworkManager>(true)).Single().NetworkConfig.ProtocolVersion=4;
+            scene.GetRootGameObjects().SelectMany(x=>x.GetComponentsInChildren<Unity.Netcode.NetworkManager>(true)).Single().NetworkConfig.ProtocolVersion=ProtocolVersion;
             Check(ui.MatchTree != null, "import Match.uxml before scene binding");
             EditorUtility.SetDirty(ui); EditorSceneManager.MarkSceneDirty(scene); EditorSceneManager.SaveScene(scene);
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) }
@@ -58,6 +62,8 @@ namespace DodgeDislodge.Editor
                 var ui = roots.SelectMany(x => x.GetComponentsInChildren<M6bMatchUi>(true)).Single();
                 Check(ui.MatchTree == asset, "scene tree binding");
                 Check(roots.SelectMany(x => x.GetComponentsInChildren<M0a.M0aSessionController>(true)).Count() == 1, "single lifecycle owner");
+                ushort sceneProtocol = roots.SelectMany(x => x.GetComponentsInChildren<Unity.Netcode.NetworkManager>(true)).Single().NetworkConfig.ProtocolVersion;
+                Check(sceneProtocol == ProtocolVersion, "scene NetworkConfig.ProtocolVersion " + sceneProtocol + " != M6bProjectTools.ProtocolVersion " + ProtocolVersion);
                 Check(roots.SelectMany(x => x.GetComponentsInChildren<M6aFrontend>(true)).Count() == 1, "one frontend");
                 Check(ui.GetComponent<UIDocument>().panelSettings.referenceResolution == new Vector2Int(1920, 1080), "shared responsive reference resolution");
                 Check(ui.GetComponent<M6aFrontend>().Theme.TargetFramesPerSecond == 60, "60 FPS presentation default");

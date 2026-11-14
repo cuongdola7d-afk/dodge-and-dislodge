@@ -40,6 +40,13 @@ Manifest build còn ghi `MovementWireSchema=CrouchState` (không tương thích 
 | 3 | Thêm OutfitId vào identity (SessionFlow v001, build `SessionFlow_v004`) | [docs] |
 | **4** | Thêm HairId (build `HairHud_v001`) — **hiện hành** | `Scenes/M6bFrontend.unity` + `M6b-build.txt` [code] |
 
+### Nguồn duy nhất (từ 2026-11-14)
+
+- Hằng số `M6bProjectTools.ProtocolVersion` (`const ushort`, `Editor/M6bProjectTools.cs`) là nguồn duy nhất trong code. Các công cụ ghi protocol vào scene (`M6bProjectTools.Prepare`, `SessionFlowProductionTools.Run`, `FemaleGameplayTools.Prepare`, `MaleRagdollV2Tools.Prepare`) và manifest `M6bCurrentBuildTools` đều đọc hằng số này. Trước đó các tool ghi cứng 4, 4, 2, 1 và chuỗi "4". [code]
+- Kiểm tra: `scripts/Validate-M6bSource.py` (tĩnh) fail nếu scene `M6bFrontend` hoặc literal protocol nào trong C# khác hằng số; `M6bProjectTools.Validate` (Unity, chạy trước build current saved scene) fail nếu scene khác hằng số. [code]
+- Không kiểm tra: các scene prototype (0) và scene rollback (2), vì không được build.
+- Quy trình nâng: [../CLAUDE.md](../CLAUDE.md#cách-nâng-an-toàn-không-chạy-prepare).
+
 ## SessionFlow v001 (2026-11-13) — tóm tắt
 
 Nguyên văn đầy đủ (mốc UTC, số đo, file bằng chứng): [archive/session-flow-v001.md](archive/session-flow-v001.md). Lưu ý: file đó còn ghi "protocol 3" và "Hair vẫn local" — **đã lỗi thời**, thay bằng bảng trên.

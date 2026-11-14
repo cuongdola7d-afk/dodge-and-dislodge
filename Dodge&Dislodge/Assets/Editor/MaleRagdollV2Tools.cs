@@ -34,7 +34,7 @@ namespace DodgeDislodge.Editor {
     Directory.CreateDirectory(M1MaleIntegrationTools.Evidence);File.WriteAllLines(Path.Combine(M1MaleIntegrationTools.Evidence,"stun_eye_placement.txt"),report);
    }finally{PrefabUtility.UnloadPrefabContents(model);}
    // NGO config hash rejects the previous six-part snapshot BEFORE deserialization.
-   var scene=EditorSceneManager.OpenScene(M6bProjectTools.ScenePath);var manager=scene.GetRootGameObjects().SelectMany(r=>r.GetComponentsInChildren<NetworkManager>(true)).Single();manager.NetworkConfig.ProtocolVersion=1;EditorUtility.SetDirty(manager);EditorSceneManager.MarkSceneDirty(scene);EditorSceneManager.SaveScene(scene);Validate();
+   var scene=EditorSceneManager.OpenScene(M6bProjectTools.ScenePath);var manager=scene.GetRootGameObjects().SelectMany(r=>r.GetComponentsInChildren<NetworkManager>(true)).Single();manager.NetworkConfig.ProtocolVersion=M6bProjectTools.ProtocolVersion;EditorUtility.SetDirty(manager);EditorSceneManager.MarkSceneDirty(scene);EditorSceneManager.SaveScene(scene);Validate();
   }
   static void AddMesh(string name,Transform parent,Mesh mesh,Material material){var go=new GameObject(name,typeof(MeshFilter),typeof(MeshRenderer));go.transform.SetParent(parent,false);go.GetComponent<MeshFilter>().sharedMesh=mesh;var r=go.GetComponent<MeshRenderer>();r.sharedMaterial=material;r.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;r.receiveShadows=false;}
   static Mesh Halo(){

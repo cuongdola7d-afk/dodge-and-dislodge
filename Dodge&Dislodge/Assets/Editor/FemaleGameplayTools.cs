@@ -48,7 +48,7 @@ namespace DodgeDislodge.Editor {
      settings.Prefab=prefab;EditorUtility.SetDirty(settings);
     }finally{PrefabUtility.UnloadPrefabContents(male);}
    }finally{UnityEngine.Object.DestroyImmediate(go);}
-   var scene=EditorSceneManager.OpenScene(M6bProjectTools.ScenePath);var manager=scene.GetRootGameObjects().SelectMany(r=>r.GetComponentsInChildren<NetworkManager>(true)).Single();manager.NetworkConfig.ProtocolVersion=2;EditorUtility.SetDirty(manager);EditorSceneManager.MarkSceneDirty(scene);EditorSceneManager.SaveScene(scene);AssetDatabase.SaveAssets();Validate();
+   var scene=EditorSceneManager.OpenScene(M6bProjectTools.ScenePath);var manager=scene.GetRootGameObjects().SelectMany(r=>r.GetComponentsInChildren<NetworkManager>(true)).Single();manager.NetworkConfig.ProtocolVersion=M6bProjectTools.ProtocolVersion;EditorUtility.SetDirty(manager);EditorSceneManager.MarkSceneDirty(scene);EditorSceneManager.SaveScene(scene);AssetDatabase.SaveAssets();Validate();
   }
   public static void Validate(){
    var female=PrefabUtility.LoadPrefabContents("Assets/Resources/FemaleCharacterVisual.prefab");var male=PrefabUtility.LoadPrefabContents(M1ProjectTools.PlayerPath);

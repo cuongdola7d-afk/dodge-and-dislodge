@@ -42,7 +42,7 @@ Tên mốc (M0a, M1, M4c…) là lịch sử, **không phải code chết**: M6b
 
 Unity **6000.6.5f1** (`ProjectSettings/ProjectVersion.txt`) · NGO **2.13.3** · Unity Transport **6.6.0** (phụ thuộc gián tiếp, chỉ có trong `packages-lock.json`) · Multiplayer Services **2.3.3** · URP **17.6.0** (`Packages/manifest.json`, `packages-lock.json`).
 
-**NetworkConfig.ProtocolVersion = 4**, khai báo trong `Assets/Scenes/M6bFrontend.unity` (khối `NetworkConfig:` của NetworkManager, hiện ở dòng 1443). Runtime không đặt giá trị này; chỉ scene và các công cụ Editor bên dưới.
+**NetworkConfig.ProtocolVersion = 4**, khai báo trong `Assets/Scenes/M6bFrontend.unity` (khối `NetworkConfig:` của NetworkManager, hiện ở dòng 1443). Nguồn duy nhất trong code: `M6bProjectTools.ProtocolVersion` (Editor); runtime không đặt giá trị này.
 
 ## Protocol mạng
 
@@ -56,33 +56,31 @@ Bất kỳ thay đổi nào tới dữ liệu đi qua mạng, không chỉ ident
 Build khác protocol bị NGO từ chối khi kết nối, nên hai peer phải cùng build.
 
 ### Cách nâng an toàn, KHÔNG chạy Prepare
-Ví dụ 4 → 5. Đóng Unity Editor trước nếu sửa file bằng text.
-1. **Scene:** `Dodge&Dislodge/Assets/Scenes/M6bFrontend.unity`, trường `ProtocolVersion: 4` dưới `NetworkConfig:` → `5`.
-   Cách ưu tiên: mở scene trong Editor → chọn NetworkManager → NetworkConfig → Protocol Version → Save scene.
-   Nếu sửa text: chỉ sửa đúng con số đó; `git diff` phải chỉ có một dòng thay đổi trong scene.
-2. **Hằng số trong công cụ** (để công cụ không ghi đè ngược):
-   - `Assets/Editor/M6bProjectTools.cs:34` — `NetworkConfig.ProtocolVersion=4` trong `Prepare()`.
-   - `Assets/Editor/SessionFlowProductionTools.cs:22` — `ProtocolVersion=4` trong `Run()`; sửa cả chuỗi "protocol4" ở dòng 13 và 23.
-   - `Assets/Editor/M6bCurrentBuildTools.cs:71` — chuỗi `M6b ProtocolVersion=4` trong manifest build.
-3. Ghi lý do vào bảng lịch sử ở [docs/networking.md](docs/networking.md) và mục build trong CURRENT.md.
-4. Build mới (khi được yêu cầu) vào thư mục mới; không ghép với build protocol cũ.
+Nguồn duy nhất: **`M6bProjectTools.ProtocolVersion`** (`const ushort`) trong `Dodge&Dislodge/Assets/Editor/M6bProjectTools.cs`. Mọi công cụ Editor ghi/báo protocol đều đọc hằng số này: `M6bProjectTools.Prepare`/`Validate`, `SessionFlowProductionTools.Run`, manifest của `M6bCurrentBuildTools`, `FemaleGameplayTools`, `MaleRagdollV2Tools`. Ví dụ 4 → 5:
+1. Sửa **một chỗ**: `public const ushort ProtocolVersion = 5;` trong `M6bProjectTools.cs`.
+2. Sửa scene cho khớp: `Dodge&Dislodge/Assets/Scenes/M6bFrontend.unity`, trường `ProtocolVersion:` dưới `NetworkConfig:`. Cách ưu tiên: mở scene trong Editor → NetworkManager → NetworkConfig → Protocol Version → Save. Nếu sửa text (Editor đóng): chỉ đổi đúng con số; `git diff` của scene phải chỉ có một dòng.
+3. Chạy `python "Dodge&Dislodge/scripts/Validate-M6bSource.py"`: phải ra `PASS protocol`. Script fail (exit 1, nêu file:dòng và giá trị) nếu scene hoặc bất kỳ literal protocol nào trong C# khác hằng số, hoặc có hơn một hằng số. `M6bProjectTools.Validate` (chạy trước mỗi build current saved scene) cũng từ chối khi scene ≠ hằng số.
+4. Ghi lý do vào bảng lịch sử ở [docs/networking.md](docs/networking.md) và mục build trong CURRENT.md.
+5. Build mới (khi được yêu cầu) vào thư mục mới; không ghép với build protocol cũ.
 
-### ⚠ Công cụ HẠ protocol — không chạy
-| Công cụ | Hạ về | Khi nào chạy | Hậu quả |
+Không viết số protocol trực tiếp trong C#; luôn dùng `M6bProjectTools.ProtocolVersion`.
+
+### ⚠ Công cụ ghi scene / tự chạy — không chạy nếu không được yêu cầu
+| Công cụ | Khi nào chạy | Protocol | Hành vi nguy hiểm còn lại |
 |---|---|---|---|
-| `Assets/Editor/FemaleGameplayTools.cs` `Prepare()` (đặt ở dòng 51) | **2** | Chỉ khi ai đó gọi `Prepare()` (`-executeMethod` hoặc code); không có menu. `FemalePresentationTools` chỉ gọi `Validate()`. | Reimport model nữ, **ghi đè `Assets/Resources/FemaleCharacterVisual.prefab`** (đang dùng cho nữ) và `DD_Female_Ragdoll_v002.prefab`, rồi đặt protocol=2 và **lưu scene**. Nguy hiểm thật sự. |
-| `Assets/Editor/MaleRagdollV2Tools.cs` `Prepare()` (đặt ở dòng 37) | **1** | Như trên. | Hiện bị chặn: dòng đầu ném lỗi vì `RagdollVisual_v002/DD_Male_RagdollVisual_v002.prefab` đã tồn tại. Nếu prefab đó bị đổi tên/xóa, tool sẽ tạo lại asset ragdoll nam rồi đặt protocol=1 và **lưu scene**. |
+| `Assets/Editor/FemaleGameplayTools.cs` `Prepare()` | Chỉ khi có ai gọi `Prepare()`; không có menu | Ghi hằng số chung (trước đây hạ về **2**) | Reimport model nữ, **ghi đè `Assets/Resources/FemaleCharacterVisual.prefab`** (đang dùng) và `DD_Female_Ragdoll_v002.prefab`, ghi đè material, rồi lưu scene. |
+| `Assets/Editor/MaleRagdollV2Tools.cs` `Prepare()` | Như trên | Ghi hằng số chung (trước đây hạ về **1**) | Hiện bị chặn ở dòng đầu vì `RagdollVisual_v002/DD_Male_RagdollVisual_v002.prefab` đã có; nếu prefab đó mất, tool tạo lại asset ragdoll nam, ghi `M3ModelSettings` rồi lưu scene. |
+| `SessionFlowProductionTools.Run()` | **Tự chạy** khi Editor mở và có `Temp/SessionFlowPrepare.request` | Ghi hằng số chung | Luôn lưu lại scene `M6bFrontend`. |
+| `M6bCurrentBuildTools` | **Tự chạy** khi có `Temp/M6bCurrentBuild.request` (nội dung = thư mục đích) | Ghi hằng số vào manifest | Build Player (chỉ khi được yêu cầu). |
+| `M6bProjectTools.RunChecks` / `BuildVerified` | Menu `M6b/Run offline checks`, `M6b/Build Windows` | Qua `Prepare()` | `Prepare()` ghi lại scene và Build Settings; `BuildVerified` **ghi đè thư mục cố định `Builds/M6bWindows/`**. |
 
-Hậu quả chung: scene bị hạ protocol âm thầm, không công cụ Validate nào bắt lỗi. Build từ scene đó sẽ không kết nối được với build protocol 4 và có thể ghép nhầm với build cũ. Nếu lỡ chạy: `git diff Dodge&Dislodge/Assets/Scenes/M6bFrontend.unity` rồi khôi phục.
-
-Hai tool trên chỉ chạy khi có ai gọi `Prepare()`. Hai công cụ **tự chạy khi Editor đang mở** nếu có file yêu cầu là công cụ khác:
-- `Temp/SessionFlowPrepare.request` → `SessionFlowProductionTools.Run()` (23 kiểm tra). Hàm này **ghi cứng protocol=4 rồi lưu scene**: sau khi nâng lên 5, một file request sẽ ghi ngược về 4. Cho tới khi có hằng số chung (backlog 1 trong CURRENT.md), phải sửa cả dòng 22 khi nâng protocol.
-- `Temp/M6bCurrentBuild.request` (nội dung = thư mục đích) → build current saved scene.
+Nếu lỡ chạy công cụ ghi scene: `git diff "Dodge&Dislodge/Assets/Scenes/M6bFrontend.unity"` rồi báo người dùng trước khi khôi phục.
 
 ## Quy tắc Unity
 
 - **Không chạy `-batchmode` trên project đang mở trong Editor** (Unity khóa project; hai tiến trình cùng ghi Library/scene sẽ hỏng dữ liệu). Kiểm tra tiến trình `Unity.exe` trước.
 - **Không chạy Prepare/Generate chỉ để mở, test hoặc build.** Prepare tái tạo scene/prefab/asset. `M6bProjectTools.RunChecks` và `BuildVerified` gọi `Prepare()` bên trong.
+- **Build:** chỉ dùng `M6bCurrentBuildTools.Build` vào thư mục mới (`-dd-build-output`, tool từ chối thư mục đã tồn tại). **Không dùng `BuildVerified`** / `scripts/Build-M6bWindows.ps1`: chúng chạy Prepare và ghi đè thư mục cố định `Builds/M6bWindows/`.
 - **Bản sao project** cho batchmode hoặc fixture khi Editor đang mở hoặc khi công cụ có thể ghi đè: chép `Assets/`, `Packages/`, `ProjectSettings/` sang thư mục tạm ngoài repo, chạy Unity trên bản sao, chỉ chép lại các file nguồn thực sự đổi, rồi so hash phần còn lại. Unity có thể tự serialize lại cấu hình URP/Graphics và bật `UnityConnectSettings.m_Enabled` trong bản sao; không chép những thay đổi đó về. Dọn bản sao sau khi xong.
 - **Giữ GUID/.meta:** luôn di chuyển, đổi tên hoặc thay nội dung asset cùng file `.meta`. Khi cập nhật mesh/FBX, ghi đè đúng đường dẫn cũ để giữ GUID và reference (tên thư mục `_v001` không có nghĩa nội dung là v001). Không sửa reference trong YAML scene/prefab bằng tay.
 - Thư mục art ngoài repo `F:/Dodge&Dislodge/DodgeDislodge_Art`: chỉ đọc khi cần nguồn/export/preview; xin phép trước khi ghi. Đường dẫn có `&`, nên luôn đặt trong ngoặc kép.

@@ -33,7 +33,7 @@ Quy ước tên: `M6bWindows_<yyyyMMdd>_<Tính năng>_v<NNN>`. Sau build, ghi th
 
 ### B. `M6bProjectTools.BuildVerified` — tránh dùng
 
-Dùng bởi `scripts/Build-M6bWindows.ps1 -UnityPath <exe>`. Gọi `RunChecks()` → **`Prepare()` ghi lại scene** (protocol=4, MatchTree, Build Settings), rồi build vào thư mục cố định `Builds/M6bWindows/` (**ghi đè** mỗi lần) và nén zip. Manifest chỉ có SHA256 của exe. [code]
+Dùng bởi `scripts/Build-M6bWindows.ps1 -UnityPath <exe>`. Gọi `RunChecks()` → **`Prepare()` ghi lại scene** (protocol = `M6bProjectTools.ProtocolVersion`, MatchTree, Build Settings), rồi build vào thư mục cố định `Builds/M6bWindows/` (**ghi đè** mỗi lần) và nén zip. Manifest chỉ có SHA256 của exe. [code]
 
 ## Chạy và test hai peer
 
@@ -49,12 +49,12 @@ Namespace `DodgeDislodge.Editor`. "Ghi?" = có sửa/lưu asset hoặc scene. [c
 
 | Kiểm tra | Cách chạy | Ghi? | Chạy ngay? |
 |---|---|---|---|
-| `scripts/Validate-M6bSource.py` — liên kết UXML/USS/asset, không compile | `python scripts/Validate-M6bSource.py` | Không | **Có** |
+| `scripts/Validate-M6bSource.py` — liên kết UXML/USS/asset, GUID; **protocol**: scene `M6bFrontend` và mọi literal C# = `M6bProjectTools.ProtocolVersion`; không compile | `python scripts/Validate-M6bSource.py` | Không | **Có** |
 | `scripts/Test-JoinABSource.py` — hợp đồng source join/rejoin | `python scripts/Test-JoinABSource.py` | Không | **Có** |
 | `scripts/Test-M6aRelayCapture.ps1` — unit test script capture | `powershell -File scripts/Test-M6aRelayCapture.ps1` | Không | **Có** |
 | `M1CrouchRegressionChecks.Run` | `-batchmode -quit -executeMethod DodgeDislodge.Editor.M1CrouchRegressionChecks.Run` | Không | Có, khi có Unity và Editor đóng |
 | `M6bProjectTools.Validate` | menu `M6b/Validate assets` hoặc `-executeMethod …M6bProjectTools.Validate` | Không | Như trên |
-| `SessionFlowProductionTools.Run` — 23 kiểm tra clock/outfit/hair/font/thời lượng | `-executeMethod …SessionFlowProductionTools.Run` hoặc file `Temp/SessionFlowPrepare.request` | **Có** (đặt protocol=4, lưu scene) | Có, chấp nhận việc ghi scene |
+| `SessionFlowProductionTools.Run` — 23 kiểm tra clock/outfit/hair/font/thời lượng | `-executeMethod …SessionFlowProductionTools.Run` hoặc file `Temp/SessionFlowPrepare.request` | **Có** (đặt protocol = hằng số chung, lưu scene) | Có, chấp nhận việc ghi scene |
 | `M6bProjectTools.RunChecks` — M6a/M4 + M1/M2 regression + presentation | menu `M6b/Run offline checks` | **Có** (gọi `Prepare()`) | Chỉ trên bản sao project |
 | Kiểm tra Play Mode (~35 file: `*NativeChecks`, `MainMenuChecks`, `RoomLobbyChecks`, `CharacterOutfitChecks`, `CharacterAccessoryChecks`, `M6bHairHudChecks`, `M0aOfflinePlayCheck`…) | menu trong Editor đang mở; không chạy với `-quit` | Tùy file; nhiều cái tạo fixture | Cần Editor; nên dùng bản sao |
 | Menu "Current Main Menu" / "Current Character UI" | `Editor/MainMenuLiveCheck.cs`, `Editor/CharacterLiveChecks.cs` | Không (Play Mode) | Cần Editor |

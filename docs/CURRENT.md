@@ -55,10 +55,11 @@ Build đối chứng giữ nguyên: `SessionFlow_v004` (protocol 3), `SessionFlo
 
 ## Backlog (theo thứ tự)
 
-1. **Sửa công cụ protocol** [code]:
-   - Tạo **một hằng số protocol dùng chung**. Mọi chỗ ghi protocol phải đọc từ đó: `M6bProjectTools.Prepare` (`:34`), **`SessionFlowProductionTools.Run`** (`:22`; hiện ghi cứng 4 rồi lưu scene và **tự chạy** khi có `Temp/SessionFlowPrepare.request`, nên khi nâng lên 5 sẽ bị ghi ngược về 4), cùng chuỗi trong manifest `M6bCurrentBuildTools.cs:71`.
-   - Bỏ lệnh hạ protocol trong `FemaleGameplayTools.cs:51` (→2) và `MaleRagdollV2Tools.cs:37` (→1). Hai tool này chỉ chạy khi có ai gọi `Prepare()`.
-   - Thêm kiểm tra `ProtocolVersion` == hằng số vào `M6bProjectTools.Validate`.
+1. **Sửa công cụ protocol** — phần lớn đã làm 2026-11-14 (chưa commit):
+   - ✅ Hằng số chung `M6bProjectTools.ProtocolVersion = 4` (`Editor/M6bProjectTools.cs`). `Prepare`, `SessionFlowProductionTools.Run` (ghi + chuỗi kết quả/log), manifest `M6bCurrentBuildTools`, `FemaleGameplayTools.Prepare` (trước →2) và `MaleRagdollV2Tools.Prepare` (trước →1) đều đọc hằng số này. [code]
+   - ✅ `scripts/Validate-M6bSource.py` fail khi scene `M6bFrontend` hoặc literal protocol trong C# khác hằng số; đã chứng minh fail trên bản copy ngoài repo (scene lệch, literal 2, hằng số 5 mà scene 4). [tĩnh]
+   - ✅ `M6bProjectTools.Validate` từ chối khi scene ≠ hằng số; code đã biên dịch trong batchmode (0 `error CS`). **Chưa chạy** nhánh kiểm tra này trong Unity. [offline batchmode: chỉ compile]
+   - ⏳ Còn lại: chạy `M6bProjectTools.Validate` khi được yêu cầu; quyết định có gỡ hẳn việc ghi scene khỏi `FemaleGameplayTools`/`MaleRagdollV2Tools`/`SessionFlowProductionTools` không (hiện vẫn mở và lưu scene, chỉ là không còn đổi giá trị); `FemaleGameplayTools.Prepare` vẫn ghi đè `FemaleCharacterVisual.prefab`.
 2. **Đồng bộ phụ kiện**: thêm AccessoryId vào identity `M0aCapsule` theo mẫu HairId; nâng protocol 4→5 theo [CLAUDE.md](../CLAUDE.md#protocol-mạng). [code]
 3. **Test hai máy thật** với cùng build, hai tài khoản, phòng mới; ghi lại bằng chứng theo loại.
 
