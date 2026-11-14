@@ -13,7 +13,7 @@
 
 | Profile | Nạp từ | Khi nào dùng | Ánh sáng (key / shadow) |
 |---|---|---|---|
-| **Refinement (Look v003)** — mặc định từ 2026-11-15 | `Resources/GraphicsRefinement.asset` (`Enabled: 1`) → lighting và grading ở `Art/Graphics/Lookdev_v003/`; vật liệu (Surfaces) và reflection vẫn ở `Lookdev_v002/` | luôn, trừ khi `-dd-graphics-look previous` | Low 1,5 / 0,42 · High 1,5 / 0,5, màu key (1; 0,94; 0,83), cookie mềm nền 0,80 |
+| **Refinement (Look v003)** — mặc định từ 2026-11-15 | `Resources/GraphicsRefinement.asset` (`Enabled: 1`) → lighting và grading ở `Art/Graphics/Lookdev_v003/`; vật liệu (Surfaces) và reflection vẫn ở `Lookdev_v002/` | luôn, trừ khi `-dd-graphics-look previous` | Low 1,5 / 0,42 · High 1,5 / 0,5, màu key (1; 0,95; 0,87), cookie mềm nền 0,80 |
 | Profile Low/High v001 | `Resources/M6bGraphicsProfile.asset` → `Art/Graphics/LowHigh_v001/High_Daylight.asset` | chỉ với `-dd-graphics-look previous` | High 1,9 / 0,5 |
 
 Nguồn: `M6bGraphics.cs:47-54,103-111` [code]. Refinement còn thay material, grading Volume (`HighGrading/LowGrading`), đèn "sky fill" và reflection phòng.
@@ -66,7 +66,7 @@ Chỉ post-processing, đèn và cookie; không đổi mesh, vật liệu sân, 
 | Thông số | v002 | v003 | File v003 (`Art/Graphics/Lookdev_v003/`) |
 |---|---|---|---|
 | Key: cường độ | 2,3 | 1,5 | `{Low,High}_Daylight.asset` |
-| Key: màu | (1; 0,94; 0,85) | (1; 0,94; 0,83) | như trên |
+| Key: màu | (1; 0,94; 0,85) | (1; 0,95; 0,87) | như trên |
 | Ambient sky | (0,7; 0,78; 0,89) | (0,76; 0,77; 0,76) | như trên |
 | Ambient equator | (0,6; 0,58; 0,53) | (0,63; 0,59; 0,52) | như trên |
 | Ambient ground | (0,48; 0,43; 0,36) | (0,5; 0,44; 0,35) | như trên |
@@ -84,7 +84,7 @@ Chỉ post-processing, đèn và cookie; không đổi mesh, vật liệu sân, 
 - Không đổi: góc key (43°, 170°), shadow 0,42 / 0,5, cường độ fill 0,55, kích thước và gốc cookie, reflection, vật liệu.
 - **Quay về v002:** trong `Resources/GraphicsRefinement.asset` trỏ lại `LowLighting` → `eecc69ea5f3dd4743a239550b389db20`, `HighLighting` → `281b954fb3b439841a59208cbc9185fd` (`Lookdev_v002/{Low,High}_Daylight.asset`), `LowGrading` → `4501ad5a3644cb14d98fba1497d0f4cf`, `HighGrading` → `732cea0dac465234cbf832642d4d9430` (`Refinement_v001/{Low,High}_Colour.asset`), `FillColor` → (1; 0,93; 0,83); hoặc `git revert` commit look. Thư mục `Lookdev_v003/` có thể để nguyên.
 - **Ảnh** (Editor Play Mode, render ngoài màn hình 1920×1080, có post-processing, không HUD, fixture loopback; không phải exe) trong `F:/Dodge&Dislodge/DodgeDislodge_Art/Previews/Current/Gameplay`: trước `20261115_look-v003_before_gameplay-<low|high>-<1start|2holdrun|3highflight|4ragdoll|5items>_v002.png`; sau `20261115_look-v003_after_gameplay-…_v002.png`. Bộ `before …_v001` có nhãn debug; bộ `after …_v001` là lần thử quá tay (saturation 22, temperature 14, key (1; 0,9; 0,74)), không dùng.
-- **Chỉnh giảm cam (2026-11-15, cùng ngày):** lần đầu v003 dùng key (1; 0,93; 0,8), saturation 12, temperature 7 và bị người dùng nhận xét hơi cam (ảnh `after …_v002`). Giá trị hiện hành trong bảng là sau khi giảm; ảnh hiện hành là `20261115_look-v003_after_gameplay-high-<1start|3highflight|5items>_v005.png` (so với `before …_v002`). Đo vùng sàn giữa sân trong ảnh `1start` (độ bão hòa HSV): before 0,45 · after v002 0,56 · after v005 0,52. Các bộ `after …_v003` và `_v004` là bước trung gian (key (1; 0,95; 0,87), sàn 0,48–0,49: gần bản nhạt hơn mục tiêu). Màu sàn phụ thuộc màu key nhiều hơn saturation/temperature của grading.
+- **Giá trị chốt (2026-11-15): người dùng chọn bộ ảnh `after …_v004`** — key (1; 0,95; 0,87), saturation 10,5, temperature 4; bảng trên ghi đúng các giá trị này. Lịch sử trong ngày: lần đầu (ảnh `after …_v002`: key (1; 0,93; 0,8), saturation 12, temperature 7) bị nhận xét hơi cam; `_v003` (key (1; 0,95; 0,87), saturation 9, temperature 3); `_v004` (được chọn); `_v005` (key (1; 0,94; 0,83), không chọn). Ảnh hiện hành: `20261115_look-v003_after_gameplay-high-<1start|3highflight|5items>_v004.png`, so với `before …_v002`; `…_1start_v006.png` là ảnh kiểm tra sau khi đặt lại giá trị (lệch trung bình 0,04/255 so với `_v004`, sàn và tường trùng màu). Đo vùng sàn giữa sân trong ảnh `1start` (độ bão hòa HSV): before 0,45 · after v002 0,56 · after v004 0,49 · after v005 0,52. Màu sàn phụ thuộc màu key nhiều hơn saturation/temperature của grading.
 - Chưa kiểm tra: exe build, HUD trên nền mới, Bloom ở cảnh có fireball, hiệu năng ở Low. Bloom gần như không thấy trong 5 trạng thái đã chụp.
 
 ### Ba mức đề xuất (chưa làm; chỉ làm khi người dùng ra lệnh cho đúng mức)
