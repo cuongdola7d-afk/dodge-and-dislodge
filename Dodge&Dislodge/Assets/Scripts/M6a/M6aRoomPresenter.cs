@@ -35,7 +35,7 @@ namespace DodgeDislodge.M6a
             && c.MemberReadiness(c.PlayerId) == M0aMemberReadiness.Ready && c.Recovery.AllowsGameplay;
         public bool LocalReady => CanReady && Match.Snapshot.Loop.Ready(Match.FindSlot(c.PlayerId));
         public void Ready() { if (CanReady) M4aMatchLoop.Find(c.Netcode)?.RequestReady(!LocalReady); }
-        public struct Card { public string Name, State, PlayerId, Outfit, Hair; public byte Character; public bool You, Ready, Empty, Synchronized, HasAppearance; }
+        public struct Card { public string Name, State, PlayerId, Outfit, Hair, Accessory; public byte Character; public bool You, Ready, Empty, Synchronized, HasAppearance; }
         public Card Player(int slot)
         {
             var empty = new Card { Name = "OPEN SLOT", State = "Share the room code", Empty = true };
@@ -52,12 +52,12 @@ namespace DodgeDislodge.M6a
                 {
                     bool synchronized = c.MemberReadiness(id) == M0aMemberReadiness.Ready;
                     bool ready = synchronized && Match?.Ready == true && Match.Snapshot.Loop.Ready(slot);
-                    byte character=0;bool appearance=false;string outfit=DodgeDislodge.M1.M1OutfitCatalog.Default(0),hair=DodgeDislodge.M1.M1HairCatalog.Default(0);
+                    byte character=0;bool appearance=false;string outfit=DodgeDislodge.M1.M1OutfitCatalog.Default(0),hair=DodgeDislodge.M1.M1HairCatalog.Default(0),accessory=DodgeDislodge.M1.M1AccessoryCatalog.None;
                     if(c.Netcode?.SpawnManager!=null)foreach(var obj in c.Netcode.SpawnManager.SpawnedObjects.Values)
-                    { var capsule=obj.GetComponent<M0aCapsule>();if(capsule&&capsule.AuthenticationId==id){character=capsule.CharacterChoice;outfit=capsule.OutfitId;hair=capsule.HairId;appearance=true;break;} }
+                    { var capsule=obj.GetComponent<M0aCapsule>();if(capsule&&capsule.AuthenticationId==id){character=capsule.CharacterChoice;outfit=capsule.OutfitId;hair=capsule.HairId;accessory=capsule.AccessoryId;appearance=true;break;} }
                     return new Card {
                         Name = player.Properties.TryGetValue(M0aLocalSettings.DisplayNameKey, out var prop) ? prop.Value : "Player",
-                        PlayerId=id, Character=character, Outfit=outfit, Hair=hair, HasAppearance=appearance, Synchronized=synchronized,
+                        PlayerId=id, Character=character, Outfit=outfit, Hair=hair, Accessory=accessory, HasAppearance=appearance, Synchronized=synchronized,
                         You = id == c.PlayerId, Ready = ready,
                         State = !synchronized ? "Connecting / synchronizing..." : ready ? "READY" : "NOT READY"
                     };

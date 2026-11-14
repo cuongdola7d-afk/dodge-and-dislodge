@@ -1,8 +1,9 @@
 using System.Linq;
 using UnityEngine;
 namespace DodgeDislodge.M1 {
- // One local-only accessory, skinned to this displayed body (including replacement ragdoll).
- // This branch has no colliders, rigidbodies, input, animation graph or network state.
+ // One accessory, skinned to this displayed body (including replacement ragdoll). The ID is the owner's
+ // applied choice published by player identity (M0aCapsule.AccessoryId); RequestedFor is the pre-spawn fallback.
+ // This component has no colliders, rigidbodies, input, animation graph or network state of its own.
  public sealed class M1AccessoryPresentation:MonoBehaviour {
   M1AccessoryCatalog catalog;SkinnedMeshRenderer body,visual;byte sex;
   int hemShape=-1,beltShape=-1;float hemPhase,hemActivity;M1OutfitPresentation outfit;

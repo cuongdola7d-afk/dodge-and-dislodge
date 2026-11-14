@@ -20,7 +20,7 @@ namespace DodgeDislodge.Editor
         // SINGLE SOURCE for NetworkConfig.ProtocolVersion of ScenePath. Bump it for ANY wire change
         // (NetworkVariable, RPC, INetworkSerializable snapshot, network prefab), then run
         // scripts/Validate-M6bSource.py. Every Editor tool that writes or reports the protocol reads this.
-        public const ushort ProtocolVersion = 4;
+        public const ushort ProtocolVersion = 5;
         static void Check(bool value, string message) { if (!value) throw new BuildFailedException("[M6b] " + message); }
 
         [MenuItem("Dodge & Dislodge/M6b/Prepare scene")]

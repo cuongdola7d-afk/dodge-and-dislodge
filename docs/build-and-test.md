@@ -17,7 +17,7 @@ Chỉ build khi người dùng yêu cầu. Cả hai đường đều build **m�
 `Editor/M6bCurrentBuildTools.cs` `Build()` / `BuildTo()`:
 1. Chạy `M1CrouchRegressionChecks.Run` và `M6bProjectTools.Validate` (chỉ đọc).
 2. Build vào `Builds/M6bWindows_<UTC yyyyMMdd_HHmmss>` hoặc thư mục trong `-dd-build-output` (phải nằm trong `Builds/`). **Từ chối nếu thư mục đã tồn tại**, nên không ghi đè build cũ.
-3. Ghi `M6b-build.txt`: UTC, Unity, BuildGUID, scene, SHA256 của `M0dBallRules.cs`, `Assembly-CSharp.dll`, `M1MovementSnapshot.cs`, `M1CrouchState.cs`, `M1AppearanceStore.cs`, `HairCosmeticCatalog.asset`, `Frontend.uxml`; dòng schema/protocol; `SessionFlowRevision` (từ `Assets/Resources/SessionFlowRevision.txt`, đóng dấu bởi `Editor/SessionFlowTrialTools.cs`).
+3. Ghi `M6b-build.txt`: UTC, Unity, BuildGUID, scene, SHA256 của `M0dBallRules.cs`, `Assembly-CSharp.dll`, `M1MovementSnapshot.cs`, `M1CrouchState.cs`, `M1AppearanceStore.cs`, `HairCosmeticCatalog.asset`, `AccessoryCatalog.asset`, `Frontend.uxml`; dòng schema/protocol; `SessionFlowRevision` (từ `Assets/Resources/SessionFlowRevision.txt`, đóng dấu bởi `Editor/SessionFlowTrialTools.cs`).
 
 Ba cách gọi:
 - Menu `Dodge & Dislodge/M6b/Build current saved scene (new folder)`.
@@ -54,9 +54,10 @@ Namespace `DodgeDislodge.Editor`. "Ghi?" = có sửa/lưu asset hoặc scene. [c
 | `scripts/Test-M6aRelayCapture.ps1` — unit test script capture | `powershell -File scripts/Test-M6aRelayCapture.ps1` | Không | **Có** |
 | `M1CrouchRegressionChecks.Run` | `-batchmode -quit -executeMethod DodgeDislodge.Editor.M1CrouchRegressionChecks.Run` | Không | Có, khi có Unity và Editor đóng |
 | `M6bProjectTools.Validate` | menu `M6b/Validate assets` hoặc `-executeMethod …M6bProjectTools.Validate` | Không | Như trên |
-| `SessionFlowProductionTools.Run` — 23 kiểm tra clock/outfit/hair/font/thời lượng | `-executeMethod …SessionFlowProductionTools.Run` hoặc file `Temp/SessionFlowPrepare.request` | **Có** (đặt protocol = hằng số chung, lưu scene) | Có, chấp nhận việc ghi scene |
+| `SessionFlowProductionTools.Run` — 27 kiểm tra clock/outfit/hair/accessory/font/thời lượng | `-executeMethod …SessionFlowProductionTools.Run` hoặc file `Temp/SessionFlowPrepare.request` | **Có** (đặt protocol = hằng số chung, lưu scene) | Có, chấp nhận việc ghi scene |
 | `M6bProjectTools.RunChecks` — M6a/M4 + M1/M2 regression + presentation | menu `M6b/Run offline checks` | **Có** (gọi `Prepare()`) | Chỉ trên bản sao project |
-| Kiểm tra Play Mode (~35 file: `*NativeChecks`, `MainMenuChecks`, `RoomLobbyChecks`, `CharacterOutfitChecks`, `CharacterAccessoryChecks`, `M6bHairHudChecks`, `M0aOfflinePlayCheck`…) | menu trong Editor đang mở; không chạy với `-quit` | Tùy file; nhiều cái tạo fixture | Cần Editor; nên dùng bản sao |
+| Kiểm tra Play Mode (~35 file: `*NativeChecks`, `MainMenuChecks`, `RoomLobbyChecks`, `CharacterOutfitChecks`, `CharacterAccessoryChecks`, `M0aOfflinePlayCheck`…) | menu trong Editor đang mở; không chạy với `-quit` | Tùy file; nhiều cái tạo fixture | Cần Editor; nên dùng bản sao |
+| `AccessoryGameplay` riêng (`Editor/CharacterAccessoryGameplayOnly.cs`) — phụ kiện owner/remote, ragdoll; host + client NGO loopback một tiến trình | Editor đang mở scene `M6bFrontend` đã lưu: tạo `Temp/AccessoryGameplayOnly.request`; kết quả `Temp/AccessoryGameplayOnly.result` | Không (chỉ ghi `Temp/`; khôi phục PlayerPrefs appearance) | Cần Editor |
 | Menu "Current Main Menu" / "Current Character UI" | `Editor/MainMenuLiveCheck.cs`, `Editor/CharacterLiveChecks.cs` | Không (Play Mode) | Cần Editor |
 | `scripts/Capture-M6aRelayTrace.ps1`, `Collect-M4cNetworkLogs.ps1` | cần exe hoặc Editor.log | Không | Khi có log |
 | `tools/testing/Invoke-SessionFlowInput.ps1` | cần PID của Player và Editor đang chạy | Không | Khi đang test |

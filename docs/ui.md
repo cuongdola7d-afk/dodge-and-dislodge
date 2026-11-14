@@ -20,7 +20,7 @@
 ## Room Lobby v003
 
 - Ô trống dùng silhouette phẳng (`Art/UI/RoomLobby_v001/OpenSlotSilhouette.png`, giữ đường dẫn v001 để giữ GUID) và animation chờ (`Lobby_*.anim`, `M6aLobbyKinematics`). Nút rời `LeaveArrow.png`. Style tập trung ở `Resources/RoomLobbyStyle.asset`. [code: file; docs: mô tả]
-- Lobby hiển thị outfit/tóc đối thủ từ mạng (`Scripts/M6a/M6aRoomPresenter.cs:57`); phụ kiện đối thủ luôn None. [code]
+- Lobby hiển thị outfit/tóc/phụ kiện đối thủ từ mạng (`Scripts/M6a/M6aRoomPresenter.cs:57`, `Scripts/M6a/M6aFrontend.Lobby.cs:63`); phụ kiện từ protocol 5, đã code, chưa test runtime. [code]
 - Công cụ: `Editor/RoomLobbyTools.cs`, `RoomLobbyMotionTools.cs`, `RoomLobbyChecks` (Play Mode). Prepare chỉ chạy trong bản sao project. [code: file; docs: quy tắc]
 - Lỗi thời trong archive: mục Room Lobby v001 nói lobby "không có dữ liệu cosmetic qua mạng" — không còn đúng.
 
@@ -40,4 +40,4 @@ Kích thước thực tế trong `M6b/UI/Match.uss` [code]:
 - **Tên trên đầu:** `Scripts/M6b/M6bPlayerNameTags.cs`, chữ đen, viền ngà 0,35 (`:21`). [code]
 - **Debug rig:** tắt mặc định; **F11** bật/tắt trong Editor/Development, hoặc `-dd-rig-debug 1` (`Scripts/M1/M1CharacterDebug.cs:9,16`). F9 là override debug local, không ghi save/mạng. [code: F11/flag; docs: F9]
 - Ô tỉ số, ô thời gian, khung avatar: người dùng đã duyệt, không đổi khi không được yêu cầu. Avatar `MalePortrait.png`/`FemalePortrait.png` sinh bằng `Editor/HudArtTools.cs` `GeneratePortraits`. [docs]
-- Kiểm tra: `M6bPresentationChecks`, `M6bHairHudChecks`, `HudTextRasterChecks`. [code: file]
+- Kiểm tra Editor: `M6bPresentationChecks`, `HudTextRasterChecks`. `Scripts/M6b/M6bHairHudChecks.cs` **không phải** công cụ Editor: nó là partial runtime của `M6bSessionFlowTrial` (chỉ có trong Editor/Development build), chạy trong lượt thử SessionFlow hai tiến trình. [code: file]

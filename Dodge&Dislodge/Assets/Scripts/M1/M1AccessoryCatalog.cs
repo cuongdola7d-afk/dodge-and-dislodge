@@ -9,6 +9,9 @@ namespace DodgeDislodge.M1 {
    public Material[] Materials=Array.Empty<Material>();public Texture2D Thumbnail;
   }
   public Item[] Items=Array.Empty<Item>();
+  static M1AccessoryCatalog cached;
+  // Identity/network validation. Missing, unknown or wrong-sex IDs (and a missing catalog) resolve to None.
+  public static string ValidId(string id,byte sex){if(!cached)cached=Resources.Load<M1AccessoryCatalog>("AccessoryCatalog");return cached?cached.Resolve(id,sex)?.Id??None:None;}
   public Item Resolve(string id,byte sex){
    foreach(var item in Items)if(item.Character==sex&&item.Id==id)return item;
    foreach(var item in Items)if(item.Character==sex&&item.Id==None)return item;

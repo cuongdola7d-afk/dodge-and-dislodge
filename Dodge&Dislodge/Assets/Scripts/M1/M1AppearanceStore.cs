@@ -2,7 +2,7 @@ using System;
 using UnityEngine;
 using DodgeDislodge.M0a;
 namespace DodgeDislodge.M1 {
- // Draft stays local. Only applied sex/hair/outfit are published by player identity.
+ // Draft stays local. Only applied sex/hair/outfit/accessory are published by player identity.
  public static class M1AppearanceStore {
   public const string Key="dd.appearance.v1";
   [Serializable] public sealed class Data {

@@ -67,8 +67,9 @@ namespace DodgeDislodge.Editor
                 "\nCrouchStateSourceSHA256=" + Hash("Assets/Scripts/M1/M1CrouchState.cs") +
                 "\nAppearanceSourceSHA256=" + Hash("Assets/Scripts/M1/M1AppearanceStore.cs") +
                 "\nHairCatalogSHA256=" + Hash("Assets/Resources/HairCosmeticCatalog.asset") +
+                "\nAccessoryCatalogSHA256=" + Hash("Assets/Resources/AccessoryCatalog.asset") +
                 "\nFrontendTreeSHA256=" + Hash("Assets/M6a/UI/Frontend.uxml") +
-                "\nRagdollSchema=10 physical parts; CharacterChoice byte + owner OutfitId/HairId FixedString64 on player identity; M6b ProtocolVersion=" + M6bProjectTools.ProtocolVersion + "; incompatible with older character identity builds" +
+                "\nRagdollSchema=10 physical parts; CharacterChoice byte + owner OutfitId/HairId/AccessoryId FixedString64 on player identity; M6b ProtocolVersion=" + M6bProjectTools.ProtocolVersion + "; incompatible with older character identity builds" +
                 "\nSessionFlowRevision=" + (Resources.Load<TextAsset>("SessionFlowRevision")?.text.Trim()??"not stamped") +
                 "\nCopy the ENTIRE output folder to both PCs. Create a new room; do not mix old and new players (including older HIGH behavior)." +
                 "\nBuild and offline serialization checks passed; two-PC Relay acceptance remains separate.\n";

@@ -31,6 +31,10 @@ namespace DodgeDislodge.M0a
             NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
         private readonly NetworkVariable<FixedString64Bytes> _hair = new NetworkVariable<FixedString64Bytes>(default,
             NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
+        // Appended after _hair: NGO serializes NetworkVariables in field order (protocol 5).
+        private readonly NetworkVariable<FixedString64Bytes> _accessory = new NetworkVariable<FixedString64Bytes>(default,
+            NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
+        private FixedString64Bytes _resolvedAccessoryRaw; private byte _resolvedAccessorySex; private string _resolvedAccessory;
         private FixedString64Bytes _resolvedHairRaw; private byte _resolvedHairSex; private string _resolvedHair;
         private FixedString64Bytes _resolvedRaw; private byte _resolvedSex; private string _resolvedOutfit; private int _appearanceRevision=-1;
         public string NetworkDisplayName => _displayName.Value.Length>0?_displayName.Value.ToString():"Player";
@@ -40,12 +44,16 @@ namespace DodgeDislodge.M0a
         public string HairId {
             get {if(_resolvedHair==null||!_resolvedHairRaw.Equals(_hair.Value)||_resolvedHairSex!=CharacterChoice){_resolvedHairRaw=_hair.Value;_resolvedHairSex=CharacterChoice;_resolvedHair=DodgeDislodge.M1.M1HairCatalog.ValidId(_hair.Value.ToString(),CharacterChoice);}return _resolvedHair;}
         }
+        public string AccessoryId {
+            get {if(_resolvedAccessory==null||!_resolvedAccessoryRaw.Equals(_accessory.Value)||_resolvedAccessorySex!=CharacterChoice){_resolvedAccessoryRaw=_accessory.Value;_resolvedAccessorySex=CharacterChoice;_resolvedAccessory=DodgeDislodge.M1.M1AccessoryCatalog.ValidId(_accessory.Value.ToString(),CharacterChoice);}return _resolvedAccessory;}
+        }
         public bool SetCharacterChoice(byte choice)
         {
             if (!IsSpawned || !IsOwner || choice > 1) return false;
             _character.Value = choice;
             _outfit.Value = new FixedString64Bytes(DodgeDislodge.M1.M1OutfitCatalog.ValidId(DodgeDislodge.M1.M1AppearanceStore.SavedOutfit(choice),choice));
             _hair.Value = new FixedString64Bytes(DodgeDislodge.M1.M1HairCatalog.ValidId(DodgeDislodge.M1.M1AppearanceStore.SavedHair(choice),choice));
+            _accessory.Value = new FixedString64Bytes(DodgeDislodge.M1.M1AccessoryCatalog.ValidId(DodgeDislodge.M1.M1AppearanceStore.SavedAccessory(choice),choice));
             return true;
         }
 

@@ -75,4 +75,4 @@ Sửa locomotion/throw: export lại **đúng Action cần sửa** từ rig nam 
 3. Export vào `Exports/Accessory_Collection_v<NNN>/`; Unity `Assets/Art/Characters/Accessories/Collection_v001/`.
 4. `CharacterAccessoryTools.Prepare` (bản sao project) để bind và giữ GUID mesh; thêm mục `accessory.<tên>.v1` cho cả hai giới vào `Resources/AccessoryCatalog.asset`; thumbnail từ Unity.
 5. Kiểm tra: `CharacterAccessoryChecks`, `CharacterAccessoryGameplay`; xem cùng Hoodie/Tracksuit và tóc dài.
-6. Phụ kiện hiện local-only; khi làm đồng bộ, xem backlog trong [CURRENT.md](CURRENT.md#backlog-theo-thứ-tự). [docs + code catalog]
+6. Phụ kiện đồng bộ qua `M0aCapsule.AccessoryId` (protocol 5); mục mới chỉ cần có trong catalog cho cả hai giới, không cần đổi protocol. [code]

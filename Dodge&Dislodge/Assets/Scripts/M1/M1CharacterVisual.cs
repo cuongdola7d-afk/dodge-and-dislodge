@@ -53,6 +53,7 @@ namespace DodgeDislodge.M1
         M1AccessoryPresentation accessoryPresentation;
         public string RequestedAccessoryId {
             get {var id=GetComponent<M0aCapsule>();var session=M0aSessionController.Instance;
+                if(id&&id.IsSpawned)return id.AccessoryId;
                 bool local=id&&id.IsOwner&&session!=null&&session.Netcode==id.NetworkManager&&id.AuthenticationId==session.PlayerId;
                 return M1AccessoryPresentation.RequestedFor(PresentedCharacter,local);}
         }

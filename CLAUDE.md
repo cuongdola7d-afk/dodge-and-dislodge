@@ -38,11 +38,11 @@ Trạng thái hiện hành: [docs/CURRENT.md](docs/CURRENT.md). Tài liệu theo
 Scene duy nhất được build: `Assets/Scenes/M6bFrontend.unity`. Player prefab: `Assets/M1/M1Player.prefab`.
 Tên mốc (M0a, M1, M4c…) là lịch sử, **không phải code chết**: M6b chạy trên `M0a.M0aCapsule` (player/identity), `M0a.M0aSessionController` (phòng), `M0b` (match/clock), `M0d` (bóng), `M1` (di chuyển/nhân vật), `M4b` (vật phẩm), `M4c` (co sân).
 
-## Phiên bản (đã xác minh 2026-11-14)
+## Phiên bản (đã xác minh 2026-11-14; protocol 2026-11-15)
 
 Unity **6000.6.5f1** (`ProjectSettings/ProjectVersion.txt`) · NGO **2.13.3** · Unity Transport **6.6.0** (phụ thuộc gián tiếp, chỉ có trong `packages-lock.json`) · Multiplayer Services **2.3.3** · URP **17.6.0** (`Packages/manifest.json`, `packages-lock.json`).
 
-**NetworkConfig.ProtocolVersion = 4**, khai báo trong `Assets/Scenes/M6bFrontend.unity` (khối `NetworkConfig:` của NetworkManager, hiện ở dòng 1443). Nguồn duy nhất trong code: `M6bProjectTools.ProtocolVersion` (Editor); runtime không đặt giá trị này.
+**NetworkConfig.ProtocolVersion = 5**, khai báo trong `Assets/Scenes/M6bFrontend.unity` (khối `NetworkConfig:` của NetworkManager, hiện ở dòng 1443). Nguồn duy nhất trong code: `M6bProjectTools.ProtocolVersion` (Editor); runtime không đặt giá trị này.
 
 ## Protocol mạng
 

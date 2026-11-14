@@ -16,13 +16,14 @@ Quy trình nâng protocol và cảnh báo công cụ: [../CLAUDE.md](../CLAUDE.m
 | Trường | Kiểu | Quyền | Ghi chú |
 |---|---|---|---|
 | CharacterChoice | byte | owner-write, everyone-read (`:27-28`) | 0 = nam, 1 = nữ |
-| OutfitId | FixedString64 | owner-write, everyone-read (`:30-33`) | Chỉ từ outfit đã **Apply** (`SavedOutfit`), kiểm theo catalog theo giới (`:47`) |
-| HairId | FixedString64 | owner-write, everyone-read (`:30-33`) | Chỉ từ `SavedHair` đã Apply, kiểm theo catalog (`:48`) |
-| AccessoryId | — | **chưa có** | Phụ kiện còn local-only |
+| OutfitId | FixedString64 | owner-write, everyone-read (`:30-33`) | Chỉ từ outfit đã **Apply** (`SavedOutfit`), kiểm theo catalog theo giới (`:54`) |
+| HairId | FixedString64 | owner-write, everyone-read (`:30-33`) | Chỉ từ `SavedHair` đã Apply, kiểm theo catalog (`:55`) |
+| AccessoryId | FixedString64 | owner-write, everyone-read (`:35-36`, khai báo **sau** `_hair`) | Từ protocol 5 (2026-11-15). Chỉ từ `SavedAccessory` đã Apply, kiểm theo catalog theo giới (`:56`); property `AccessoryId` (`:47-49`) |
 
-- Ghi khi spawn (`:65`) và khi appearance đã lưu thay đổi (`:87`). Preview/Discard không phát qua mạng. [code]
-- ID thiếu/sai/sai giới → Default đúng giới (`M1HairCatalog.ValidId`, `M1OutfitCatalog.ValidId`). [code]
-- Phía hiển thị: `M1CharacterVisual.RequestedHairId` dùng ID mạng khi đã spawn (`Scripts/M1/M1CharacterVisual.cs:66-71`); `LateUpdate` áp lại tóc/outfit/phụ kiện mỗi frame (`:168-172`), nên dữ liệu tới sau model vẫn được áp. Room Lobby đọc cùng ID (`Scripts/M6a/M6aRoomPresenter.cs:57`). [code]
+- Ghi khi spawn (`:73`) và khi appearance đã lưu thay đổi (`:95`), cả ba ID trong `SetCharacterChoice` (`:51-58`). Preview/Discard không phát qua mạng. [code]
+- ID thiếu/sai/sai giới → Default đúng giới (`M1HairCatalog.ValidId`, `M1OutfitCatalog.ValidId`). Phụ kiện: ID thiếu/sai hoặc không có catalog → `accessory.none` (`M1AccessoryCatalog.ValidId`, `Scripts/M1/M1AccessoryCatalog.cs:14`, catalog được cache). [code]
+- Phía hiển thị: `M1CharacterVisual.RequestedHairId` dùng ID mạng khi đã spawn (`Scripts/M1/M1CharacterVisual.cs:67-72`), `RequestedAccessoryId` cũng vậy (`:54-59`); `LateUpdate` áp lại tóc/outfit/phụ kiện mỗi frame (`:169-173`), nên dữ liệu tới sau model vẫn được áp. Ragdoll (`M3ModelVisual`) đọc qua `M1CharacterVisual.Requested*`. Room Lobby đọc cùng ID, kể cả phụ kiện (`Scripts/M6a/M6aRoomPresenter.cs:57`, `Scripts/M6a/M6aFrontend.Lobby.cs:63`). [code]
+- Đồng bộ phụ kiện: **đã code, đã biên dịch và qua kiểm tra offline; chưa test runtime/mạng** (xem [CURRENT.md](CURRENT.md#chưa-kiểm-tra)).
 
 ## Dữ liệu đồng bộ khác
 
@@ -38,7 +39,8 @@ Manifest build còn ghi `MovementWireSchema=CrouchState` (không tương thích 
 | 1 | Snapshot ragdoll thay thế snapshot sáu phần | comment trong `Editor/MaleRagdollV2Tools.cs` [code] |
 | 2 | Lượt gameplay nữ/ragdoll nữ; scene rollback `Art/Arena/SchoolGym/Revision_v003/M6bFrontend_v002_Rollback.unity` vẫn ở 2 | lý do cụ thể [docs]; giá trị [code] |
 | 3 | Thêm OutfitId vào identity (SessionFlow v001, build `SessionFlow_v004`) | [docs] |
-| **4** | Thêm HairId (build `HairHud_v001`) — **hiện hành** | `Scenes/M6bFrontend.unity` + `M6b-build.txt` [code] |
+| 4 | Thêm HairId (build `HairHud_v001`, build mới nhất hiện có) | `M6b-build.txt` của build đó [code] |
+| **5** | Thêm AccessoryId vào identity `M0aCapsule` (2026-11-15) — **hiện hành trong source; chưa có build** | `Editor/M6bProjectTools.cs:23` + `Scenes/M6bFrontend.unity:1443` [code] |
 
 ### Nguồn duy nhất (từ 2026-11-14)
 

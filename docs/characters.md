@@ -26,7 +26,7 @@ Catalog `Resources/HairCosmeticCatalog.asset`, 12 mục (6 mỗi giới) [code]:
 
 - Code: `M1HairCatalog`, `M1HairPresentation`, `M1CharacterVisual`; nhánh ragdoll `Scripts/M3/M3ModelVisual.cs`. Một MeshRenderer con gắn Head, đổi `sharedMesh`. [code: file; docs: cách gắn]
 - Sửa tóc dùng Hair v002 (`tools/art/character_hair_v002.py`); thư mục Unity có tên v001 nhưng nội dung là v002 (giữ GUID). [docs]
-- ⚠ Fallback `"hair.default"` trong `M1CharacterVisual.cs:65` và `M3ModelVisual.cs:59` không phải ID catalog. [code]
+- ⚠ Fallback `"hair.default"` trong `M1CharacterVisual.cs:66` và `M3ModelVisual.cs:59` không phải ID catalog. [code]
 
 ## Outfit — đồng bộ qua mạng (Collection v003)
 
@@ -45,12 +45,14 @@ Catalog `Resources/OutfitCatalog.asset`, 12 mục [code]:
 - Code: `M1OutfitCatalog`, `M1OutfitPresentation`, `M6aLobbyPreview`, `M3ModelVisual`; công cụ `Editor/CharacterOutfitTools.cs`, `CharacterOutfitChecks.cs`, `TracksuitWaistChecks.cs`. [code]
 - Còn mở: chưa bảo đảm không clipping với mọi tổ hợp tóc/động tác; nếp gập nhỏ khi ragdoll cần người dùng duyệt. [docs]
 
-## Phụ kiện — **local-only** (Accessories v002)
+## Phụ kiện — **đồng bộ qua mạng từ protocol 5** (Accessories v002 + sync v001)
 
 Catalog `Resources/AccessoryCatalog.asset`, 14 mục = 7 mỗi giới [code]:
 `accessory.none`, `accessory.gold_chain.v1`, `accessory.silver_helix.v1`, `accessory.black_shades.v1`, `accessory.champion_belt.v1`, `accessory.headphones.v1`, `accessory.short_cape.v1`.
 
 - Một món mỗi nhân vật. Gắn theo Head/skeleton thật, mỗi vertex một ảnh hưởng, không thêm bone/collider/cloth. Champion Belt có morph `BeltClothFit` mở theo outfit. Phụ kiện bị loại khỏi tính support/floor của ragdoll. [docs]
-- **Không đồng bộ:** không có trường accessory trên `M0aCapsule`; `M1AccessoryPresentation.RequestedFor` trả `accessory.none` cho người chơi khác (`Scripts/M1/M1AccessoryPresentation.cs:13`); lobby cũng vậy (`Scripts/M6a/M6aFrontend.Lobby.cs:63`). [code]
+- **Đồng bộ (2026-11-15, đã code; chưa test runtime):** `M0aCapsule.AccessoryId` (FixedString64, owner ghi từ `SavedAccessory` đã Apply; `Scripts/M0a/M0aCapsule.cs:35-36,47-49,56`). `M1CharacterVisual.RequestedAccessoryId` dùng ID mạng khi đã spawn (`Scripts/M1/M1CharacterVisual.cs:56`); Room Lobby đọc `Card.Accessory` (`Scripts/M6a/M6aRoomPresenter.cs:38,57`, `Scripts/M6a/M6aFrontend.Lobby.cs:63`). `M1AccessoryPresentation.RequestedFor` (`Scripts/M1/M1AccessoryPresentation.cs:14`) chỉ còn là fallback trước khi spawn. ID thiếu/sai → `accessory.none` (`M1AccessoryCatalog.ValidId`). Chi tiết: [networking.md](networking.md). [code]
+- **Belt/Cape trên máy đối phương** không cần dữ liệu mạng riêng: `BeltClothFit` tính từ outfit đang mặc trên cùng model (outfit đã đồng bộ); `CapeHemSway` chạy trong vòng presentation chung từ `PresentedSpeed`/`PresentedReleaseWeight` (`Scripts/M1/M1CharacterVisual.cs:249`, không gắn điều kiện owner). [code; chưa xem runtime]
+- **Đã biết: ragdoll có Short Cape thì vạt áo đứng yên** (model ragdoll là instance riêng, không gọi `AnimateCape`). Giống hệt phía owner từ trước; không phải lỗi đồng bộ, chưa có kế hoạch sửa. [code]
 - Code/công cụ: `M1AccessoryPresentation`, `M6aLobbyPreview.RegisterAccessory`, `Editor/CharacterAccessoryTools.cs`, `CharacterAccessoryChecks.cs`, `CharacterAccessoryGameplay.cs`. [code]
-- Backlog: thêm AccessoryId theo mẫu HairId và nâng protocol (xem [CURRENT.md](CURRENT.md#backlog-theo-thứ-tự)).
+- Còn lại: test Play Mode `AccessoryGameplay` (check remote đã đổi thành "remote shows owner applied accessory"), build và test Editor + exe (xem [CURRENT.md](CURRENT.md#backlog-theo-thứ-tự)).
