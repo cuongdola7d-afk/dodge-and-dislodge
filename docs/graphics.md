@@ -1,7 +1,7 @@
 # Đồ họa: Low/High, ánh sáng, khán giả, sân
 
 Đường dẫn code tính từ `Dodge&Dislodge/Assets/`. **[code]** = đã đối chiếu 2026-11-14 · **[docs]** = theo ghi chép cũ.
-**Tạm hoãn:** camera, màu sân, ánh sáng, vật liệu và model giữ nguyên tới khi người dùng mở lại phần hình ảnh.
+**Chỉ sửa khi được yêu cầu:** camera, màu sân, ánh sáng, vật liệu và model nhân vật chỉ được sửa khi người dùng ra lệnh rõ ràng cho đúng việc đó; không tự ý sửa, kể cả khi thấy lỗi (chỉ báo cáo). Xem [CURRENT.md](CURRENT.md#hình-ảnh-chỉ-sửa-khi-được-yêu-cầu).
 
 ## Chất lượng Low / High
 
