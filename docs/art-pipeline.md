@@ -1,0 +1,78 @@
+# Art pipeline: Blender → Unity
+
+**[code]** = đã đối chiếu file 2026-11-14 · **[docs]** = theo ghi chép cũ.
+Thư mục art **nằm ngoài repo**: `F:/Dodge&Dislodge/DodgeDislodge_Art/`. Chỉ đọc khi cần; xin phép trước khi ghi. Đường dẫn có `&`, nên luôn đặt trong ngoặc kép.
+
+## Công cụ
+
+- **Blender 5.2.2 LTS**, từng chạy qua Blender MCP. [docs: `DodgeDislodge_Art/docs/DD_RoundAthlete_v003_notes.md`, `Female_v001_notes.md`]
+- Blender và ffmpeg không có trên PATH của máy này; hỏi đường dẫn khi cần. [kiểm tra 2026-11-14]
+
+## Cấu trúc `DodgeDislodge_Art/` [code: thư mục tồn tại]
+
+| Thư mục | Nội dung |
+|---|---|
+| `Blender/` | File `.blend` chỉnh sửa được; `Items/`, `Tools/` |
+| `Exports/` | FBX bàn giao theo lượt (vd. `Outfit_Collection_v003/`, `Accessory_Collection_v002/`, `Shared_Glue_v001/`, `ThrowFlow_v013/`) |
+| `Previews/Current/Gameplay/` | Clip Unity hiện hành (một clip mỗi tính năng); bản cũ chuyển sang `Previews/Archive/` |
+| `docs/` | `APPROVED_ASSETS.md`, ghi chú/metrics model, bàn giao 2026-10-15 |
+
+File nguồn chính trong `Blender/` [code]:
+- Nhân vật: `DD_RoundAthlete_Male_Rig_v019_Glue.blend` (**nguồn animation mới nhất**; v016–v018 giữ đối chiếu), `DD_RoundAthlete_Female_Rig_v002.blend` (chỉ geometry/weight nữ).
+- Tóc: `DD_Hair_Collection_v002.blend` (v001, `DD_Hair_IvyLeague_v001.blend` giữ nguyên).
+- Outfit: `DD_Outfit_Collection_v003.blend` (10 mesh + 2 body tham chiếu), `DD_NavyTracksuit_Male_v003.blend`, `DD_VarsityBlue_v001.blend`.
+- Phụ kiện: `DD_Accessory_Collection_v002.blend` (v001 giữ nguyên).
+- Đạo cụ: `DD_Dodgeball_Cherry_v001.blend`, `Items/`.
+
+## Quy tắc export và import
+
+- **Không bao giờ sửa** mesh thân, rig 20 bone, rest pose, weight thân hoặc clip đã duyệt để làm vừa cosmetic. [docs]
+- **Giữ GUID:** cập nhật FBX/mesh bằng cách ghi đè đúng đường dẫn Unity cũ cùng `.meta`. Tên thư mục `_v001` trong Unity có thể chứa nội dung v002/v003; phiên bản thật ghi trong doc chủ đề. [docs]
+- Nguồn cũ giữ nguyên; mỗi lần sửa lớn tạo `.blend` phiên bản mới. Không xóa Action trong `.blend` chỉ vì chưa export. [docs]
+- FBX bàn giao trong `Exports/` phải là đúng bản Unity đang dùng; ghi SHA256 khi bàn giao. [docs]
+- Import qua công cụ Editor (`Character*Tools.Prepare`): chuyển mesh sang BodyLocal và bind theo skeleton instance thật của từng model. Chạy trong **bản sao project** nếu công cụ có thể tái tạo scene/prefab. [docs]
+
+## Thư viện animation dùng chung
+
+`Dodge&Dislodge/Assets/Art/Characters/Shared/Animations/` — nam và nữ tham chiếu **cùng** AnimationClip qua `M1Player`; nữ không có clip riêng. [code: file; docs: cách dùng]
+
+| Thư mục | Clip hiện hành |
+|---|---|
+| `Idle/` | `DD_FreeIdle_v016.fbx` |
+| `Locomotion/` | Walk v012 (4 hướng + InPlace); Run v016 ActiveArms (tay không), Run v015 CompactArms (cầm bóng) |
+| `Crouch/` | PoseSpace v011, 4 hướng v012 |
+| `Throw/` | `NeutralToThrowReady`, ThrowLow/High v013 |
+| `Jump_Dash/` | Jump v012, Dash 4 hướng v012 |
+| `Heal/` | `Heal_Enter/Loop/Exit.anim` v002 (bake từ v018_HealWrap) |
+| `Glue/` | `Glue_Aim.anim`, `Glue_Throw.anim` v001 (từ v019_Glue) |
+
+Sửa locomotion/throw: export lại **đúng Action cần sửa** từ rig nam mới nhất vào **đúng FBX tương ứng** trong thư mục trên, giữ `.meta`, Generic, avatar và cài đặt root hiện có. Root scale 1, không root motion. [docs]
+
+## Script trong `tools/art/` [code: file; docs: cách dùng]
+
+| Script | Chạy trong | Việc |
+|---|---|---|
+| `character_hair_v001.py`, `character_hair_v002.py` | Blender (`bpy`) | Dựng/tinh chỉnh bộ tóc; v002 là hiện hành |
+| `varsity_outfit_v001.py`, `outfit_collection_v002.py`, `outfit_collection_v003.py`, `outfit_v003_parts.py` | Blender, mở file có body tham chiếu trước | Dựng/fit outfit; v003 hiện hành |
+| `tracksuit_male_waist_v002.py`, `tracksuit_male_waist_v003.py` | Blender | Sửa hở eo Tracksuit nam; v003 hiện hành |
+| `accessory_collection_v001.py`, `accessory_collection_v002.py` | Blender, mở `DD_NavyTracksuit_Male_v002.blend` hoặc collection v003 | Dựng/fit 6 phụ kiện; v002 sửa Gold Chain, Champion Belt, Short Cape |
+| `compose_hair_comparison.py` | Python | Ghép ảnh so sánh concept/Unity |
+| `encode_*_evidence.py`, `encode_accessory_refinement.py`, `encode_tracksuit_waist.py` | Python + ffmpeg (`python <script> <ffmpeg.exe> <out.mp4>` với một số script) | Ghép capture Unity thật thành clip bằng chứng, không chỉnh hình |
+
+## Tạo outfit mới
+
+1. Trong `DD_Outfit_Collection_v003.blend` (hoặc bản sao phiên bản mới), dựng mesh nam và nữ trên hai body tham chiếu; viết/mở rộng generator trong `tools/art/`.
+2. Weight theo bone gần nhất của rig 20 bone, cho chồng lớp ở eo/ống chân để không hở khi gập/ragdoll. Không sửa body.
+3. Export FBX nam/nữ vào `Exports/Outfit_Collection_v<NNN>/`.
+4. Unity: đặt vào `Assets/Art/Characters/Outfits/<Tên>_v001/`, chạy `CharacterOutfitTools.Prepare` **trong bản sao project**, thêm hai mục vào `Resources/OutfitCatalog.asset` với ID dạng `outfit.<tên>.male.v1` / `.female.v1`, render thumbnail từ Unity.
+5. Kiểm tra: `CharacterOutfitChecks`, phần outfit của `CharacterGameplayChecks`; xem chạy/cúi/ném/ragdoll với vài kiểu tóc.
+6. Thêm ID **không** cần nâng protocol (OutfitId là chuỗi), nhưng peer chạy build cũ không có ID đó sẽ thấy Default, nên vẫn phải test hai peer cùng build. Đổi cách đồng bộ thì phải nâng protocol. Cập nhật [characters.md](characters.md). [docs + code catalog]
+
+## Tạo phụ kiện mới
+
+1. Dựng trong `DD_Accessory_Collection_v<NNN>.blend` bằng generator `accessory_collection_v<NNN>.py`, fit trên cả hai body.
+2. Mỗi vertex một ảnh hưởng, gắn theo Head hoặc bone thân; không thêm bone, collider, Rigidbody hay cloth.
+3. Export vào `Exports/Accessory_Collection_v<NNN>/`; Unity `Assets/Art/Characters/Accessories/Collection_v001/`.
+4. `CharacterAccessoryTools.Prepare` (bản sao project) để bind và giữ GUID mesh; thêm mục `accessory.<tên>.v1` cho cả hai giới vào `Resources/AccessoryCatalog.asset`; thumbnail từ Unity.
+5. Kiểm tra: `CharacterAccessoryChecks`, `CharacterAccessoryGameplay`; xem cùng Hoodie/Tracksuit và tóc dài.
+6. Phụ kiện hiện local-only; khi làm đồng bộ, xem backlog trong [CURRENT.md](CURRENT.md#backlog-theo-thứ-tự). [docs + code catalog]

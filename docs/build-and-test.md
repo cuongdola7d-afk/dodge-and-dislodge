@@ -1,0 +1,74 @@
+# Build, chạy hai peer và bộ kiểm tra
+
+Đường dẫn tính từ `Dodge&Dislodge/` (thư mục project Unity) trừ khi ghi khác. **[code]** = đã đối chiếu 2026-11-14 · **[docs]** = theo ghi chép cũ.
+Quy tắc bắt buộc (không batchmode khi Editor đang mở, bản sao project, GUID/.meta, protocol): [../CLAUDE.md](../CLAUDE.md#quy-tắc-unity).
+
+## Yêu cầu môi trường
+
+- Unity **6000.6.5f1**. Unity Hub mặc định trên máy này chỉ thấy 2021.3.23f1, nên hỏi người dùng đường dẫn `Unity.exe` đúng. [code: ProjectVersion; máy: kiểm tra 2026-11-14]
+- Python 3 (có sẵn) cho script kiểm tra tĩnh. Blender và ffmpeg **không có trên PATH**: dùng đường dẫn người dùng cung cấp.
+
+## Build Windows
+
+Chỉ build khi người dùng yêu cầu. Cả hai đường đều build **một scene** `Assets/Scenes/M6bFrontend.unity`, Windows x64 **Development**. [code]
+
+### A. Build hiện hành, không Prepare — dùng cái này
+
+`Editor/M6bCurrentBuildTools.cs` `Build()` / `BuildTo()`:
+1. Chạy `M1CrouchRegressionChecks.Run` và `M6bProjectTools.Validate` (chỉ đọc).
+2. Build vào `Builds/M6bWindows_<UTC yyyyMMdd_HHmmss>` hoặc thư mục trong `-dd-build-output` (phải nằm trong `Builds/`). **Từ chối nếu thư mục đã tồn tại**, nên không ghi đè build cũ.
+3. Ghi `M6b-build.txt`: UTC, Unity, BuildGUID, scene, SHA256 của `M0dBallRules.cs`, `Assembly-CSharp.dll`, `M1MovementSnapshot.cs`, `M1CrouchState.cs`, `M1AppearanceStore.cs`, `HairCosmeticCatalog.asset`, `Frontend.uxml`; dòng schema/protocol; `SessionFlowRevision` (từ `Assets/Resources/SessionFlowRevision.txt`, đóng dấu bởi `Editor/SessionFlowTrialTools.cs`).
+
+Ba cách gọi:
+- Menu `Dodge & Dislodge/M6b/Build current saved scene (new folder)`.
+- Editor đang mở: ghi đường dẫn đích vào `Temp/M6bCurrentBuild.request`; kết quả ở `Temp/M6bCurrentBuild.result` (`BUILDING` / `PASS` / `FAIL`).
+- Editor đóng:
+  ```powershell
+  & "<Unity.exe>" -batchmode -quit -projectPath "F:/Dodge&Dislodge/dodge-and-dislodge/Dodge&Dislodge" `
+    -executeMethod DodgeDislodge.Editor.M6bCurrentBuildTools.Build `
+    -dd-build-output "Builds/M6bWindows_20261114_<Tên>_v001" -logFile "Logs/M6b/<Tên>-build.log"
+  ```
+
+Quy ước tên: `M6bWindows_<yyyyMMdd>_<Tính năng>_v<NNN>`. Sau build, ghi thư mục, protocol, revision vào [CURRENT.md](CURRENT.md#build-mới-nhất).
+
+### B. `M6bProjectTools.BuildVerified` — tránh dùng
+
+Dùng bởi `scripts/Build-M6bWindows.ps1 -UnityPath <exe>`. Gọi `RunChecks()` → **`Prepare()` ghi lại scene** (protocol=4, MatchTree, Build Settings), rồi build vào thư mục cố định `Builds/M6bWindows/` (**ghi đè** mỗi lần) và nén zip. Manifest chỉ có SHA256 của exe. [code]
+
+## Chạy và test hai peer
+
+- **Kiến trúc:** phòng private 2 người, Distributed Authority qua Multiplayer Services; người tạo nhận mã phòng, người kia vào bằng mã. Xem [networking.md](networking.md). [code]
+- **Cùng máy (cách đã dùng):** Unity Editor (Play `M6bFrontend`) tạo phòng; chạy `DodgeDislodge.exe` trong thư mục build, chọn Play → nhập mã. Editor và Player tự dùng hai profile đăng nhập khác nhau (`m0a_editor` / `m0a_windows`). Hai Player trên cùng máy: thêm `-dd-profile <tên>` khác nhau. [code: profile; docs: quy trình]
+- **Hai máy:** chép **toàn bộ** thư mục build (exe, `DodgeDislodge_Data`, `MonoBleedingEdge`, các DLL) sang máy kia. Hai bên phải dùng **cùng build** (cùng protocol, cùng `SessionFlowRevision`) và tạo phòng mới. **Chưa từng thực hiện cho build M6b hiện hành.** [docs]
+- **Cờ thường dùng** (đọc qua `M0aLocalSettings.Argument`): `-dd-character male|female`, `-dd-profile <tên>`, `-dd-quality low|high`, `-dd-graphics-look refined|previous`, `-dd-expression off`, `-dd-male-look toy`, `-dd-rig-debug 1`. Có khoảng 50 cờ `-dd-*`; kiểm tra parser trước khi dùng cờ khác. [code]
+- **Ghi bằng chứng đúng loại** (xem CLAUDE.md): smoke headless "Frontend ready" chỉ chứng minh khởi động; `Curl error 35` hay gặp trong smoke và chưa được giải thích. Log build/smoke cũ ở `Logs/M6b/`. [docs]
+
+## Bộ kiểm tra
+
+Namespace `DodgeDislodge.Editor`. "Ghi?" = có sửa/lưu asset hoặc scene. [code]
+
+| Kiểm tra | Cách chạy | Ghi? | Chạy ngay? |
+|---|---|---|---|
+| `scripts/Validate-M6bSource.py` — liên kết UXML/USS/asset, không compile | `python scripts/Validate-M6bSource.py` | Không | **Có** |
+| `scripts/Test-JoinABSource.py` — hợp đồng source join/rejoin | `python scripts/Test-JoinABSource.py` | Không | **Có** |
+| `scripts/Test-M6aRelayCapture.ps1` — unit test script capture | `powershell -File scripts/Test-M6aRelayCapture.ps1` | Không | **Có** |
+| `M1CrouchRegressionChecks.Run` | `-batchmode -quit -executeMethod DodgeDislodge.Editor.M1CrouchRegressionChecks.Run` | Không | Có, khi có Unity và Editor đóng |
+| `M6bProjectTools.Validate` | menu `M6b/Validate assets` hoặc `-executeMethod …M6bProjectTools.Validate` | Không | Như trên |
+| `SessionFlowProductionTools.Run` — 23 kiểm tra clock/outfit/hair/font/thời lượng | `-executeMethod …SessionFlowProductionTools.Run` hoặc file `Temp/SessionFlowPrepare.request` | **Có** (đặt protocol=4, lưu scene) | Có, chấp nhận việc ghi scene |
+| `M6bProjectTools.RunChecks` — M6a/M4 + M1/M2 regression + presentation | menu `M6b/Run offline checks` | **Có** (gọi `Prepare()`) | Chỉ trên bản sao project |
+| Kiểm tra Play Mode (~35 file: `*NativeChecks`, `MainMenuChecks`, `RoomLobbyChecks`, `CharacterOutfitChecks`, `CharacterAccessoryChecks`, `M6bHairHudChecks`, `M0aOfflinePlayCheck`…) | menu trong Editor đang mở; không chạy với `-quit` | Tùy file; nhiều cái tạo fixture | Cần Editor; nên dùng bản sao |
+| Menu "Current Main Menu" / "Current Character UI" | `Editor/MainMenuLiveCheck.cs`, `Editor/CharacterLiveChecks.cs` | Không (Play Mode) | Cần Editor |
+| `scripts/Capture-M6aRelayTrace.ps1`, `Collect-M4cNetworkLogs.ps1` | cần exe hoặc Editor.log | Không | Khi có log |
+| `tools/testing/Invoke-SessionFlowInput.ps1` | cần PID của Player và Editor đang chạy | Không | Khi đang test |
+| `tools/testing/summarize_session_flow.py`, `assemble_session_flow_video.py` | Python; video cần ffmpeg | Không | Một phần |
+
+Không có test Unity Test Framework: gói `com.unity.test-framework` có trong manifest nhưng không có asmdef/thư mục Tests. [code]
+Có 58 menu `Dodge & Dislodge/...`, phần lớn là Open/Validate/Prepare/Build của các mốc cũ M0a–M4c. **Không bấm Prepare hay Build của mốc cũ.**
+
+## Bản sao project (cho fixture, Prepare, batchmode khi Editor đang mở)
+
+1. Chép `Assets/`, `Packages/`, `ProjectSettings/` sang thư mục tạm ngoài repo (không chép `Library/`, `Builds/`, hoặc dùng cache sạch).
+2. Chạy Unity với `-projectPath` của bản sao.
+3. Chỉ chép lại các file nguồn đã thay đổi có chủ đích (kèm `.meta`); so SHA256 với phần còn lại của project gốc.
+4. Bỏ qua những thứ Unity tự serialize lại trong bản sao (URP/Graphics, `UnityConnectSettings.m_Enabled`).
+5. Dọn bản sao, raw capture và log tạm sau khi xong. [docs: quy trình đã dùng ở các lượt Heal/HUD/Graphics]
