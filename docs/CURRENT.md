@@ -9,14 +9,15 @@ Ký hiệu: **[code]** đã đối chiếu source/asset ngày 2026-11-14 · **[d
 
 | | |
 |---|---|
-| Thư mục | `Dodge&Dislodge/Builds/M6bWindows_20261113_HairHud_v001/DodgeDislodge.exe` |
+| Thư mục | `Dodge&Dislodge/Builds/M6bWindows_20261114_AccessorySync_v001/DodgeDislodge.exe` (tên thư mục ghi 20261114; build lúc 2026-11-14T19:40:29Z = 2026-11-15 02:40 giờ máy) |
 | Loại | Windows x64 Development, Unity 6000.6.5f1, scene `M6bFrontend` |
-| Protocol | **4** (thêm HairId). Không ghép với build protocol 3 (`SessionFlow_v004`) hay cũ hơn. ⚠ **Source hiện là protocol 5** (AccessoryId, 2026-11-15, chưa commit, **chưa có build**): Editor chạy source hiện tại **không vào được phòng** với build này. |
-| Revision nguồn | `7082f4c53fc405f62537c10db6ffe706834ff361511096511c54f0e50daa3f55` [docs] |
+| Protocol | **5** (thêm AccessoryId). Không ghép với `HairHud_v001` (protocol 4) hay cũ hơn. |
+| Revision nguồn | `51e84bf058256edd17ade33debe9e9f5c951fc62261cd3b2ebedd97151f41bb3` (`SessionFlowRevision` trong manifest = `Assets/Resources/SessionFlowRevision.txt`) [code] |
 | Manifest | `M6b-build.txt` trong thư mục build |
-| HEAD lúc tổ chức tài liệu | `9984700e` "fix: sync applied hairstyles and unify HUD typography". **HEAD hiện tại, chưa xác minh trùng build** (build lúc 2026-11-13T15:48Z, commit ngày 2026-11-14). |
+| Commit nguồn | `3aa578a4` "net: sync applied accessory via player identity (protocol 5)"; build theo cách A (`Temp/SessionFlowBuild.request`) ngay sau commit đó, working tree sạch. |
+| Trạng thái | **Chưa test runtime**: exe chưa được chạy lần nào. Bằng chứng của source: tĩnh, offline batchmode, Play Mode scripted loopback một tiến trình. |
 
-Build đối chứng giữ nguyên: `SessionFlow_v004` (protocol 3), `SessionFlow_Baseline_v007`, `Accessories_v002`, `Character_v001`, `MainMenu_v001`, `HUD_v003`, `Crowd_v001`, `GraphicsLowHigh_v001`. Cách build/chạy: [build-and-test.md](build-and-test.md).
+Build đối chứng giữ nguyên: `HairHud_v001` (protocol 4, revision `7082f4c5…`), `SessionFlow_v004` (protocol 3), `SessionFlow_Baseline_v007`, `Accessories_v002`, `Character_v001`, `MainMenu_v001`, `HUD_v003`, `Crowd_v001`, `GraphicsLowHigh_v001`. Cách build/chạy: [build-and-test.md](build-and-test.md).
 
 ## Tính năng hiện hành
 
@@ -73,7 +74,8 @@ Camera, màu sân, ánh sáng, vật liệu và model nhân vật **không còn 
    - ✅ `M0aCapsule.AccessoryId` theo mẫu HairId, `M1AccessoryCatalog.ValidId` (cache, fallback `accessory.none`), `M1CharacterVisual.RequestedAccessoryId` và Room Lobby đọc từ mạng; protocol 4→5 (hằng số + đúng một dòng scene); manifest thêm AccessoryId và `AccessoryCatalogSHA256`; revision SessionFlow băm thêm `AccessoryCatalog.asset`; probe `M6bSessionFlowTrial` log dòng `ACCESSORIES` (chỉ log). [code]
    - ✅ Bằng chứng: tĩnh `Validate-M6bSource.py` (`PASS protocol … = 5`), `Test-JoinABSource.py`; offline batchmode `M1CrouchRegressionChecks.Run` (0 `error CS`), `M6bProjectTools.Validate`, `SessionFlowProductionTools.Run` (27 check, gồm 4 check `ValidId` phụ kiện). Log: `Dodge&Dislodge/Logs/M6b/AccessorySync-{b-crouch,c-validate,d-sessionflow}.log`. Sau cả ba, scene chỉ lệch đúng dòng protocol.
    - ✅ Play Mode scripted 2026-11-15: `AccessoryGameplay` qua lối vào riêng `Temp/AccessoryGameplayOnly.request` (`Editor/CharacterAccessoryGameplayOnly.cs`; không Prepare, không ghi asset/scene). Host + client NGO qua UTP loopback **trong một tiến trình**. PASS 12/12 tổ hợp (6 phụ kiện × 2 giới): ID nhân bản, remote hiện đúng phụ kiện của owner trên skeleton của remote, ragdoll và hồi phục giữ phụ kiện. Kết quả: `Dodge&Dislodge/Temp/AccessoryGameplayOnly.result` (thư mục Temp, không lưu lâu dài).
-   - ⏳ Còn lại: build cách A vào `Builds/M6bWindows_20261114_AccessorySync_v001`; test Editor + exe; hai máy.
+   - ✅ Build cách A 2026-11-15: `Builds/M6bWindows_20261114_AccessorySync_v001` (xem "Build mới nhất").
+   - ⏳ Còn lại: test Editor + exe; hai máy.
 3. **Test hai máy thật** với cùng build, hai tài khoản, phòng mới; ghi lại bằng chứng theo loại.
 
 ## Vấn đề còn mở / nợ kỹ thuật
