@@ -34,6 +34,7 @@ Build đối chứng giữ nguyên: `LookV003_v001` (protocol 5, Look v003 với
 | Vật phẩm | Heal v002, Glue v001, Glove/Fireball v003, Pickup FX v001 | snapshot | `M4bPrototype`, `UtilitySettings.asset` | [gameplay.md](gameplay.md) |
 | Co sân + nháy đỏ | M4c + Shrink flash v001 | snapshot | `M4cSettings`, `M4c/ShrinkSettings.asset` | [gameplay.md](gameplay.md) |
 | Đồ họa Low/High | v001 + Look v003 + Arena colour v001 (2026-11-15: grading ấm, Bloom/Vignette nhẹ, cookie mềm; tường be ấm, khung thép xanh) — có trong build `ArenaColor_v001`; đã chụp trước/sau trong Editor, **Arena colour chưa xem trên exe** | — | `M6bGraphics`, `Resources/GraphicsRefinement.asset`, `Art/Graphics/Lookdev_v003/`, `Art/Arena/SchoolGym/Revision_v003/*.mat` | [graphics.md](graphics.md) |
+| Chất liệu nhân vật | Shader stylized v001 — **bản thử** trên thân, mặt, mũi/tai (2026-11-15); phần còn lại vẫn URP Lit. Đã chụp trong Editor, **chưa có trong build** | — | `Art/Graphics/CharacterStylized_v001/`, `Resources/GraphicsRefinement.asset` | [graphics.md](graphics.md) |
 | Khán giả | Crowd v001 (96 ghế) | local animation | `M1Crowd`, `GymCrowdProfile.asset` | [graphics.md](graphics.md) |
 
 ## Chưa kiểm tra
@@ -89,6 +90,7 @@ Camera, màu sân, ánh sáng, vật liệu và model nhân vật **không còn 
 - Chưa kiểm tra khe eo của outfit **nữ** (lỗi hở eo mới được sửa cho Tracksuit nam v003). [docs]
 - Không có Unity Test Framework: gói có trong manifest nhưng không có asmdef/Tests; mọi kiểm tra là `-executeMethod` hoặc menu. [code]
 - `FemaleGameplayTools.Prepare` và `MaleRagdollV2Tools.Prepare` vẫn ghi đè prefab/material và lưu scene nếu bị gọi (chỉ không còn đổi protocol): Female ghi đè `Resources/FemaleCharacterVisual.prefab`, `DD_Female_Ragdoll_v002.prefab`, material nữ; Male (hiện bị chặn bởi prefab v002 đã có) tạo lại asset ragdoll nam. [code]
+- **`M1ToyLookBinding` giữ vật liệu phụ kiện cũ** (`Scripts/M1/M1ToyLook.cs:62-66`): binding chụp danh sách renderer và vật liệu lúc `Awake`; mỗi khi `M6bGraphics.Revision` đổi (đổi Low/High) nó gán lại đúng các vật liệu đã chụp. Nếu phụ kiện (hoặc áo) đổi sau lúc đó thì renderer phụ kiện nhận lại vật liệu của món cũ. Thấy ngày 2026-11-15 trong VisualCapture: Editor đang lưu Silver Helix, fixture đổi sang Headphones rồi đổi mức đồ họa → tai nghe hiện màu bạc (ảnh `20261115_stylized-check_{before,after}_gameplay-high-1start_v001.png`: cả ánh xạ cũ lẫn mới đều bị, nên không do shader). Hệ quả: (1) ảnh VisualCapture phụ thuộc phụ kiện đang lưu trong Editor; (2) trong game thật có thể xảy ra khi phụ kiện của đối phương về qua mạng sau lúc model được tạo rồi người chơi đổi Low/High. Chưa sửa. [code + ảnh]
 
 ## Quy ước đã chốt
 

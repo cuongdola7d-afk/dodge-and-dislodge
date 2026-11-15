@@ -55,6 +55,29 @@ Nguồn: `M6bGraphics.cs:47-54,103-111` [code]. Refinement còn thay material, g
 - **Ảnh** (Editor Play Mode, màn Character, camera trực giao của preview render ngoài màn hình 1920×1080 trên nền phẳng; không phải exe) trong `F:/Dodge&Dislodge/DodgeDislodge_Art/Previews/Current/Gameplay`: trước `20261115_character-material_before_character-<male|female>-<front|34|head>_v001.png` và `…_character-band-<back|34>_v001.png`; sau (hiện hành) cùng tên với `after` và `_v002`. `after …_v001` là lần thử đầu (rim 1,0 ở (25°, −35°)). Ảnh thử: `band-msaa` (rỗng), `band-ground` (ambient ground 0,75), `band-low` (mức Low).
 - Chưa xem: preview ở menu chính và Room Lobby với đèn mới (công cụ chụp chỉ chụp màn Character); exe.
 
+## Shader nhân vật stylized v001 — bản thử trên thân, mặt, mũi/tai (2026-11-15)
+
+`Art/Graphics/CharacterStylized_v001/CharacterStylized.shader` (`DodgeDislodge/CharacterStylized`), viết tay bằng HLSL cho URP 17.6. Chỉ màu trơn, opaque. Áp cho ba vật liệu: thân/tay chân (Turquoise), mặt (FacePeach), mũi/tai (NoseWarmPeach), cả nam và nữ (nữ dùng chung ba vật liệu ToyLook của nam theo `Resources/MaleToyLookSettings.asset`). Tóc, băng đô, mắt, quần, outfit, phụ kiện vẫn là URP Lit. [code + ảnh]
+
+- **Cách tính:** chuyển sáng tối bằng `smoothstep` quanh ngưỡng N·L; phía tối giữ một phần ánh sáng nhân với màu tint (không rơi về xám/đen); điểm bóng Blinn-Phong rộng; rim fresnel theo góc nhìn, yếu hơn ở phía khuất đèn chính; ambient từ SH. Đèn phụ cộng thêm theo cùng ramp, không có phần tint.
+- **Hỗ trợ:** main light và additional lights (Forward và Forward+ / `_CLUSTER_LIGHT_LOOP`), light layers (preview dựa vào đây để không ăn đèn sân), light cookie, nhận bóng (cascade, soft), SSAO, fog; pass `ShadowCaster`, `DepthOnly`, `DepthNormals`; một khối `UnityPerMaterial` duy nhất cho mọi pass (điều kiện của SRP Batcher). Skinning và blend shape do Unity xử lý trước shader.
+- **Chưa hỗ trợ:** texture, normal map, alpha test, trong suốt, emission, lightmap, shadowmask, probe volume, reflection probe (không có phản chiếu môi trường), điểm bóng và rim từ đèn phụ, bóng đổ cho đèn phụ chưa được thử, deferred, motion vector riêng, chế độ debug của URP.
+
+| Tham số | Thân | Mặt | Mũi/tai |
+|---|---|---|---|
+| `_BaseColor` | (0,2; 0,75; 0,81) | (1; 0,69; 0,47) | (0,94; 0,53; 0,34) |
+| `_ShadeColor` (tint phía tối) | (0,5; 0,62; 0,95) | (0,95; 0,62; 0,62) | (0,92; 0,6; 0,6) |
+| `_RampThreshold` / `_RampSoftness` | 0,3 / 0,6 | 0,3 / 0,6 | 0,3 / 0,6 |
+| `_DirectStrength` / `_AmbientStrength` | 0,55 / 0,75 | 0,5 / 0,7 | 0,5 / 0,7 |
+| `_RimColor` / `_RimStrength` / `_RimPower` | (0,75; 1; 1) / 0,3 / 3 | (1; 0,9; 0,75) / 0,2 / 3 | (1; 0,9; 0,75) / 0,2 / 3 |
+| `_SpecColor` / `_SpecStrength` / `_SpecPower` | trắng / 0,3 / 14 | trắng / 0,18 / 18 | trắng / 0,2 / 18 |
+
+- Vật liệu: `CharacterStylized_v001/{Low,High}_DD_MAT_{Turquoise,FacePeach,NoseWarmPeach}_Stylized.mat`. Low và High hiện cùng giá trị.
+- **Gắn và quay về:** ba dòng Surfaces trong `Resources/GraphicsRefinement.asset` trỏ sang vật liệu mới; vật liệu cũ không sửa. Quay về = `git revert` commit "look: stylized character shader trial on body/face/ears", hoặc trỏ lại Low/High: Turquoise → `3ef334c1b2aba8549ab11bfacd9cc2c7` / `8537e36203950d945922256de761f2ab`; FacePeach → `8d0c2010136ce0241b3d9280015bcfe9` / `75ec039f375c9b142bb429266b6ed495`; NoseWarmPeach → `334c768222f0c7744bdd534f130cd550` / `9090f73668fc1464a8ea3f75982e4c1f` (các file trong `Lookdev_v002/`).
+- **Ảnh** (Editor Play Mode; không phải exe) trong `F:/Dodge&Dislodge/DodgeDislodge_Art/Previews/Current/Gameplay`: preview trước = `20261115_character-material_after_character-*_v002.png`, sau = `20261115_character-stylized_after_character-*_v002.png` (`_v001` là lần đầu, cháy sáng: direct 0,9, ngưỡng 0,1). Trong trận: trước = `20261115_arena-color_after_gameplay-high-*_v002.png`, sau = `20261115_character-stylized_after_gameplay-high-<1start|3highflight|4ragdoll|5items>_v003.png`. Trong ảnh trận: nhân vật vẫn đổ bóng xuống sàn; ragdoll dùng đúng vật liệu mới; nhân vật của fixture mặc tracksuit/hoodie nên phần thân lộ ra ít.
+- **Chi phí (ước tính, chưa đo):** fragment shader ngắn hơn URP Lit (không lấy mẫu texture, không reflection probe, không BRDF vật lý); thêm một `pow` cho điểm bóng và một cho rim. Chỉ áp cho hai nhân vật, nên chi phí không đáng kể so với sân và khán giả. Số biến thể shader: vài chục từ các `multi_compile` chuẩn của URP.
+- **Tai nghe đổi màu trong ảnh trận không phải do shader:** xem mục nợ kỹ thuật `M1ToyLookBinding` trong [CURRENT.md](CURRENT.md).
+
 ## Hiện trạng màu sắc và ánh sáng TRƯỚC Look v003 (khảo sát 2026-11-15, chỉ đọc code/asset)
 
 Bảng dưới mô tả look v002 (trước 2026-11-15). Phần đèn, cookie và Volume đã được thay bởi Look v003 (mục kế tiếp); phần pipeline, vật liệu sân, bóng và vật phẩm vẫn đúng.
