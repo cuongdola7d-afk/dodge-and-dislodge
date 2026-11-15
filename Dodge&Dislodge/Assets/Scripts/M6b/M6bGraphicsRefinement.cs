@@ -18,6 +18,11 @@ namespace DodgeDislodge.M6b {
   public Vector3 PreviewFillEuler=new Vector3(-18,-145,0);
   public bool PreviewOwnSun;
   public Vector3 PreviewKeyEuler=new Vector3(30,150,0);
+  // Optional extra preview lights (0 intensity = off). Rim: from behind, for an edge highlight. Bounce: travels upward,
+  // lights undersides such as the headband rim that the key cannot reach. Neither casts shadows.
+  public Color PreviewRim=new Color(1,.97f,.9f),PreviewBounce=new Color(1,.82f,.6f);
+  public float PreviewRimIntensity,PreviewBounceIntensity;
+  public Vector3 PreviewRimEuler=new Vector3(25,-35,0),PreviewBounceEuler=new Vector3(-55,180,0);
   public float PreviewContactOpacity=1;
   public bool PreviewSoleContact;
   public Color PreviewSky=new Color(.72f,.78f,.85f),PreviewEquator=new Color(.57f,.60f,.64f),PreviewGround=new Color(.43f,.40f,.35f);

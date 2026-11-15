@@ -33,6 +33,28 @@ Nguồn: `M6bGraphics.cs:47-54,103-111` [code]. Refinement còn thay material, g
 
 `M1ToyLook.SetPresentationLighting` nhận lighting từ profile đang bật. Menu Editor `Dodge & Dislodge/Art Trial/Toy materials and lighting` hoặc `-dd-male-look toy` cho chế độ thử. [code: hàm; docs: menu]
 
+## Preview nhân vật (menu chính, màn Character, Room Lobby) — Preview light v002 (2026-11-15)
+
+`Scripts/M6a/M6aLobbyPreview.cs` dựng một sân khấu riêng cho preview: camera trực giao, nền trong suốt, không post-processing, không bóng đổ, đèn Directional riêng, ambient Trilight riêng. Look v003 và Arena colour không ảnh hưởng preview. Thông số nằm trong `Resources/GraphicsRefinement.asset` (các trường `Preview*`). [code]
+
+- **Chuỗi vật liệu của preview trùng với trong trận** (đã kiểm 2026-11-15, không phải sửa): thân và tóc đi gốc → ToyLook (`M6aLobbyPreview.cs:150,156`) → `M6bGraphics.Resolve` mỗi khi mức Low/High đổi (`Tick`, cùng file); outfit và phụ kiện dùng vật liệu catalog rồi cũng qua `Resolve` (`RegisterCosmetic`). Trong trận: `M1ToyLookBinding` + `Resolve` (`Scripts/M1/M1ToyLook.cs:62-66`), tóc ở `Scripts/M1/M1HairPresentation.cs:67-69`. Ghi chú cũ "preview không qua Resolve" là sai.
+- Màn Character chiếu key (và rim, bounce) từ phía đối xứng (đổi dấu góc yaw), fill cố định 0,55 ở góc (10°, 45°) (`M6aLobbyPreview.cs`, khối render).
+
+| Thông số | Trước | Sau | Ghi chú |
+|---|---|---|---|
+| Key: màu / cường độ / góc | (1; 0,94; 0,84) / 1,8 / (35°, 125°) | (1; 0,91; 0,78) / 1,7 / (42°, 112°) | Ấm hơn, chiếu nghiêng hơn |
+| Fill: màu / cường độ | (0,83; 0,91; 1) / 0,3 | (0,72; 0,8; 1) / 0,32 | Góc không đổi |
+| Rim (mới) | không có | (1; 0,97; 0,9) / 1,8 / (18°, −75°) | Directional từ phía sau-bên, không bóng |
+| Bounce (mới) | không có | (1; 0,82; 0,6) / 0,5 / (−55°, 180°) | Directional hắt từ dưới lên; chiếu các mặt úp xuống |
+| Ambient ground | (0,32; 0,29; 0,25) | (0,42; 0,36; 0,29) | Sky, equator không đổi |
+| Khử răng cưa | không (MSAA tắt, 768×960) | Ở High: render 2× (1536×1920) có mip, UI thu nhỏ; Low giữ nguyên | `M6aLobbyPreview.Supersample`, `EnsureTarget` |
+
+- **Vì sao không dùng MSAA:** thử target 4× MSAA cho camera preview này cho ra ảnh rỗng hoàn toàn (alpha và màu đều 0; ảnh `20261115_band-msaa_before_character-band-*_v001/v002.png`). Chưa tìm nguyên nhân; dùng supersampling 2× thay thế.
+- **Hai đường đen ở mép băng đô** (người dùng báo, thấy ở màn Character): băng đô là một ống mỏng khép kín quanh đầu (submesh 8 của `MaleBodyExpressions.asset`, submesh 6 của `FemaleBodyExpressions.asset`), pháp tuyến làm mượt liên tục; ở mép dưới pháp tuyến chĩa xuống (−0,97), ở mép trên chĩa lên (0,94), mỗi mép rộng khoảng 1 cm. Mép dưới không nhận key hay fill, chỉ còn ambient ground; đo trên ảnh cận: dải tối có màu (62; 26; 17), tức màu băng đô ở khoảng 5% độ sáng. Nâng ambient ground lên (0,75; 0,62; 0,5) chỉ đưa dải này lên (106; 40; 23), nên ambient không phải toàn bộ nguyên nhân: renderer Low và High đều bật SSAO và khe băng đô–đầu là chỗ SSAO tô tối (suy luận, chưa tắt SSAO để đối chứng). Đèn bounce chiếu thẳng vào mặt úp nên dải tối lên (182; 69; 35) và không còn đọc thành đường đen; supersampling làm hết răng cưa. Mép trên (giáp tóc) vẫn hơi tối vì nằm dưới khối tóc. Sửa triệt để là việc mesh (bo mép, xem đề xuất trong báo cáo ngày 2026-11-15), chưa làm.
+- **Quay về:** `git revert` commit "look: preview lighting with rim and bounce, 2x supersampling at High"; hoặc đặt `PreviewRimIntensity` và `PreviewBounceIntensity` về 0 và trả các giá trị cột Trước.
+- **Ảnh** (Editor Play Mode, màn Character, camera trực giao của preview render ngoài màn hình 1920×1080 trên nền phẳng; không phải exe) trong `F:/Dodge&Dislodge/DodgeDislodge_Art/Previews/Current/Gameplay`: trước `20261115_character-material_before_character-<male|female>-<front|34|head>_v001.png` và `…_character-band-<back|34>_v001.png`; sau (hiện hành) cùng tên với `after` và `_v002`. `after …_v001` là lần thử đầu (rim 1,0 ở (25°, −35°)). Ảnh thử: `band-msaa` (rỗng), `band-ground` (ambient ground 0,75), `band-low` (mức Low).
+- Chưa xem: preview ở menu chính và Room Lobby với đèn mới (công cụ chụp chỉ chụp màn Character); exe.
+
 ## Hiện trạng màu sắc và ánh sáng TRƯỚC Look v003 (khảo sát 2026-11-15, chỉ đọc code/asset)
 
 Bảng dưới mô tả look v002 (trước 2026-11-15). Phần đèn, cookie và Volume đã được thay bởi Look v003 (mục kế tiếp); phần pipeline, vật liệu sân, bóng và vật phẩm vẫn đúng.

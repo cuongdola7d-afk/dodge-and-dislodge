@@ -31,7 +31,7 @@ namespace DodgeDislodge.M6a
         static int nextStage;
         readonly float stageX;
         readonly Camera camera;
-        readonly Light key, fill;
+        readonly Light key, fill, rim, bounce;
         readonly Slot[] slots;
         readonly bool mainMenu;
         readonly Material shadowMaterial;
@@ -99,6 +99,8 @@ namespace DodgeDislodge.M6a
             data.requiresColorOption = data.requiresDepthOption = CameraOverrideOption.Off;
             key = MakeLight("Room Lobby key", new Vector3(30,150,0), 1.55f, new Color(1,.96f,.88f));
             fill = MakeLight("Room Lobby fill", new Vector3(10,-45,0), .45f, new Color(.81f,.91f,1));
+            rim = MakeLight("Room Lobby rim", new Vector3(25,-35,0), 0, Color.white);
+            bounce = MakeLight("Room Lobby bounce", new Vector3(-55,180,0), 0, Color.white);
             shadowQuad=new Mesh { name="Lobby shared shadow quad" };
             shadowQuad.vertices=new[]{new Vector3(-.5f,0,-.5f),new Vector3(.5f,0,-.5f),new Vector3(.5f,0,.5f),new Vector3(-.5f,0,.5f)};
             shadowQuad.uv=new[]{Vector2.zero,Vector2.right,Vector2.one,Vector2.up};shadowQuad.triangles=new[]{0,2,1,0,3,2};shadowQuad.RecalculateBounds();
@@ -116,10 +118,22 @@ namespace DodgeDislodge.M6a
                 var host=root.Q(characterScreen?"character-preview":mainMenu?"hero":i==0?"left-portrait":"right-portrait");host.style.backgroundImage=StyleKeyword.None;
                 var image=new Image { name="lobby-model-"+i, scaleMode=ScaleMode.ScaleToFit, pickingMode=PickingMode.Ignore };
                 image.style.position=Position.Absolute;image.style.left=image.style.top=image.style.right=image.style.bottom=0;host.Add(image);
-                var rt=new RenderTexture(mainMenu||characterScreen?768:512,mainMenu||characterScreen?960:640,24,RenderTextureFormat.ARGB32) { name="Lobby preview "+i, antiAliasing=1, filterMode=FilterMode.Bilinear, wrapMode=TextureWrapMode.Clamp };rt.Create();image.image=rt;
-                slots[i]=new Slot { Image=image, Target=rt };
+                slots[i]=new Slot { Image=image };EnsureTarget(i);
             }
             stage.SetActive(false);
+        }
+        // Edge smoothing for the preview: at High the target is rendered at 2x and minified with mips by the UI.
+        // (A 4x MSAA target was tried first and came out empty for this manual preview camera.)
+        public static int Supersample=>M6bGraphics.Instance&&M6bGraphics.Instance.High?2:1;
+        // Set by capture tooling while it renders into its own target; the preview then leaves the target alone.
+        public bool ExternalTarget {get;set;}
+        void EnsureTarget(int i)
+        {
+            var s=slots[i];int scale=Supersample,width=(mainMenu||characterScreen?768:512)*scale,height=(mainMenu||characterScreen?960:640)*scale;
+            if(s.Target&&s.Target.width==width)return;
+            if(s.Target){s.Image.image=null;s.Target.Release();Object.Destroy(s.Target);}
+            var rt=new RenderTexture(width,height,24,RenderTextureFormat.ARGB32) { name="Lobby preview "+i, antiAliasing=1, useMipMap=scale>1, autoGenerateMips=scale>1, filterMode=scale>1?FilterMode.Trilinear:FilterMode.Bilinear, wrapMode=TextureWrapMode.Clamp };rt.Create();
+            s.Target=rt;s.Image.image=rt;next=0;
         }
         Light MakeLight(string name,Vector3 rotation,float intensity,Color color)
         {
@@ -309,6 +323,7 @@ namespace DodgeDislodge.M6a
         public void Tick(float delta)
         {
             if(!visible)return;
+            if(!ExternalTarget)for(int i=0;i<slots.Length;i++)EnsureTarget(i);
             foreach(var s in slots)if(s.Model)
             {
                 if(s.MaterialRevision!=M6bGraphics.Revision){
@@ -340,7 +355,11 @@ namespace DodgeDislodge.M6a
                 var refinement=M6bGraphics.ActiveRefinement;
                 if(refinement&&refinement.PreviewOwnSun)RenderSettings.sun=key;
                 key.transform.rotation=Quaternion.Euler(refinement?refinement.PreviewKeyEuler:new Vector3(30,150,0));
-                if(characterScreen)key.transform.rotation=Quaternion.Euler(35,-125,0);
+                // The Character screen lights the model from the mirrored side.
+                if(characterScreen){var e=refinement?refinement.PreviewKeyEuler:new Vector3(35,125,0);key.transform.rotation=Quaternion.Euler(e.x,-e.y,0);}
+                bool extra=refinement;float mirror=characterScreen?-1:1;
+                rim.enabled=extra&&refinement.PreviewRimIntensity>0;if(rim.enabled){rim.color=refinement.PreviewRim;rim.intensity=refinement.PreviewRimIntensity;rim.transform.rotation=Quaternion.Euler(refinement.PreviewRimEuler.x,refinement.PreviewRimEuler.y*mirror,0);}
+                bounce.enabled=extra&&refinement.PreviewBounceIntensity>0;if(bounce.enabled){bounce.color=refinement.PreviewBounce;bounce.intensity=refinement.PreviewBounceIntensity;bounce.transform.rotation=Quaternion.Euler(refinement.PreviewBounceEuler.x,refinement.PreviewBounceEuler.y*mirror,0);}
                 shadowMaterial.SetColor("_BaseColor",new Color(1,1,1,refinement?refinement.PreviewContactOpacity:1));
                 key.color=refinement?refinement.PreviewKey:new Color(1,.96f,.88f);key.intensity=refinement?refinement.PreviewKeyIntensity:1.55f;
                 fill.color=refinement?refinement.PreviewFill:new Color(.81f,.91f,1);fill.intensity=refinement?refinement.PreviewFillIntensity:.45f;
@@ -368,7 +387,7 @@ namespace DodgeDislodge.M6a
             }
             finally
             {
-                key.enabled=fill.enabled=false;RenderSettings.ambientMode=mode;RenderSettings.ambientSkyColor=sky;RenderSettings.ambientEquatorColor=equator;RenderSettings.ambientGroundColor=ground;
+                key.enabled=fill.enabled=rim.enabled=bounce.enabled=false;RenderSettings.ambientMode=mode;RenderSettings.ambientSkyColor=sky;RenderSettings.ambientEquatorColor=equator;RenderSettings.ambientGroundColor=ground;
                 RenderSettings.sun=previousSun;
                 RenderSettings.defaultReflectionMode=reflectionMode;RenderSettings.customReflection=reflection;RenderSettings.reflectionIntensity=strength;
                 LastRenderMilliseconds=watch.Elapsed.TotalMilliseconds;

@@ -51,16 +51,22 @@ MonoBehaviour:
   RoomReflection: {fileID: 8900000, guid: 18dc5b371eb0a4d4db5ba5005a5839c7, type: 3}
   FillColor: {r: 1, g: 0.92, b: 0.79, a: 1}
   FillIntensity: 0.55
-  PreviewKey: {r: 1, g: 0.94, b: 0.84, a: 1}
-  PreviewFill: {r: 0.83, g: 0.91, b: 1, a: 1}
-  PreviewKeyIntensity: 1.8
-  PreviewFillIntensity: 0.3
+  PreviewKey: {r: 1, g: 0.91, b: 0.78, a: 1}
+  PreviewFill: {r: 0.72, g: 0.8, b: 1, a: 1}
+  PreviewKeyIntensity: 1.7
+  PreviewFillIntensity: 0.32
   PreviewReflection: 0.45
   PreviewFillEuler: {x: -18, y: -145, z: 0}
   PreviewOwnSun: 1
-  PreviewKeyEuler: {x: 35, y: 125, z: 0}
+  PreviewKeyEuler: {x: 42, y: 112, z: 0}
+  PreviewRim: {r: 1, g: 0.97, b: 0.9, a: 1}
+  PreviewRimIntensity: 1.8
+  PreviewRimEuler: {x: 18, y: -75, z: 0}
+  PreviewBounce: {r: 1, g: 0.82, b: 0.6, a: 1}
+  PreviewBounceIntensity: 0.5
+  PreviewBounceEuler: {x: -55, y: 180, z: 0}
   PreviewContactOpacity: 1.5
   PreviewSoleContact: 1
   PreviewSky: {r: 0.55, g: 0.62, b: 0.73, a: 1}
   PreviewEquator: {r: 0.39, g: 0.43, b: 0.49, a: 1}
-  PreviewGround: {r: 0.32, g: 0.29, b: 0.25, a: 1}
+  PreviewGround: {r: 0.42, g: 0.36, b: 0.29, a: 1}
