@@ -12,12 +12,14 @@ using DodgeDislodge.M1;
 using DodgeDislodge.M6a;
 namespace DodgeDislodge.Editor {
  // Before/after stills of the CHARACTER screen preview (its own lights, camera and material chain).
- // Temp/CharacterCapture.request = "<task> <before|after> [all|band] [msaa]"  ->  Temp/CharacterCapture.result
- //   all (default): male and female, default hair/outfit, no accessory: front, 3/4, head; plus the two headband close-ups.
+ // Temp/CharacterCapture.request = "<change folder> <truoc|sau|A..D|nhap_ten> [all|band|shots=a,b,...] [low|high] [msaa]"  ->  Temp/CharacterCapture.result
+ //   Shots: nam-truoc nam-34 nam-dau nu-truoc nu-34 nu-dau (default hair/outfit, no accessory), bangdo-sau bangdo-34.
+ //   all (default): every shot. shots=a,b: only those.
  //   band: only the two headband close-ups (male, Curls hair, no accessory; from behind and 3/4).
  //   low|high: render this run at that graphics quality (restored afterwards; not saved).
  //   msaa: TEST switch, renders this run with 4x MSAA regardless of the preview's own setting.
- // Images: M6bDebugCapture.PreviewFolder/YYYYMMDD_<task>_<before|after>_character-<shot>_vNNN.png (never overwritten).
+ // Images: <Previews root>/<change folder>/<phase>_<shot>.png; existing names are skipped, never overwritten.
+ // SO-SANH sheets are rebuilt afterwards (PreviewFolders.BuildSheets).
  // No Prepare, no asset or scene write. Only the unsaved Character-screen draft is changed; PlayerPrefs are restored anyway.
  // LIMITS: Editor Play Mode; the preview's orthographic camera rendered off-screen at 1920x1080 on a flat backdrop
  // colour (the preview itself has a transparent background); idle animation and blinking are not frozen.
@@ -26,7 +28,7 @@ namespace DodgeDislodge.Editor {
   const BindingFlags Flags=BindingFlags.Instance|BindingFlags.Public|BindingFlags.NonPublic;
   const int Width=1920,Height=1080;const float ThreeQuarterYaw=35;
   static readonly Color32 Backdrop=new Color32(225,215,195,255);
-  static string LastStats="";static bool running;static readonly List<string> log=new List<string>();
+  static string LastStats="";static bool running;static readonly string[] AllShots={"nam-truoc","nam-34","nam-dau","nu-truoc","nu-34","nu-dau","bangdo-sau","bangdo-34"};static readonly List<string> log=new List<string>();
   static CharacterCaptureTools(){EditorApplication.update+=Tick;}
   static void Tick(){
    if(running||EditorApplication.isCompiling||EditorApplication.isUpdating)return;
@@ -34,7 +36,7 @@ namespace DodgeDislodge.Editor {
     AssetDatabase.Refresh();if(EditorApplication.isCompiling||EditorApplication.isUpdating)return;
     string text=File.ReadAllText(Request).Trim();File.Delete(Request);var parts=text.Split(new[]{' ','\t','\r','\n'},StringSplitOptions.RemoveEmptyEntries);
     var options=parts.Skip(2).ToArray();
-    if(parts.Length<2||!Regex.IsMatch(parts[0],"^[a-z0-9][a-z0-9-]{0,39}$")||(parts[1]!="before"&&parts[1]!="after")||options.Any(o=>o!="all"&&o!="band"&&o!="msaa"&&o!="low"&&o!="high")){File.WriteAllText(Result,"FAIL request: expected <task a-z0-9-> <before|after> [all|band] [msaa] [low|high], got: "+text+"; nothing was run\n");return;}
+    if(parts.Length<2||!PreviewFolders.ValidFolder(parts[0])||!PreviewFolders.ValidPhase(parts[1])||options.Any(o=>o!="all"&&o!="band"&&o!="msaa"&&o!="low"&&o!="high"&&!(o.StartsWith("shots=")&&o.Substring(6).Split(',').All(s=>AllShots.Contains(s))))){File.WriteAllText(Result,"FAIL request: expected "+PreviewFolders.Usage+" [all|band|shots="+string.Join(",",AllShots)+"] [low|high] [msaa], got: "+text+"; nothing was run\n");return;}
     var scene=EditorSceneManager.GetActiveScene();
     if(scene.path!=M6bProjectTools.ScenePath||scene.isDirty){File.WriteAllText(Result,"FAIL precondition: open the saved "+M6bProjectTools.ScenePath+" (active="+scene.path+", dirty="+scene.isDirty+"); nothing was run\n");return;}
     File.WriteAllText(Result,"ENTERING PLAY MODE\n");SessionState.SetString(Args,string.Join(" ",parts));SessionState.SetBool(Pending,true);EditorApplication.EnterPlaymode();return;
@@ -72,30 +74,30 @@ namespace DodgeDislodge.Editor {
    for(int y=0;y<Height;y++)Array.Copy(big,(y0+y)*w+x0,crop,y*Width,Width);return crop;
   }
   static async void Run(string[] args){
-   string task=args[0],phase=args[1],outcome;bool bandOnly=args.Contains("band"),forceMsaa=args.Contains("msaa");log.Clear();int written=0;
+   string task=args[0],phase=args[1],outcome;bool bandOnly=args.Contains("band"),forceMsaa=args.Contains("msaa");log.Clear();int written=0,skipped=0;
    string saved=PlayerPrefs.GetString(M1AppearanceStore.Key,"");bool existed=PlayerPrefs.HasKey(M1AppearanceStore.Key);M6aFrontend ui=null;bool originalHigh=false,restoreQuality=false;
    try{
     File.WriteAllText(Result,"RUNNING\n");double deadline=Time.realtimeSinceStartupAsDouble+15;
     while(true){ui=UnityEngine.Object.FindAnyObjectByType<M6aFrontend>();if(ui&&ui.Current==M6aFrontend.View.Main)break;if(Time.realtimeSinceStartupAsDouble>deadline)throw new Exception("actual M6bFrontend Main not shown within 15 s");await Task.Yield();}
     await Delay(1);
-    string folder=DodgeDislodge.M6b.M6bDebugCapture.PreviewFolder;Directory.CreateDirectory(folder);
-    string prefix=DateTime.Now.ToString("yyyyMMdd")+"_"+task+"_"+phase+"_";int version=1;
-    foreach(var file in Directory.GetFiles(folder,prefix+"*.png")){var m=Regex.Match(Path.GetFileNameWithoutExtension(file),@"_v(\d{3})$");if(m.Success)version=Math.Max(version,int.Parse(m.Groups[1].Value)+1);}
+    string folder=PreviewFolders.Ensure(task);string custom=args.FirstOrDefault(a=>a.StartsWith("shots="));
+    var wanted=custom!=null?custom.Substring(6).Split(','):bandOnly?new[]{"bangdo-sau","bangdo-34"}:AllShots;
     var graphics=DodgeDislodge.M6b.M6bGraphics.Instance;if(graphics){originalHigh=graphics.High;restoreQuality=true;if(args.Contains("low"))graphics.SetQuality(false,false);else if(args.Contains("high"))graphics.SetQuality(true,false);await Delay(.6);}
-    Note("request task="+task+" phase="+phase+" set="+(bandOnly?"band":"all")+" forceMsaa="+forceMsaa+" version=v"+version.ToString("000")+" quality="+(graphics?(graphics.High?"high":"low"):"unmanaged")+" folder="+folder);
+    Note("request folder="+task+" phase="+phase+" shots="+string.Join(",",wanted)+" forceMsaa="+forceMsaa+" quality="+(graphics?(graphics.High?"high":"low"):"unmanaged")+" path="+folder);
     ui.Show(M6aFrontend.View.Character);await Delay(.8);var preview=(M6aLobbyPreview)Field(ui,"characterPreview");if(preview==null)throw new Exception("Character screen preview missing");
     var camera=(Camera)Field(preview,"camera");var refinement=DodgeDislodge.M6b.M6bGraphics.ActiveRefinement;
     Note("preview camera: orthographic="+camera.orthographic+" allowMSAA="+camera.allowMSAA+" postProcessing="+UnityEngine.Rendering.Universal.CameraExtensions.GetUniversalAdditionalCameraData(camera).renderPostProcessing+"; refinement="+(refinement?refinement.name:"none")+(refinement?" ground="+refinement.PreviewGround+" key="+refinement.PreviewKeyIntensity+" fill="+refinement.PreviewFillIntensity:""));
     async Task Look(byte sex,string hair){var draft=(M1AppearanceStore.Data)Field(ui,"characterDraft");draft.Character=sex;draft.SetHair(sex,hair);draft.SetOutfit(sex,M1OutfitCatalog.Default(sex));draft.SetAccessory(sex,M1AccessoryCatalog.None);Call(ui,"RefreshCharacter");await Delay(.9);
      if(preview.PreviewHair!=hair)throw new Exception("preview hair is "+preview.PreviewHair+", expected "+hair);Note("look sex="+sex+" hair="+hair+" outfit="+M1OutfitCatalog.Default(sex)+" accessory=none");}
-    void Shot(string name,Color32[] pixels){string path=Path.Combine(folder,prefix+"character-"+name+"_v"+version.ToString("000")+".png");Save(pixels,Width,Height,path);written++;Note("IMAGE "+path+" ["+LastStats+"]");}
-    if(!bandOnly)foreach(byte sex in new byte[]{0,1}){
-     string who=sex==0?"male":"female";await Look(sex,M1HairCatalog.Default(sex));
-     Shot(who+"-front",Render(preview,false,0,Width,Height,forceMsaa));Shot(who+"-34",Render(preview,false,ThreeQuarterYaw,Width,Height,forceMsaa));Shot(who+"-head",Render(preview,true,0,Width,Height,forceMsaa));
+    void Shot(string name,Func<Color32[]> render){if(!wanted.Contains(name))return;string path=PreviewFolders.ImagePath(folder,phase,name);if(File.Exists(path)){skipped++;Note("SKIPPED "+name+": "+Path.GetFileName(path)+" already exists (never overwritten)");return;}Save(render(),Width,Height,path);written++;Note("IMAGE "+path+" ["+LastStats+"]");}
+    foreach(byte sex in new byte[]{0,1}){
+     string who=sex==0?"nam":"nu";if(!wanted.Any(w=>w.StartsWith(who+"-")))continue;await Look(sex,M1HairCatalog.Default(sex));
+     Shot(who+"-truoc",()=>Render(preview,false,0,Width,Height,forceMsaa));Shot(who+"-34",()=>Render(preview,false,ThreeQuarterYaw,Width,Height,forceMsaa));Shot(who+"-dau",()=>Render(preview,true,0,Width,Height,forceMsaa));
     }
-    await Look(0,"hair.curls.brown.v1");
-    Shot("band-back",BandCloseup(preview,180,forceMsaa));Shot("band-34",BandCloseup(preview,ThreeQuarterYaw,forceMsaa));
-    outcome="COMPLETE images="+written+"; Editor Play Mode, Character-screen preview (orthographic, own lights), off-screen "+Width+"x"+Height+" on a flat backdrop; band close-ups are 2x renders cropped; not the Player exe";
+    if(wanted.Any(w=>w.StartsWith("bangdo-"))){await Look(0,"hair.curls.brown.v1");
+     Shot("bangdo-sau",()=>BandCloseup(preview,180,forceMsaa));Shot("bangdo-34",()=>BandCloseup(preview,ThreeQuarterYaw,forceMsaa));}
+    Note(PreviewFolders.BuildSheets(folder));
+    outcome="COMPLETE images="+written+" skipped="+skipped+"; Editor Play Mode, Character-screen preview (orthographic, own lights), off-screen "+Width+"x"+Height+" on a flat backdrop; band close-ups are 2x renders cropped; not the Player exe";
    }catch(Exception e){outcome="FAIL "+e;Debug.LogException(e);}
    finally{
     try{if(restoreQuality&&DodgeDislodge.M6b.M6bGraphics.Instance)DodgeDislodge.M6b.M6bGraphics.Instance.SetQuality(originalHigh,false);}catch(Exception e){Debug.LogException(e);}

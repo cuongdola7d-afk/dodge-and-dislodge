@@ -16,9 +16,10 @@ using DodgeDislodge.M1;
 using DodgeDislodge.M4b;
 namespace DodgeDislodge.Editor {
  // Before/after stills of the real gameplay camera for visual changes.
- // Temp/VisualCapture.request = "<task> <before|after> [low|high|both] [all|state,state,...]"  ->  Temp/VisualCapture.result
+ // Temp/VisualCapture.request = "<change folder> <truoc|sau|A..D|nhap_ten> [low|high|both] [all|state,state,...]"  ->  Temp/VisualCapture.result
  // Defaults: high and the three states 1start,3highflight,5items. States: 1start 2holdrun 3highflight 4ragdoll 5items.
- // Images: M6bDebugCapture.PreviewFolder/YYYYMMDD_<task>_<before|after>_gameplay-<low|high>-<state>_vNNN.png (never overwritten).
+ // Images: <Previews root>/<change folder>/<phase>_tran-<state>.png (tran-low-<state> for Low); existing names are skipped,
+ // never overwritten. SO-SANH sheets are rebuilt afterwards (PreviewFolders.BuildSheets).
  // No Prepare, no asset or scene write, saved appearance (PlayerPrefs) and Low/High choice restored.
  // LIMITS: Editor Play Mode, off-screen 1920x1080 render request of the gameplay camera, NO HUD, host view of the
  // one-process host+client loopback fixture (simulated Auth/Lobby). Not the Player exe and not a cloud room.
@@ -37,7 +38,7 @@ namespace DodgeDislodge.Editor {
     AssetDatabase.Refresh();if(EditorApplication.isCompiling||EditorApplication.isUpdating)return;
     string text=File.ReadAllText(VisualRequest).Trim();File.Delete(VisualRequest);var parts=text.Split(new[]{' ','\t','\r','\n'},StringSplitOptions.RemoveEmptyEntries);
     string quality=parts.Length>2?parts[2]:"high",states=parts.Length>3?parts[3]:DefaultStates;if(states=="all")states=string.Join(",",AllStates);
-    if(parts.Length<2||parts.Length>4||!Regex.IsMatch(parts[0],"^[a-z0-9][a-z0-9-]{0,39}$")||(parts[1]!="before"&&parts[1]!="after")||(quality!="low"&&quality!="high"&&quality!="both")||states.Split(',').Any(s=>!AllStates.Contains(s))){File.WriteAllText(VisualResult,"FAIL request: expected <task a-z0-9-> <before|after> [low|high|both] [all|"+string.Join(",",AllStates)+"], got: "+text+"; nothing was run\n");return;}
+    if(parts.Length<2||parts.Length>4||!PreviewFolders.ValidFolder(parts[0])||!PreviewFolders.ValidPhase(parts[1])||(quality!="low"&&quality!="high"&&quality!="both")||states.Split(',').Any(s=>!AllStates.Contains(s))){File.WriteAllText(VisualResult,"FAIL request: expected "+PreviewFolders.Usage+" [low|high|both] [all|"+string.Join(",",AllStates)+"], got: "+text+"; nothing was run\n");return;}
     parts=new[]{parts[0],parts[1],quality,states};
     var scene=EditorSceneManager.GetActiveScene();
     if(scene.path!=M6bProjectTools.ScenePath||scene.isDirty){File.WriteAllText(VisualResult,"FAIL precondition: open the saved "+M6bProjectTools.ScenePath+" (active="+scene.path+", dirty="+scene.isDirty+"); nothing was run\n");return;}
@@ -66,10 +67,8 @@ namespace DodgeDislodge.Editor {
     File.WriteAllText(VisualResult,"RUNNING\n");await Delay(3);
     var ui=UnityEngine.Object.FindAnyObjectByType<DodgeDislodge.M6a.M6aFrontend>();if(!ui||ui.Current!=DodgeDislodge.M6a.M6aFrontend.View.Main)throw new Exception("actual M6bFrontend Main not shown");
     graphics=DodgeDislodge.M6b.M6bGraphics.Instance;if(!graphics)throw new Exception("M6bGraphics not installed; Low/High cannot be selected");originalHigh=graphics.High;
-    string folder=DodgeDislodge.M6b.M6bDebugCapture.PreviewFolder;Directory.CreateDirectory(folder);
-    string prefix=DateTime.Now.ToString("yyyyMMdd")+"_"+task+"_"+phase+"_";int version=1;
-    foreach(var file in Directory.GetFiles(folder,prefix+"*.png")){var m=Regex.Match(Path.GetFileNameWithoutExtension(file),@"_v(\d{3})$");if(m.Success)version=Math.Max(version,int.Parse(m.Groups[1].Value)+1);}
-    Note("request task="+task+" phase="+phase+" quality="+which+" states="+args[3]+" version=v"+version.ToString("000")+" folder="+folder);
+    string folder=PreviewFolders.Ensure(task);
+    Note("request folder="+task+" phase="+phase+" quality="+which+" states="+args[3]+" path="+folder);
     Warmup();await Setup(true);capture.RecordFrames=false;
     // The fixture recorder draws a TEST_EVIDENCE_HUD text label in front of the camera every LateUpdate. Stop it and hide the label: stills must show only the game.
     capture.StopCapture();foreach(var label in UnityEngine.Object.FindObjectsByType<TextMesh>(FindObjectsInactive.Include,FindObjectsSortMode.None))if(label.name=="TEST_EVIDENCE_HUD")label.gameObject.SetActive(false);
@@ -91,7 +90,7 @@ namespace DodgeDislodge.Editor {
     foreach(bool high in which=="both"?new[]{false,true}:new[]{which=="high"}){
      string quality=high?"high":"low";graphics.SetQuality(high,false);await Delay(.6);for(int i=0;i<4;i++){RenderGameplay(camera);await Task.Yield();}
      var data=camera.GetUniversalAdditionalCameraData();var pipeline=GraphicsSettings.currentRenderPipeline;
-     void Shot(string state){string path=Path.Combine(folder,prefix+"gameplay-"+quality+"-"+state+"_v"+version.ToString("000")+".png");SavePng(RenderGameplay(camera),path);written++;Note("IMAGE "+path);}
+     void Shot(string state){string angle=(high?"tran-":"tran-low-")+state,path=PreviewFolders.ImagePath(folder,phase,angle);if(File.Exists(path)){skipped++;Note("SKIPPED "+angle+": "+Path.GetFileName(path)+" already exists (never overwritten)");return;}SavePng(RenderGameplay(camera),path);written++;Note("IMAGE "+path);}
      void Skip(string state,string why){skipped++;Note("SKIPPED "+quality+"-"+state+": "+why);}
      async Task Reset(){drive.Input=default;opponent.Input=default;drive.Input.Aim=Vector3.right;match.TryDebug(M0bDebugOperation.Hp,0,3);Seed(left,0,new Vector3(-spawn,0,0));Seed(right,1,new Vector3(spawn,0,0));left.SetAcceptedChargeFacing(Vector3.right);await Delay(.3);}
      // 1. start: both at the initial spawn, free ball at centre court.
@@ -131,6 +130,7 @@ namespace DodgeDislodge.Editor {
       next=match.Snapshot;for(int i=0;i<M4bSnapshot.DropCapacity;i++)next.Utilities.SetDrop(i,default);match.TryCommitLoop(next,match.Snapshot.Revision);await Delay(.5);
      }catch(Exception e){Skip("5items",e.Message);}
     }
+    Note(PreviewFolders.BuildSheets(folder));
     outcome="COMPLETE images="+written+" skipped="+skipped+"; Editor Play Mode, off-screen "+VisualWidth+"x"+VisualHeight+" render request, NO HUD, host view of one-process loopback fixture; not the Player exe, not a cloud room";
    }catch(Exception e){outcome="FAIL "+e;Debug.LogException(e);}
    finally{

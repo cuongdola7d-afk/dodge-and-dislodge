@@ -14,7 +14,7 @@ Thư mục art **nằm ngoài repo**: `F:/Dodge&Dislodge/DodgeDislodge_Art/`. Ch
 |---|---|
 | `Blender/` | File `.blend` chỉnh sửa được; `Items/`, `Tools/` |
 | `Exports/` | FBX bàn giao theo lượt (vd. `Outfit_Collection_v003/`, `Accessory_Collection_v002/`, `Shared_Glue_v001/`, `ThrowFlow_v013/`) |
-| `Previews/Current/Gameplay/` | Clip Unity hiện hành (một clip mỗi tính năng); bản cũ chuyển sang `Previews/Archive/` |
+| `Previews/Current/` | Một thư mục cho mỗi lần sửa hình ảnh (`<NNN>_<YYYY-MM-DD>_<mô tả>`: ảnh trước/sau, `SO-SANH_*`, `GHI-CHU.txt`), `F12/` cho ảnh phím F12, `_cu/` cho clip và ảnh cũ theo mốc; quy ước ở [build-and-test.md](build-and-test.md). `Previews/Archive/` giữ bản cũ hơn |
 | `docs/` | `APPROVED_ASSETS.md`, ghi chú/metrics model, bàn giao 2026-10-15 |
 
 File nguồn chính trong `Blender/` [code]:

@@ -6,9 +6,10 @@ using UnityEngine.InputSystem;
 namespace DodgeDislodge.M6b {
  // Debug-only F12 screenshot of the real screen (HUD and post-processing included).
  // Local file only: nothing is sent over the network and no gameplay or network state is read for writing.
- // Folder: -dd-capture-dir <path>, else PreviewFolder when it exists, else persistentDataPath/Captures.
+ // Folder: -dd-capture-dir <path>, else PreviewFolder/F12 when PreviewFolder exists, else persistentDataPath/Captures.
  public sealed class M6bDebugCapture:MonoBehaviour {
-  public const string PreviewFolder="F:/Dodge&Dislodge/DodgeDislodge_Art/Previews/Current/Gameplay";
+  // Root of the per-change preview folders (see Editor/PreviewFolders.cs). F12 shots go to its F12 subfolder.
+  public const string PreviewFolder="F:/Dodge&Dislodge/DodgeDislodge_Art/Previews/Current";
   public static string LastPath{get;private set;}
   [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]static void Install(){
    if(!Application.isEditor&&!Debug.isDebugBuild)return;
@@ -17,7 +18,7 @@ namespace DodgeDislodge.M6b {
   public static string Folder(){
    string custom=M0a.M0aLocalSettings.Argument(Environment.GetCommandLineArgs(),"-dd-capture-dir","");
    if(custom.Length>0)return custom;
-   return Directory.Exists(PreviewFolder)?PreviewFolder:Path.Combine(Application.persistentDataPath,"Captures");
+   return Directory.Exists(PreviewFolder)?Path.Combine(PreviewFolder,"F12"):Path.Combine(Application.persistentDataPath,"Captures");
   }
   // <yyyyMMdd_HHmmss>_F12_<editor|exe>_<low|high|unmanaged>_<match time or nomatch>_<width>x<height>.png
   public static string FileName(DateTime now,bool editor,string quality,double matchSeconds,int width,int height){
