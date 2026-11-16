@@ -35,6 +35,17 @@ namespace DodgeDislodge.M1 {
   }
   public static void SetTrial(bool materials,bool lighting){MaterialsEnabled=materials;LightingEnabled=lighting;if(instance)instance.ApplyLighting();foreach(var b in UnityEngine.Object.FindObjectsByType<M1ToyLookBinding>(FindObjectsInactive.Include,FindObjectsSortMode.None))b.Refresh();}
   public static void SetPresentationLighting(M1ToyLookSettings lighting){presentationLighting=lighting;if(instance){instance.Restore();instance.ApplyLighting();}}
+  // Source material behind whatever a renderer shows now (undoes Low/High replacement, then the toy trial swap).
+  public static Material Source(Material material){
+   material=DodgeDislodge.M6b.M6bGraphics.Unresolve(material);var s=Settings;
+   if(s&&material){int i=Array.IndexOf(s.Trial,material);if(i>=0&&i<s.Originals.Length)return s.Originals[i];}
+   return material;
+  }
+  // How a source material is presented now: toy trial swap (when enabled), then the current Low/High replacement.
+  public static Material Present(Material material){
+   var s=Settings;if(s&&material&&MaterialsEnabled){int i=Array.IndexOf(s.Originals,material);if(i>=0&&i<s.Trial.Length)material=s.Trial[i];}
+   return DodgeDislodge.M6b.M6bGraphics.Resolve(material);
+  }
   public static void Attach(GameObject root){if(!root||!Settings)return;var b=root.GetComponent<M1ToyLookBinding>();if(!b)b=root.AddComponent<M1ToyLookBinding>();b.Refresh();}
   void ApplyLighting(){
    if(!LightingEnabled){Restore();return;}if(!key){captured=false;applied=false;}if(applied)return;
@@ -58,11 +69,17 @@ namespace DodgeDislodge.M1 {
   void Restore(){if(!applied)return;if(key){key.transform.rotation=rotation;key.transform.position=originalPosition;key.cookie=originalCookie;var data=key.GetUniversalAdditionalLightData();data.lightCookieSize=originalCookieSize;data.lightCookieOffset=originalCookieOffset;data.usePipelineSettings=originalPipelineBias;key.color=color;key.intensity=intensity;key.shadows=shadows;key.shadowStrength=strength;key.shadowBias=bias;key.shadowNormalBias=normalBias;}RenderSettings.ambientMode=ambientMode;RenderSettings.ambientSkyColor=sky;RenderSettings.ambientEquatorColor=equator;RenderSettings.ambientGroundColor=ground;RenderSettings.defaultReflectionMode=reflectionMode;RenderSettings.customReflectionTexture=reflection;RenderSettings.reflectionIntensity=reflectionIntensity;applied=false;}
   void OnDestroy(){SceneManager.sceneLoaded-=Loaded;Restore();if(instance==this)instance=null;}
  }
- // Arrays are cached once. Preserve material property blocks used by tint systems.
+ // Re-derives every renderer's materials from what it shows NOW (hair, outfit and accessory renderers are created and
+ // re-dressed after this binding exists). A snapshot taken at creation would put a previous cosmetic's materials back
+ // on the next Low/High change. Material property blocks used by tint systems are preserved.
  public sealed class M1ToyLookBinding:MonoBehaviour {
-  Renderer[] renderers;Material[][] original,trial;bool? applied;int qualityRevision=-1;
-  void Awake(){renderers=GetComponentsInChildren<Renderer>(true);original=renderers.Select(r=>r.sharedMaterials).ToArray();var settings=M1ToyLook.Settings;trial=original.Select(a=>a.Select(m=>{int i=Array.IndexOf(settings.Originals,m);return i>=0&&i<settings.Trial.Length?settings.Trial[i]:m;}).ToArray()).ToArray();}
+  bool? applied;int qualityRevision=-1;
   void OnEnable(){Refresh();}
-  public void Refresh(){if(renderers==null)return;bool enabled=M1ToyLook.MaterialsEnabled;int revision=DodgeDislodge.M6b.M6bGraphics.Revision;if(applied==enabled&&qualityRevision==revision)return;for(int i=0;i<renderers.Length;i++)if(renderers[i])renderers[i].sharedMaterials=(enabled?trial[i]:original[i]).Select(DodgeDislodge.M6b.M6bGraphics.Resolve).ToArray();applied=enabled;qualityRevision=revision;}
+  public void Refresh(){bool enabled=M1ToyLook.MaterialsEnabled;int revision=DodgeDislodge.M6b.M6bGraphics.Revision;if(applied==enabled&&qualityRevision==revision)return;
+   foreach(var r in GetComponentsInChildren<Renderer>(true)){var current=r.sharedMaterials;var next=new Material[current.Length];bool changed=false;
+    for(int i=0;i<current.Length;i++){next[i]=M1ToyLook.Present(M1ToyLook.Source(current[i]));changed|=next[i]!=current[i];}
+    if(changed)r.sharedMaterials=next;}
+   applied=enabled;qualityRevision=revision;
+  }
  }
 }

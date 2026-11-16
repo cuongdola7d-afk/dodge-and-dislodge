@@ -115,6 +115,14 @@ namespace DodgeDislodge.M6b
         }
 
         public void SetRefinement(bool enabled){RefinementEnabled=enabled&&Refinement;SetQuality(High,false);}
+        // Inverse of Resolve: the source material behind a Low/High replacement (any profile), or the material itself.
+        public static Material Unresolve(Material material)
+        {
+            if(!Instance||!material)return material;
+            if(Instance.Refinement)foreach(var s in Instance.Refinement.Surfaces)if(s.Original&&(s.Low==material||s.High==material))return s.Original;
+            foreach(var pair in Instance.highMaterials)if(pair.Value==material)return pair.Key;
+            return material;
+        }
         public static Material Resolve(Material material) {
             if(!Instance||!material)return material;
             if(Instance.RefinementEnabled){var replacement=Instance.Refinement.Resolve(material,Instance.High);if(replacement)return replacement;}

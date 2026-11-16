@@ -27,7 +27,7 @@ namespace DodgeDislodge.M1 {
     visual.updateWhenOffscreen=true;visual.forceMatrixRecalculationPerRender=true;visual.quality=SkinQuality.Bone4;
     visual.shadowCastingMode=body.shadowCastingMode;visual.receiveShadows=body.receiveShadows;visual.renderingLayerMask=body.renderingLayerMask;
    }
-   visual.sharedMesh=item.Mesh;visual.sharedMaterials=item.Materials;visual.bones=bones;visual.rootBone=body.rootBone;
+   visual.sharedMesh=item.Mesh;visual.sharedMaterials=item.Materials.Select(M1ToyLook.Present).ToArray();visual.bones=bones;visual.rootBone=body.rootBone;
    hemShape=item.Mesh.GetBlendShapeIndex("CapeHemSway");beltShape=item.Mesh.GetBlendShapeIndex("BeltClothFit");hemActivity=hemPhase=0;
    for(int i=0;i<item.Mesh.blendShapeCount;i++)visual.SetBlendShapeWeight(i,0);
    visual.localBounds=new Bounds(Vector3.up,Vector3.one*4);visual.gameObject.SetActive(true);ActiveId=item.Id;FitOutfit();

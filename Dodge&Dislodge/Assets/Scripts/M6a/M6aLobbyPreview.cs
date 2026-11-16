@@ -327,7 +327,7 @@ namespace DodgeDislodge.M6a
             foreach(var s in slots)if(s.Model)
             {
                 if(s.MaterialRevision!=M6bGraphics.Revision){
-                    for(int i=0;i<s.Renderers.Length;i++)s.Renderers[i].sharedMaterials=s.BaseMaterials[i].Select(M6bGraphics.Resolve).ToArray();
+                    for(int i=0;i<s.Renderers.Length;i++)s.Renderers[i].sharedMaterials=s.BaseMaterials[i].Select(m=>M6bGraphics.Resolve(M6bGraphics.Unresolve(m))).ToArray();
                     s.MaterialRevision=M6bGraphics.Revision;
                 }
                 s.Hair.Apply(s.RequestedHair,true);

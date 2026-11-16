@@ -44,7 +44,7 @@ namespace DodgeDislodge.M1 {
     shirt.updateWhenOffscreen=true;shirt.forceMatrixRecalculationPerRender=true;shirt.quality=SkinQuality.Bone4;
     shirt.shadowCastingMode=body.shadowCastingMode;shirt.receiveShadows=body.receiveShadows;shirt.renderingLayerMask=body.renderingLayerMask;
    }
-   shirt.sharedMesh=item.Mesh;shirt.bones=bones;shirt.rootBone=body.rootBone;shirt.sharedMaterials=item.Materials;
+   shirt.sharedMesh=item.Mesh;shirt.bones=bones;shirt.rootBone=body.rootBone;shirt.sharedMaterials=item.Materials.Select(M1ToyLook.Present).ToArray();
    shirt.localBounds=new Bounds(Vector3.up,Vector3.one*4);shirt.gameObject.SetActive(true);ActiveId=item.Id;
   }
  }

@@ -64,9 +64,7 @@ namespace DodgeDislodge.M1 {
    if(ActiveId==item.Id&&visible==show)return;
    ActiveId=item.Id;visible=show;ActiveRenderer=null;
    if(item.HeadLocalMesh&&extra){
-    extraFilter.sharedMesh=item.HeadLocalMesh;var material=item.Material;var look=M1ToyLook.Settings;
-    if(look&&M1ToyLook.MaterialsEnabled){int index=Array.IndexOf(look.Originals,material);if(index>=0&&index<look.Trial.Length)material=look.Trial[index];}
-    extra.sharedMaterial=DodgeDislodge.M6b.M6bGraphics.Resolve(material);support=SupportFor(item.HeadLocalMesh);
+    extraFilter.sharedMesh=item.HeadLocalMesh;extra.sharedMaterial=M1ToyLook.Present(item.Material);support=SupportFor(item.HeadLocalMesh);
    }
    string name=sex==1?item.FemaleRenderer:item.MaleRenderer;
    foreach(var r in known){bool selected=item.HeadLocalMesh?r==extra:r.name==name;r.gameObject.SetActive(show&&selected);if(selected)ActiveRenderer=r;}
