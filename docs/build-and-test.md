@@ -8,6 +8,21 @@ Quy tắc bắt buộc (không batchmode khi Editor đang mở, bản sao projec
 - Unity **6000.6.5f1** (`ProjectSettings/ProjectVersion.txt`). Đường dẫn `Unity.exe`: xem dòng "Unity.exe trên máy chính" trong [../CLAUDE.md](../CLAUDE.md), mục "Lệnh thường dùng". Đường dẫn đó **chỉ đúng cho máy chính**; trên máy khác, hỏi người dùng. [code: ProjectVersion; máy chính: kiểm tra 2026-11-14]
 - Python 3 (có sẵn) cho script kiểm tra tĩnh. Blender và ffmpeg **không có trên PATH**: dùng đường dẫn người dùng cung cấp.
 
+## Mở, đóng và refresh Editor
+
+Agent được tự mở/đóng Editor (quy tắc 2026-11-17, người dùng đồng ý), chỉ qua các cách dưới đây. Vẫn cấm: gửi phím/chuột, đưa cửa sổ lên trước, kill Unity. [code]
+
+| Lệnh (từ thư mục repo) | Làm gì | Kết quả |
+|---|---|---|
+| `powershell -File "Dodge&Dislodge/scripts/Editor-Control.ps1" -Action Status` | Liệt kê tiến trình Editor của project (bỏ qua AssetImportWorker, batchmode) và lockfile | — |
+| `... -Action Open` | Từ chối nếu project đã mở hoặc lockfile đang bị giữ. Chạy `Unity.exe -projectPath` (cửa sổ thu nhỏ), gửi `Temp/EditorRefresh.request` lặp lại đến khi được trả lời = Editor đã biên dịch xong, sẵn sàng nhận request. Hết giờ (mặc định 600 s) → xem `Logs/Editor.log` (license, Safe Mode, lỗi biên dịch) | `READY after N s` |
+| `... -Action Refresh` | `AssetDatabase.Refresh` trong Editor đang mở. Nếu kéo theo biên dịch, gửi lại một request: request chỉ được xử lý khi không còn biên dịch/import, nên câu trả lời thứ hai nghĩa là code mới đã nạp | `Logs/EditorRefresh.result` |
+| `... -Action Quit` | Ghi `Temp/QuitEditor.request`. `Assets/Editor/EditorQuitTools.cs` kiểm tra: Play Mode, scene đã nạp `isDirty`, prefab stage chưa lưu, asset trong `Assets/` hoặc `ProjectSettings/` mang cờ dirty. Asset dirty một object được nạp lại từ đĩa thành object riêng và so JSON: giống nhau thì bỏ qua (vd. `QualitySettings` sau khi `M6bGraphics` đổi rồi khôi phục Low/High trong Play Mode). Atlas động của font (`Font Texture`) bỏ qua. Còn lý do → `REFUSED`, Editor để nguyên, script trả mã 2, báo người dùng. Sạch → `QUITTING`, `EditorApplication.Exit(0)`; script chờ tiến trình thoát và `Temp/UnityLockfile` biến mất | `Logs/QuitEditor.result` |
+
+- Kết quả ghi vào `Logs/` vì Unity xóa `Temp/` khi thoát bình thường. Request cũ hơn tiến trình Editor (sót lại sau crash) bị bỏ qua, ghi `IGNORED stale`. Trong batchmode công cụ không làm gì.
+- Log Editor của Unity 6.6 nằm ở **`Dodge&Dislodge/Logs/Editor.log`**; `%LOCALAPPDATA%\Unity\Editor\Editor.log` chỉ còn vài dòng đầu.
+- Đo 2026-11-17 (máy chính): đóng ~4 s (trả lời 0,3–0,4 s, tiến trình thoát và lockfile biến mất 3,8–4,2 s); mở đến sẵn sàng 20,6 s (Library đã có, không reimport).
+
 ## Build Windows
 
 Chỉ build khi người dùng yêu cầu. Cả hai đường đều build **một scene** `Assets/Scenes/M6bFrontend.unity`, Windows x64 **Development**. [code]
