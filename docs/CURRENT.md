@@ -34,7 +34,7 @@ Build đối chứng giữ nguyên: `LookV003_v001` (protocol 5, Look v003 với
 | Vật phẩm | Heal v002, Glue v001, Glove/Fireball v003, Pickup FX v001 | snapshot | `M4bPrototype`, `UtilitySettings.asset` | [gameplay.md](gameplay.md) |
 | Co sân + nháy đỏ | M4c + Shrink flash v001 | snapshot | `M4cSettings`, `M4c/ShrinkSettings.asset` | [gameplay.md](gameplay.md) |
 | Đồ họa Low/High | v001 + Look v003 + Arena colour v001 (2026-11-15: grading ấm, Bloom/Vignette nhẹ, cookie mềm; tường be ấm, khung thép xanh) — có trong build `ArenaColor_v001`; đã chụp trước/sau trong Editor, **Arena colour chưa xem trên exe** | — | `M6bGraphics`, `Resources/GraphicsRefinement.asset`, `Art/Graphics/Lookdev_v003/`, `Art/Arena/SchoolGym/Revision_v003/*.mat` | [graphics.md](graphics.md) |
-| Chất liệu nhân vật | Shader stylized v001 — **bản thử** trên thân, mặt, mũi/tai (2026-11-15); phần còn lại vẫn URP Lit. Đã chụp trong Editor, **chưa có trong build** | — | `Art/Graphics/CharacterStylized_v001/`, `Resources/GraphicsRefinement.asset` | [graphics.md](graphics.md) |
+| Chất liệu nhân vật | Thân, mặt, mũi/tai: shader stylized v001 **bản mờ B (`_Matte`)**, người dùng chọn 2026-11-16 (lần sửa 007); phần còn lại vẫn URP Lit. Bản bóng bị loại. Đã chụp trong Editor, **chưa có trong build** | — | `Art/Graphics/CharacterStylized_v001/`, `Resources/GraphicsRefinement.asset` | [graphics.md](graphics.md) |
 | Khán giả | Crowd v001 (96 ghế) | local animation | `M1Crowd`, `GymCrowdProfile.asset` | [graphics.md](graphics.md) |
 
 ## Chưa kiểm tra
@@ -96,5 +96,5 @@ Camera, màu sân, ánh sáng, vật liệu và model nhân vật **không còn 
 
 - Root gameplay ở chân; collider đứng 1,8 m, crouch 0,8 m, bán kính 0,35 m. Cosmetic (tóc, outfit, phụ kiện, VFX) không tham gia hitbox.
 - HIGH/LOW, damage, authority, snapshot và ragdoll giữ theo source hiện hành. Crouch không được miễn HIGH; bóng gây hit khi chạm capsule và thỏa điều kiện damage.
-- Chỉ quay camera gameplay ở tốc độ thật. Góc chẩn đoán, slow motion và ảnh kiểm tra phải xóa sau khi xử lý xong lỗi. Clip hiện hành ở `DodgeDislodge_Art/Previews/Current/Gameplay/`.
+- Chỉ quay camera gameplay ở tốc độ thật. Góc chẩn đoán, slow motion và ảnh kiểm tra phải xóa sau khi xử lý xong lỗi. Ảnh theo từng lần sửa ở `DodgeDislodge_Art/Previews/Current/<NNN>_<ngày>_<mô tả>/`; clip theo mốc cũ ở `Previews/Current/_cu/` (xem [build-and-test.md](build-and-test.md)).
 - Chỉ tạo build khi người dùng yêu cầu hoặc nhiệm vụ bắt buộc cần build. Cập nhật file này thay vì tạo báo cáo bàn giao riêng.
