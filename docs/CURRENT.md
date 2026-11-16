@@ -9,15 +9,15 @@ Ký hiệu: **[code]** đã đối chiếu source/asset ngày 2026-11-14 · **[d
 
 | | |
 |---|---|
-| Thư mục | `Dodge&Dislodge/Builds/M6bWindows_20261115_ArenaColor_v001/DodgeDislodge.exe` (build lúc 2026-11-14T21:13:55Z = 2026-11-15 04:13 giờ máy; BuildGUID `3554cb0be63142adbc586481562d5be2`) |
+| Thư mục | `Dodge&Dislodge/Builds/M6bWindows_20261116_MatteCharacter_v001/DodgeDislodge.exe` (build lúc 2026-11-16T17:15:52Z; BuildGUID `fbaee428161244938591fe6b36d59c53`) |
 | Loại | Windows x64 Development, Unity 6000.6.5f1, scene `M6bFrontend` |
-| Protocol | **5** (không đổi so với `AccessorySync_v001`). Không ghép với `HairHud_v001` (protocol 4) hay cũ hơn. Cùng protocol với `AccessorySync_v001` nhưng khác revision: khi test hai peer vẫn dùng cùng một build. |
-| Revision nguồn | `8ab069cd5e7e85d99bdfae52a07d7cf20f7e7f1012c471179fc070d811e3beef` — **trùng với `LookV003_v001`**, vì revision chỉ băm script runtime, scene và vài asset UI/catalog, không băm vật liệu hay asset look. Phân biệt hai build bằng thư mục, UTC hoặc BuildGUID trong manifest. [code] |
+| Protocol | **5** (không đổi từ `AccessorySync_v001`). Không ghép với build protocol 4 trở về trước. Hai peer phải dùng cùng một build. |
+| Revision nguồn | `accb899562e31d26b9cd51e5a50d70ff5dd57daf5f167396dae55e587613004e` (`SessionFlowRevision` trong manifest = `Assets/Resources/SessionFlowRevision.txt`). Revision chỉ băm script runtime, scene và vài asset UI/catalog, không băm vật liệu; build này khác revision vì có đổi script (`M1ToyLook` v.v.). [code] |
 | Manifest | `M6b-build.txt` trong thư mục build |
-| Commit nguồn | `1b56f487` "look: arena wall/trim colours to match menu backdrop"; build theo cách A (`Temp/SessionFlowBuild.request`) ngay sau commit đó. So với `LookV003_v001` chỉ khác `sharedassets0.assets`, `boot.config` và manifest. |
-| Trạng thái | **Chưa test exe.** Nội dung mới so với `LookV003_v001`: màu tường/khung sân (Arena colour v001, xem [graphics.md](graphics.md)). Vẫn gồm Look v003 và phím debug F12. Bằng chứng hình ảnh: ảnh Editor Play Mode. Phần đồng bộ phụ kiện đã test tay trên `AccessorySync_v001` (Editor + exe cùng máy, input thật, đạt); chưa test hai máy thật. |
+| Commit nguồn | `11d35627` "look: matte stylized material for hair, trims, outfits, cloth accessories" (sau `3ca8a7a3` "fix: re-resolve cosmetic materials on quality change"); build theo cách A (`Temp/SessionFlowBuild.request`) ngay sau commit đó, working tree sạch. |
+| Trạng thái | **Chưa test exe.** Nội dung mới so với `ArenaColor_v001`: chất liệu mờ B cho toàn nhân vật (lần sửa 007, 008) và sửa lỗi vật liệu tóc/outfit/phụ kiện khi đổi Low/High. Vẫn gồm Look v003, màu sân Arena colour, đèn preview mới, phím F12 (từ build này ghi vào `Previews/Current/F12`). Bằng chứng hình ảnh: ảnh Editor Play Mode; kiểm tra lỗi: Play Mode scripted loopback. |
 
-Build đối chứng giữ nguyên: `LookV003_v001` (protocol 5, Look v003 với tường kem cũ; người dùng đã chạy và chụp F12), `AccessorySync_v001` (protocol 5, revision `51e84bf0…`, look v002; đã test tay đồng bộ phụ kiện), `HairHud_v001` (protocol 4, revision `7082f4c5…`), `SessionFlow_v004` (protocol 3), `SessionFlow_Baseline_v007`, `Accessories_v002`, `Character_v001`, `MainMenu_v001`, `HUD_v003`, `Crowd_v001`, `GraphicsLowHigh_v001`. Cách build/chạy: [build-and-test.md](build-and-test.md).
+Build đối chứng còn trên máy (kiểm 2026-11-17): `ArenaColor_v001` (protocol 5, chất liệu URP Lit, có lỗi vật liệu khi đổi Low/High), `LookV003_v001` (protocol 5, tường kem cũ), `AccessorySync_v001` (protocol 5, revision `51e84bf0…`, look v002; đã test tay đồng bộ phụ kiện). Các build cũ hơn (`HairHud_v001`, `SessionFlow_v004`, `SessionFlow_Baseline_v007`, `Accessories_v002`, `Character_v001`, `MainMenu_v001`, `HUD_v003`, `Crowd_v001`, `GraphicsLowHigh_v001`) **không còn** trong `Builds/` lúc kiểm. Cách build/chạy: [build-and-test.md](build-and-test.md).
 
 ## Tính năng hiện hành
 
@@ -34,7 +34,7 @@ Build đối chứng giữ nguyên: `LookV003_v001` (protocol 5, Look v003 với
 | Vật phẩm | Heal v002, Glue v001, Glove/Fireball v003, Pickup FX v001 | snapshot | `M4bPrototype`, `UtilitySettings.asset` | [gameplay.md](gameplay.md) |
 | Co sân + nháy đỏ | M4c + Shrink flash v001 | snapshot | `M4cSettings`, `M4c/ShrinkSettings.asset` | [gameplay.md](gameplay.md) |
 | Đồ họa Low/High | v001 + Look v003 + Arena colour v001 (2026-11-15: grading ấm, Bloom/Vignette nhẹ, cookie mềm; tường be ấm, khung thép xanh) — có trong build `ArenaColor_v001`; đã chụp trước/sau trong Editor, **Arena colour chưa xem trên exe** | — | `M6bGraphics`, `Resources/GraphicsRefinement.asset`, `Art/Graphics/Lookdev_v003/`, `Art/Arena/SchoolGym/Revision_v003/*.mat` | [graphics.md](graphics.md) |
-| Chất liệu nhân vật | Shader stylized v001 **bản mờ B** cho toàn nhân vật (thân lần 007; tóc, băng đô, viền, quần, outfit, phụ kiện vải/nhựa lần 008, 2026-11-16); giữ URP Lit cho mắt và phụ kiện kim loại/kính. Lỗi vật liệu cũ khi đổi Low/High đã sửa (lần 008). Đã chụp trong Editor; **chưa build, chưa test exe** | — | `Art/Graphics/CharacterStylized_v001/`, `Resources/GraphicsRefinement.asset`, `Scripts/M1/M1ToyLook.cs` | [graphics.md](graphics.md) |
+| Chất liệu nhân vật | Shader stylized v001 **bản mờ B** cho toàn nhân vật (thân lần 007; tóc, băng đô, viền, quần, outfit, phụ kiện vải/nhựa lần 008, 2026-11-16); giữ URP Lit cho mắt và phụ kiện kim loại/kính. Lỗi vật liệu cũ khi đổi Low/High đã sửa (lần 008). Đã chụp trong Editor; có trong build `MatteCharacter_v001`, **chưa test exe** | — | `Art/Graphics/CharacterStylized_v001/`, `Resources/GraphicsRefinement.asset`, `Scripts/M1/M1ToyLook.cs` | [graphics.md](graphics.md) |
 | Khán giả | Crowd v001 (96 ghế) | local animation | `M1Crowd`, `GymCrowdProfile.asset` | [graphics.md](graphics.md) |
 
 ## Chưa kiểm tra
