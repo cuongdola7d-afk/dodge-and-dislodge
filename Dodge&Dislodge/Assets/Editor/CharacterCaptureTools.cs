@@ -13,7 +13,8 @@ using DodgeDislodge.M6a;
 namespace DodgeDislodge.Editor {
  // Before/after stills of the CHARACTER screen preview (its own lights, camera and material chain).
  // Temp/CharacterCapture.request = "<change folder> <truoc|sau|A..D|nhap_ten> [all|band|shots=a,b,...] [low|high] [msaa]"  ->  Temp/CharacterCapture.result
- //   Shots: nam-truoc nam-34 nam-dau nu-truoc nu-34 nu-dau (default hair/outfit, no accessory), bangdo-sau bangdo-34.
+ //   Shots: nam-truoc nam-34 nam-dau nu-truoc nu-34 nu-dau (default hair/outfit, no accessory), bangdo-sau bangdo-34,
+ //   phukien-tainghe (male, default hair/outfit, Headphones, 3/4), outfit-hoodie (female, default hair, Coral Hoodie, front).
  //   all (default): every shot. shots=a,b: only those.
  //   band: only the two headband close-ups (male, Curls hair, no accessory; from behind and 3/4).
  //   low|high: render this run at that graphics quality (restored afterwards; not saved).
@@ -28,7 +29,7 @@ namespace DodgeDislodge.Editor {
   const BindingFlags Flags=BindingFlags.Instance|BindingFlags.Public|BindingFlags.NonPublic;
   const int Width=1920,Height=1080;const float ThreeQuarterYaw=35;
   static readonly Color32 Backdrop=new Color32(225,215,195,255);
-  static string LastStats="";static bool running;static readonly string[] AllShots={"nam-truoc","nam-34","nam-dau","nu-truoc","nu-34","nu-dau","bangdo-sau","bangdo-34"};static readonly List<string> log=new List<string>();
+  static string LastStats="";static bool running;static readonly string[] AllShots={"nam-truoc","nam-34","nam-dau","nu-truoc","nu-34","nu-dau","bangdo-sau","bangdo-34","phukien-tainghe","outfit-hoodie"};static readonly List<string> log=new List<string>();
   static CharacterCaptureTools(){EditorApplication.update+=Tick;}
   static void Tick(){
    if(running||EditorApplication.isCompiling||EditorApplication.isUpdating)return;
@@ -87,7 +88,7 @@ namespace DodgeDislodge.Editor {
     ui.Show(M6aFrontend.View.Character);await Delay(.8);var preview=(M6aLobbyPreview)Field(ui,"characterPreview");if(preview==null)throw new Exception("Character screen preview missing");
     var camera=(Camera)Field(preview,"camera");var refinement=DodgeDislodge.M6b.M6bGraphics.ActiveRefinement;
     Note("preview camera: orthographic="+camera.orthographic+" allowMSAA="+camera.allowMSAA+" postProcessing="+UnityEngine.Rendering.Universal.CameraExtensions.GetUniversalAdditionalCameraData(camera).renderPostProcessing+"; refinement="+(refinement?refinement.name:"none")+(refinement?" ground="+refinement.PreviewGround+" key="+refinement.PreviewKeyIntensity+" fill="+refinement.PreviewFillIntensity:""));
-    async Task Look(byte sex,string hair){var draft=(M1AppearanceStore.Data)Field(ui,"characterDraft");draft.Character=sex;draft.SetHair(sex,hair);draft.SetOutfit(sex,M1OutfitCatalog.Default(sex));draft.SetAccessory(sex,M1AccessoryCatalog.None);Call(ui,"RefreshCharacter");await Delay(.9);
+    async Task Look(byte sex,string hair,string outfit=null,string accessory=null){outfit=outfit??M1OutfitCatalog.Default(sex);accessory=accessory??M1AccessoryCatalog.None;var draft=(M1AppearanceStore.Data)Field(ui,"characterDraft");draft.Character=sex;draft.SetHair(sex,hair);draft.SetOutfit(sex,outfit);draft.SetAccessory(sex,accessory);Call(ui,"RefreshCharacter");await Delay(.9);
      if(preview.PreviewHair!=hair)throw new Exception("preview hair is "+preview.PreviewHair+", expected "+hair);Note("look sex="+sex+" hair="+hair+" outfit="+M1OutfitCatalog.Default(sex)+" accessory=none");}
     void Shot(string name,Func<Color32[]> render){if(!wanted.Contains(name))return;string path=PreviewFolders.ImagePath(folder,phase,name);if(File.Exists(path)){skipped++;Note("SKIPPED "+name+": "+Path.GetFileName(path)+" already exists (never overwritten)");return;}Save(render(),Width,Height,path);written++;Note("IMAGE "+path+" ["+LastStats+"]");}
     foreach(byte sex in new byte[]{0,1}){
@@ -96,6 +97,8 @@ namespace DodgeDislodge.Editor {
     }
     if(wanted.Any(w=>w.StartsWith("bangdo-"))){await Look(0,"hair.curls.brown.v1");
      Shot("bangdo-sau",()=>BandCloseup(preview,180,forceMsaa));Shot("bangdo-34",()=>BandCloseup(preview,ThreeQuarterYaw,forceMsaa));}
+    if(wanted.Contains("phukien-tainghe")){await Look(0,M1HairCatalog.Default(0),null,"accessory.headphones.v1");Shot("phukien-tainghe",()=>Render(preview,false,ThreeQuarterYaw,Width,Height,forceMsaa));}
+    if(wanted.Contains("outfit-hoodie")){await Look(1,M1HairCatalog.Default(1),"outfit.coral_hoodie.female.v1");Shot("outfit-hoodie",()=>Render(preview,false,0,Width,Height,forceMsaa));}
     Note(PreviewFolders.BuildSheets(folder));
     outcome="COMPLETE images="+written+" skipped="+skipped+"; Editor Play Mode, Character-screen preview (orthographic, own lights), off-screen "+Width+"x"+Height+" on a flat backdrop; band close-ups are 2x renders cropped; not the Player exe";
    }catch(Exception e){outcome="FAIL "+e;Debug.LogException(e);}

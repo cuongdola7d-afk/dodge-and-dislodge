@@ -10,7 +10,7 @@ namespace DodgeDislodge.Editor {
  public static class PreviewFolders {
   public const string Usage="<NNN_YYYY-MM-DD_mo-ta> <truoc|sau|A|B|C|D|nhap_ten>";
   public static string Root=>DodgeDislodge.M6b.M6bDebugCapture.PreviewFolder;
-  public static bool ValidFolder(string name)=>Regex.IsMatch(name??"",@"^\d{3}_\d{4}-\d{2}-\d{2}_[a-z0-9][a-z0-9-]{0,59}$");
+  public static bool ValidFolder(string name)=>Regex.IsMatch(name??"",@"^\d{3}_\d{4}-\d{2}-\d{2}_[A-Za-z0-9][A-Za-z0-9-]{0,59}$");
   public static bool ValidPhase(string phase)=>Regex.IsMatch(phase??"",@"^(truoc|sau|[A-D]|nhap_[a-z0-9][a-z0-9-]{0,29})$");
   public static string Ensure(string folder){string path=Path.Combine(Root,folder);Directory.CreateDirectory(path);return path;}
   public static string ImagePath(string folderPath,string phase,string angle)=>Path.Combine(folderPath,phase+"_"+angle+".png");
