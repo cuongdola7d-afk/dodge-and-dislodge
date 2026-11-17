@@ -53,6 +53,8 @@ namespace DodgeDislodge.Editor {
    }
    foreach(var cls in new[]{"overlay-card","trophy-tab","dd-card","dd-settings-title","dd-settings-strip","dd-keep-card"})
     foreach(var e in root.Query(className:cls).ToList()){if(!Shown(e))continue;var b=e.worldBound;if(b.xMin<screen.xMin-1||b.yMin<screen.yMin-1||b.xMax>screen.xMax+1||b.yMax>screen.yMax+1)issues.Add(cls+" outside screen "+b+" (screen "+screen.width.ToString("0")+"x"+screen.height.ToString("0")+")");}
+   foreach(var strip in root.Query(className:"dd-settings-strip").ToList()){if(!Shown(strip))continue;
+    foreach(var cardEl in strip.parent.Query(className:"dd-card").ToList())if(Shown(cardEl)&&cardEl.worldBound.yMax>strip.worldBound.yMin+2)issues.Add("card bottom "+cardEl.worldBound.yMax.ToString("0")+" runs into the bottom strip (top "+strip.worldBound.yMin.ToString("0")+")");}
    return "LAYOUT "+where+": "+(issues.Count==0?"OK ("+texts+" text boxes fit on one line, all cards on screen)":"ISSUES "+string.Join("; ",issues));
   }
   static bool overlayRunning;static readonly List<string> overlayLog=new List<string>();
