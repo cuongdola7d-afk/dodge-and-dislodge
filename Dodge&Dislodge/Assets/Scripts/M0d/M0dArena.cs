@@ -37,6 +37,18 @@ namespace DodgeDislodge.M0d
         private readonly List<Vector3> _path = new List<Vector3>(); private int _ringTeam = -1;
         private ulong _predictedRevision = ulong.MaxValue; private bool _predicted; private Vector3 _landingPoint;
         public bool LandingVisible => _landing && _landing.activeInHierarchy;
+        // Vertex colours reach the unlit shader unconverted. The project renders in Linear space, so authored (sRGB) colours
+        // must be linearised first or they wash out (#F26A1B would show as a pale tan close to the floor).
+        private static Color Vertex(Color c) => QualitySettings.activeColorSpace == ColorSpace.Linear ? c.linear : c;
+        // Lần sửa 016: navy outline (inverted hull, Resources/BallOutline), floor pickup ring with a countdown arc, dead-ball dim.
+        public const float OutlineScale = 1.22f; public static readonly Color OutlineColor = new Color32(29, 51, 99, 255);
+        public const float PickupRingDiameter = 1.25f, PickupDimAlpha = .22f, DeadBaseTint = .8f, DeadEmission = .35f;
+        public static readonly Color NeutralRing = new Color32(255, 246, 226, 255);
+        private GameObject _pickupRing, _outline; private Mesh _pickupMesh; private Color[] _pickupColors; private Material _outlineMaterial; private MaterialPropertyBlock _dim;
+        private Renderer[] _bodyRenderers;
+        public bool PickupRingVisible => _pickupRing && _pickupRing.activeInHierarchy;
+        public float PickupRingFraction { get; private set; } public int PickupRingTeam { get; private set; } = -1;
+        public bool BallDimmed { get; private set; }
         public Vector3 LandingPoint => _landingPoint;
         private bool _expanded = true, _fast, _controlsArmed;
         private string _room = "";
@@ -72,6 +84,9 @@ namespace DodgeDislodge.M0d
             if (_fxMaterial != null) Destroy(_fxMaterial);
             if (_discMesh != null) Destroy(_discMesh);
             if (_ringMesh != null) Destroy(_ringMesh);
+            if (_pickupRing != null) Destroy(_pickupRing);
+            if (_pickupMesh != null) Destroy(_pickupMesh);
+            if (_outlineMaterial != null) Destroy(_outlineMaterial);
         }
         public void RecordRequest(ulong sequence) { if (_pending.Count > 32) _pending.Clear(); _pending[sequence] = Time.realtimeSinceStartupAsDouble; }
         private bool Snapshot(out M0bMatchSnapshot s, out M0bMatchState match, out M0cRecoveryState recovery)
@@ -146,6 +161,8 @@ namespace DodgeDislodge.M0d
                 DrawShadow(display);
                 DrawTrail(s.Ball, display, paused);
                 DrawLanding(s, paused);
+                DrawPickupRing(s, display, paused, match ? s.MatchElapsed(System.Math.Min(match.ClockNow, match.GetComponent<M0cRecoveryState>()?.PredictedPauseAt ?? double.PositiveInfinity)) : s.MatchSeconds);
+                DimDeadBall(s.Ball);
                 Show(true);
                 // Derived from this peer's current snapshot and matching body every
                 // frame. Free/flying balls are never suppressed or restored from cache.
@@ -166,6 +183,8 @@ namespace DodgeDislodge.M0d
                 foreach(var renderer in _ballRenderers)renderer.enabled=!healHidden;
                 foreach(var renderer in _shadowRenderers)renderer.enabled=!healHidden;
                 if(healHidden&&_landing.activeSelf)_landing.SetActive(false);
+                if(healHidden&&_pickupRing.activeSelf)_pickupRing.SetActive(false);
+                _pickupRing.layer=_shadow.layer;
                 _landing.layer=_shadow.layer;
             }
             if(DodgeDislodge.M2.M2Prototype.Instance!=null)return;
@@ -196,7 +215,68 @@ namespace DodgeDislodge.M0d
             {if(!DodgeDislodge.M1.M1Prototype.TryAim(origin,out direction))return;}
             if (direction.sqrMagnitude > 0.001f) engine.RequestFire(direction.normalized, high ? M0dShotKind.High : M0dShotKind.Low, _fast);
         }
-        private void Show(bool show) { if(!show&&fireVisual)fireVisual.Draw(default,Vector3.zero,0,false); if (_ball != null) _ball.SetActive(show); if (_shadow != null) _shadow.SetActive(show); if(_trail!=null)_trail.gameObject.SetActive(show); if(!show&&_landing!=null)_landing.SetActive(false); }
+        private void Show(bool show) { if(!show&&fireVisual)fireVisual.Draw(default,Vector3.zero,0,false); if (_ball != null) _ball.SetActive(show); if (_shadow != null) _shadow.SetActive(show); if(_trail!=null)_trail.gameObject.SetActive(show); if(!show&&_landing!=null)_landing.SetActive(false); if(!show&&_pickupRing!=null)_pickupRing.SetActive(false); }
+        // Pickup ring under a ball resting/rolling on the floor (Free, Grounded). With a PICKUP window: the colour of the side
+        // that may pick it up (Loop.ReceiverSlot, as the HUD pill) and an arc that empties with the window's remaining time.
+        // Without a window (anyone may pick it up): a full ivory ring.
+        private void DrawPickupRing(M0bMatchSnapshot s, Vector3 display, bool paused, double game)
+        {
+            var b = s.Ball; var l = b.Loop;
+            bool show = !paused && s.Phase == M0bPhase.Playing && b.Mode == M0dBallMode.Free && b.Grounded;
+            if (_pickupRing.activeSelf != show) _pickupRing.SetActive(show);
+            if (!show) { PickupRingTeam = -1; return; }
+            bool window = l.Enabled && l.PickupWindowStarted && (l.ReceiverSlot == 0 || l.ReceiverSlot == 1);
+            float fraction = window ? Mathf.Clamp01((float)(l.PickupRemaining(game) / Mathf.Max(.01f, l.PickupSeconds))) : 1;
+            int team = window ? l.ReceiverSlot : 2;
+            if (team != PickupRingTeam || Mathf.Abs(fraction - PickupRingFraction) > .002f) { PickupRingTeam = team; PickupRingFraction = fraction; PickupColors(team == 0 ? LeftTeam : team == 1 ? RightTeam : NeutralRing, fraction); }
+            _pickupRing.transform.position = new Vector3(display.x, 0.02f, display.z);
+            _pickupRing.transform.localScale = Vector3.one * PickupRingDiameter;
+        }
+        // Outer band (radius .39-.5): countdown, clockwise from the far side of the court; inner band (.29-.35): always on.
+        private const int PickupSegments = 72;
+        private static readonly float[] PickupRadii = { .29f, .35f, .39f, .5f };
+        private static Mesh PickupMesh()
+        {
+            var v = new Vector3[(PickupSegments + 1) * 4]; var tri = new List<int>();
+            for (int i = 0; i <= PickupSegments; i++)
+            {
+                float a = i * Mathf.PI * 2 / PickupSegments;
+                for (int r = 0; r < 4; r++) v[i * 4 + r] = new Vector3(Mathf.Sin(a) * PickupRadii[r], 0, Mathf.Cos(a) * PickupRadii[r]);
+                if (i == PickupSegments) continue;
+                foreach (int band in new[] { 0, 2 }) { int p = i * 4 + band, q = (i + 1) * 4 + band; tri.AddRange(new[] { p, p + 1, q, q, p + 1, q + 1 }); }
+            }
+            var mesh = new Mesh { name = "Ball pickup ring", vertices = v, colors = new Color[v.Length], triangles = tri.ToArray(), hideFlags = HideFlags.DontSave };
+            mesh.MarkDynamic(); mesh.RecalculateBounds(); return mesh;
+        }
+        private void PickupColors(Color c, float fraction)
+        {
+            _pickupColors ??= new Color[(PickupSegments + 1) * 4]; c = Vertex(c);
+            for (int i = 0; i <= PickupSegments; i++)
+            {
+                bool lit = (i + .5f) / PickupSegments <= fraction || fraction >= .999f;
+                var outer = new Color(c.r, c.g, c.b, lit ? 1 : PickupDimAlpha); var inner = new Color(c.r, c.g, c.b, .9f);
+                _pickupColors[i * 4] = _pickupColors[i * 4 + 1] = inner; _pickupColors[i * 4 + 2] = _pickupColors[i * 4 + 3] = outer;
+            }
+            _pickupMesh.colors = _pickupColors;
+        }
+        // A ball that can no longer hurt anyone (Free, CanDamage false) is drawn a little duller: base x DeadBaseTint and less
+        // emission. Per-renderer property block; the shared material is never written.
+        private void DimDeadBall(M0dBallSnapshot b)
+        {
+            bool dim = b.Mode == M0dBallMode.Free && !b.CanDamage;
+            if (dim == BallDimmed && _dimApplied) return;
+            BallDimmed = dim; _dimApplied = true;
+            foreach (var r in _bodyRenderers)
+            {
+                if (!r) continue;
+                if (!dim) { r.SetPropertyBlock(null); continue; }
+                var m = r.sharedMaterial; _dim.Clear();
+                if (m && m.HasProperty("_BaseColor")) _dim.SetColor("_BaseColor", m.GetColor("_BaseColor") * DeadBaseTint);
+                if (m && m.HasProperty("_EmissionColor")) _dim.SetColor("_EmissionColor", m.GetColor("_EmissionColor") * DeadEmission);
+                r.SetPropertyBlock(_dim);
+            }
+        }
+        private bool _dimApplied;
         // Soft contact shadow: large and dark at the floor, smaller and fainter as the ball rises (ShadowFadeHeight m).
         private void DrawShadow(Vector3 display)
         {
@@ -209,7 +289,8 @@ namespace DodgeDislodge.M0d
         // (slot 0 blue, slot 1 orange, the same on both machines). None while held, before a throw, paused or on fire.
         private void DrawTrail(M0dBallSnapshot b, Vector3 display, bool paused)
         {
-            bool show = !paused && !b.FireActive && b.Mode != M0dBallMode.Held && b.Kind != M0dShotKind.None
+            // Lần sửa 016: only a ball that can still hurt (Attack, CanDamage) has a trail; a dead ball has none.
+            bool show = !paused && !b.FireActive && b.Mode == M0dBallMode.Attack && b.CanDamage && b.Kind != M0dShotKind.None
                 && (b.ThrowerSlot == 0 || b.ThrowerSlot == 1) && b.Velocity.sqrMagnitude > .09f;
             if (!show) { _path.Clear(); _trail.positionCount = 0; return; }
             if (_path.Count == 0 || (_path[_path.Count - 1] - display).sqrMagnitude > 1e-6f) _path.Add(display);
@@ -221,7 +302,8 @@ namespace DodgeDislodge.M0d
             for (int i = 0; i < _path.Count; i++) _trail.SetPosition(i, _path[_path.Count - 1 - i]);
             var team = b.ThrowerSlot == 0 ? LeftTeam : RightTeam;
             var gradient = _trail.colorGradient;
-            gradient.SetKeys(new[] { new GradientColorKey(team, 0), new GradientColorKey(team, 1) },
+            var vertexTeam = Vertex(team);
+            gradient.SetKeys(new[] { new GradientColorKey(vertexTeam, 0), new GradientColorKey(vertexTeam, 1) },
                 new[] { new GradientAlphaKey(TrailHeadAlpha, 0), new GradientAlphaKey(TrailHeadAlpha * .7f, .4f), new GradientAlphaKey(0, 1) });
             _trail.colorGradient = gradient;
         }
@@ -245,7 +327,7 @@ namespace DodgeDislodge.M0d
         {
             const int segments = 40; float[] radii = { 0, .2f, .36f, .5f }; float[] alpha = { 1, .85f, .45f, 0 };
             var v = new Vector3[1 + segments * (radii.Length - 1)]; var c = new Color[v.Length]; var tri = new List<int>();
-            var shade = new Color(.05f, .035f, .03f, 1); v[0] = Vector3.zero; c[0] = shade;
+            var shade = Vertex(new Color(.05f, .035f, .03f, 1)); v[0] = Vector3.zero; c[0] = shade;
             for (int r = 1; r < radii.Length; r++) for (int i = 0; i < segments; i++)
             {
                 float a = i * Mathf.PI * 2 / segments; int n = 1 + (r - 1) * segments + i;
@@ -261,7 +343,7 @@ namespace DodgeDislodge.M0d
         private static readonly float[] RingRadii = { 0, .3f, .35f, .47f, .5f }, RingAlpha = { .28f, .28f, 1f, 1f, 0 };
         private static Color[] RingColors(Color team)
         {
-            const int segments = 48; var c = new Color[1 + segments * (RingRadii.Length - 1)];
+            const int segments = 48; var c = new Color[1 + segments * (RingRadii.Length - 1)]; team = Vertex(team);
             c[0] = new Color(team.r, team.g, team.b, RingAlpha[0]);
             for (int r = 1; r < RingRadii.Length; r++) for (int i = 0; i < segments; i++) c[1 + (r - 1) * segments + i] = new Color(team.r, team.g, team.b, RingAlpha[r]);
             return c;
@@ -299,6 +381,17 @@ namespace DodgeDislodge.M0d
             }
             _ballRenderers=_ball.GetComponentsInChildren<Renderer>(true);
             if(Settings.BallVisualMaterialOverride!=null)foreach(var r in _ballRenderers){var list=r.sharedMaterials;for(int i=0;i<list.Length;i++)list[i]=Settings.BallVisualMaterialOverride;r.sharedMaterials=list;}
+            _bodyRenderers=_ballRenderers;_dim=new MaterialPropertyBlock();
+            // Navy outline: back faces of a copy of the ball mesh, OutlineScale larger, flat unlit colour.
+            var outlineShader=Resources.Load<Shader>("BallOutline");var bodyFilter=_ball.GetComponentInChildren<MeshFilter>();
+            if(outlineShader&&bodyFilter&&bodyFilter.sharedMesh){
+                _outlineMaterial=new Material(outlineShader){name="Ball outline (BallOutline)",hideFlags=HideFlags.DontSave};_outlineMaterial.SetColor("_Color",OutlineColor);
+                _outline=new GameObject("M0d ball outline",typeof(MeshFilter),typeof(MeshRenderer));_outline.layer=_ball.layer;
+                _outline.transform.SetParent(bodyFilter.transform,false);_outline.transform.localScale=Vector3.one*OutlineScale;
+                _outline.GetComponent<MeshFilter>().sharedMesh=bodyFilter.sharedMesh;var or=_outline.GetComponent<MeshRenderer>();or.sharedMaterial=_outlineMaterial;
+                or.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;or.receiveShadows=false;or.lightProbeUsage=UnityEngine.Rendering.LightProbeUsage.Off;or.reflectionProbeUsage=UnityEngine.Rendering.ReflectionProbeUsage.Off;
+                _ballRenderers=_ball.GetComponentsInChildren<Renderer>(true);
+            }else Debug.LogError("[M0d] Resources/BallOutline shader or ball mesh missing; ball drawn without outline");
             _ball.name = "M0d ball - LOCAL SNAPSHOT VISUAL";
             _ball.layer=gameObject.layer;
             _ball.transform.localScale = Vector3.one * Settings.Diameter;
@@ -315,6 +408,7 @@ namespace DodgeDislodge.M0d
             _shadow = FxObject("M0d ball soft shadow", _discMesh, 0);
             _shadowRenderers=_shadow.GetComponentsInChildren<Renderer>(true);
             _landing = FxObject("M0d HIGH landing ring", _ringMesh, 1); _landing.SetActive(false);
+            _pickupMesh = PickupMesh(); _pickupRing = FxObject("M0d ball pickup ring", _pickupMesh, 2); _pickupRing.SetActive(false);
         }
         private void OnGUI()
         {

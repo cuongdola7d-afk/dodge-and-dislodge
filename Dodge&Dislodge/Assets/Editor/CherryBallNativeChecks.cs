@@ -18,7 +18,10 @@ namespace DodgeDislodge.Editor {
   static void CheckBallView(M0dArena a,string who){
    var go=a.RenderedBall;Check(go&&go.activeInHierarchy,who+" ball visible");var f=go.GetComponent<MeshFilter>();var r=go.GetComponent<MeshRenderer>();
    Check(f.sharedMesh.name.Contains("Dodgeball")&&f.sharedMesh.GetIndexCount(0)/3==1224,who+" imported 1224 triangle sphere");
-   Check(go.GetComponentsInChildren<Renderer>(true).Length==1&&r.sharedMaterials.Length==1,who+" one mesh renderer/material");
+   // Lần sửa 016: plus one navy outline renderer (inverted hull child, Resources/BallOutline shader).
+   var outlines=go.GetComponentsInChildren<Renderer>(true).Where(x=>x.name=="M0d ball outline").ToArray();
+   Check(go.GetComponentsInChildren<Renderer>(true).Length-outlines.Length==1&&r.sharedMaterials.Length==1,who+" one ball mesh renderer/material");
+   Check(outlines.Length==1&&outlines[0].sharedMaterial&&outlines[0].sharedMaterial.shader.name=="DodgeDislodge/BallOutline"&&outlines[0].shadowCastingMode==UnityEngine.Rendering.ShadowCastingMode.Off,who+" one navy outline renderer, no shadow");
    Check(go.GetComponentsInChildren<Collider>(true).Length==0&&go.GetComponentsInChildren<Rigidbody>(true).Length==0&&go.GetComponentsInChildren<Animator>(true).Length==0,who+" visual has no physics or rig");
    Check(Vector3.Distance(go.transform.lossyScale,Vector3.one*a.Settings.Diameter)<.00001f&&Vector3.Distance(r.bounds.size,Vector3.one*a.Settings.Diameter)<.00001f&&Vector3.Distance(r.bounds.center,go.transform.position)<.00001f,who+" diameter .30m and centered pivot, scaled exactly once");
    // Lần sửa 015: BallSettings.BallVisualMaterialOverride (a ball colour variant) replaces the cherry material when set.
