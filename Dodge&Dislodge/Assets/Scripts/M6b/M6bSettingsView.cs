@@ -59,7 +59,9 @@ namespace DodgeDislodge.M6b
             vsync.Changed += i => M6bUserSettings.SetVSync(i == 0);
             fps.Changed += i => M6bUserSettings.SetFps(M6bUserSettings.FpsChoices[i]);
 
-            var bar = new VisualElement(); bar.AddToClassList("dd-settings-bar"); Root.Add(bar);
+            // Lần sửa 011: full-width cream strip along the bottom (gently curved top edge, navy line), as the reference.
+            var strip = new M6bSettingsStrip(); Root.Add(strip);
+            var bar = new VisualElement(); bar.AddToClassList("dd-settings-bar"); strip.Add(bar);
             var back = new Button(() => { RevertPending(); Back?.Invoke(); }) { name = prefix + "settings-back", text = "BACK" }; back.AddToClassList("dd-back");
             var arrow = new M6bTriangle(true); arrow.AddToClassList("dd-back-arrow"); back.Insert(0, arrow); bar.Add(back);
             var spacer = new VisualElement(); spacer.style.flexGrow = 1; bar.Add(spacer);
@@ -237,6 +239,22 @@ namespace DodgeDislodge.M6b
             var b = worldBound; var topLeft = PopupLayer.WorldToLocal(new Vector2(b.xMin, b.yMax)); var bottomRight = PopupLayer.WorldToLocal(new Vector2(b.xMax, b.yMax));
             list.style.left = topLeft.x; list.style.top = topLeft.y + 6; list.style.width = bottomRight.x - topLeft.x;
             PopupLayer.pickingMode = PickingMode.Position; PopupLayer.Add(list);
+        }
+    }
+
+    // Bottom strip of the Settings screen: cream fill under a gently curved top edge (higher on the right) with a navy line.
+    public sealed class M6bSettingsStrip : VisualElement
+    {
+        public M6bSettingsStrip() { AddToClassList("dd-settings-strip"); pickingMode = PickingMode.Ignore; generateVisualContent += Draw; }
+        void Draw(MeshGenerationContext context)
+        {
+            var r = contentRect; if (r.width < 4) return; var p = context.painter2D;
+            // Edge: y = 30 at the left, ~12 mid-screen, 4 at the right (reference px at 1080p); 6 px navy line.
+            Vector2 a = new Vector2(r.xMin - 8, r.yMin + 30), c1 = new Vector2(r.xMin + r.width * .45f, r.yMin + 6), c2 = new Vector2(r.xMin + r.width * .75f, r.yMin + 6), b = new Vector2(r.xMax + 8, r.yMin + 2);
+            p.fillColor = new Color32(255, 248, 236, 255);
+            p.BeginPath(); p.MoveTo(a); p.BezierCurveTo(c1, c2, b); p.LineTo(new Vector2(r.xMax + 8, r.yMax + 8)); p.LineTo(new Vector2(r.xMin - 8, r.yMax + 8)); p.ClosePath(); p.Fill();
+            p.strokeColor = new Color32(16, 37, 82, 255); p.lineWidth = 6; p.lineCap = LineCap.Butt;
+            p.BeginPath(); p.MoveTo(a); p.BezierCurveTo(c1, c2, b); p.Stroke();
         }
     }
 

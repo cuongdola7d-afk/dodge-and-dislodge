@@ -7,7 +7,8 @@
 .dd-settings .dd-settings-live { font-size: 26px; color: rgb(214,226,244); margin-top: 10px; }
 .dd-settings-cards { flex-direction: row; justify-content: center; margin-top: 28px; }
 .dd-card { width: 720px; background-color: rgb(255,248,236); border-width: 5px; border-color: rgb(16,37,82); border-radius: 36px; padding: 30px 40px 36px 42px; margin: 0 20px; border-bottom-width: 8px; }
-.dd-settings .dd-section { font-size: 52px; margin: 0 0 12px 0; padding: 0; }
+/* Lần sửa 011: section titles clearly bigger and heavier than the rows (same-colour outline thickens the face). */
+.dd-settings .dd-section { font-size: 66px; margin: -6px 0 6px 0; padding: 0; -unity-text-outline-width: 2px; -unity-text-outline-color: rgb(16,37,82); }
 .dd-row { flex-direction: row; align-items: center; height: 72px; }
 .dd-settings .dd-row-label { font-size: 31px; width: 250px; flex-shrink: 0; }
 .dd-settings .dd-value { font-size: 30px; width: 86px; -unity-text-align: middle-right; }
@@ -37,7 +38,8 @@
 .dd-choice-item:hover, .dd-choice-item:focus { background-color: rgb(225,238,253); }
 .dd-choice-item.selected { color: rgb(28,140,240); }
 
-.dd-settings-bar { position: absolute; left: 56px; right: 56px; bottom: 40px; flex-direction: row; align-items: center; }
+.dd-settings-strip { position: absolute; left: 0; right: 0; bottom: 0; height: 132px; }
+.dd-settings-bar { position: absolute; left: 44px; right: 56px; top: 28px; bottom: 14px; flex-direction: row; align-items: center; }
 .dd-settings .dd-back { background-color: rgb(255,248,236); border-width: 5px; border-color: rgb(16,37,82); border-radius: 30px; padding: 6px 34px 8px 70px; font-size: 38px; color: rgb(16,37,82); -unity-text-align: middle-center; }
 .dd-back-arrow { position: absolute; left: 26px; top: 20px; width: 28px; height: 32px; }
 .dd-settings .dd-outline { background-color: rgb(255,248,236); border-width: 5px; border-color: rgb(16,37,82); border-radius: 30px; padding: 6px 48px 8px 48px; font-size: 36px; color: rgb(16,37,82); border-bottom-width: 8px; }
@@ -53,7 +55,9 @@
 .dd-keep-actions Button { margin: 0 12px; }
 /* Buttons hold child elements (the BACK arrow), so they get explicit sizes; text never wraps. */
 .dd-settings Button { white-space: nowrap; flex-shrink: 0; -unity-text-align: middle-center; }
-.dd-settings .dd-back { width: 236px; height: 80px; padding: 0 0 4px 52px; }
+/* BACK: plain text on the strip with the orange triangle (no frame), as the reference; focus = soft navy tint. */
+.dd-settings .dd-back { width: 236px; height: 80px; padding: 0 0 4px 52px; background-color: rgba(0,0,0,0); border-width: 0; font-size: 44px; -unity-text-outline-width: 1px; -unity-text-outline-color: rgb(16,37,82); }
+.dd-settings .dd-back:hover, .dd-settings .dd-back:focus { background-color: rgba(16,37,82,0.08); }
 .dd-settings .dd-outline, .dd-settings .dd-primary { height: 80px; min-width: 220px; padding-top: 0; padding-bottom: 4px; }
 .dd-settings #volume, .dd-settings #slideshow, .dd-settings #match-volume { margin: 0 10px 0 0; font-size: 24px; }
 .dd-settings #slideshow { margin: 0; }

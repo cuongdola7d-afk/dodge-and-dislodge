@@ -108,18 +108,20 @@ namespace DodgeDislodge.M6b
         }
     }
 
-    // Overlay v002: gold trophy with blue/orange rays (victory card tab). Drawn in a 100x80 design box.
+    // Overlay v002: gold trophy with blue/orange rays (victory card tab). Cup drawn in a 100x80 design box centred in a
+    // wider 180x80 box so the rays can reach out past the tab (lần sửa 011: rays ~2x longer and thicker, as the reference).
     public sealed class M6bTrophy : VisualElement
     {
         public M6bTrophy() { pickingMode = PickingMode.Ignore; focusable = false; AddToClassList("trophy"); generateVisualContent += Draw; }
         void Draw(MeshGenerationContext context)
         {
             var r = contentRect; if (r.width < 4) return; var p = context.painter2D;
-            float s = Mathf.Min(r.width / 100f, r.height / 80f); var o = new Vector2(r.center.x - 50 * s, r.center.y - 40 * s);
+            float s = Mathf.Min(r.width / 180f, r.height / 80f); var o = new Vector2(r.center.x - 50 * s, r.center.y - 40 * s);
             Vector2 P(float x, float y) => o + new Vector2(x, y) * s;
-            void Ray(float x0, float y0, float x1, float y1, Color c) { p.strokeColor = c; p.lineWidth = 6 * s; p.lineCap = LineCap.Round; p.BeginPath(); p.MoveTo(P(x0, y0)); p.LineTo(P(x1, y1)); p.Stroke(); }
-            var blue = new Color32(56, 160, 245, 255); var orange = new Color32(248, 150, 40, 255);
-            Ray(14, 14, 22, 24, blue); Ray(6, 34, 18, 38, orange); Ray(86, 14, 78, 24, blue); Ray(94, 34, 82, 38, orange);
+            void Ray(float x0, float y0, float x1, float y1, Color c) { p.strokeColor = c; p.lineWidth = 8.5f * s; p.lineCap = LineCap.Round; p.BeginPath(); p.MoveTo(P(x0, y0)); p.LineTo(P(x1, y1)); p.Stroke(); }
+            var blue = new Color32(30, 156, 244, 255); var orange = new Color32(250, 146, 28, 255);
+            // Left: blue ray up-left of the cup rim, orange ray lower and flatter; mirrored on the right.
+            Ray(4, 2, 15, 20, blue); Ray(-10, 34, 10, 40, orange); Ray(96, 2, 85, 20, blue); Ray(110, 34, 90, 40, orange);
             var gold = new Color32(250, 186, 40, 255); var dark = new Color32(214, 136, 20, 255);
             // handles
             p.strokeColor = dark; p.lineWidth = 6 * s; p.BeginPath(); p.Arc(P(32, 24), 9 * s, new Angle(90, AngleUnit.Degree), new Angle(270, AngleUnit.Degree)); p.Stroke();

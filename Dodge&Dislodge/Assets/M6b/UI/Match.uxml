@@ -45,7 +45,7 @@
                 <ui:VisualElement name="result-score" class="result-score">
                     <ui:VisualElement class="result-row">
                         <ui:VisualElement class="result-player"><ui:Label name="result-left-name" class="player-name" /><ui:Label name="result-left-score" class="result-number blue" /></ui:VisualElement>
-                        <ui:Label text="–" class="result-divider" />
+                        <ui:VisualElement class="result-divider" picking-mode="Ignore" />
                         <ui:VisualElement class="result-player"><ui:Label name="result-right-name" class="player-name" /><ui:Label name="result-right-score" class="result-number orange" /></ui:VisualElement>
                     </ui:VisualElement>
                     <ui:Label name="result-caption" class="result-caption" />

@@ -94,3 +94,14 @@ Làm theo ảnh tham chiếu trong `F:/Dodge&Dislodge/DodgeDislodge_Art/Preferen
 - RESET: âm lượng 100 %, slideshow ON, Low, VSync/FPS theo theme, Fullscreen ở độ phân giải gốc (đổi màn hình thì vẫn hỏi KEEP).
 - Control tự vẽ (không dùng dropdown xám của Unity): `M6bSettingSlider`, `M6bSettingToggle`, `M6bSettingChoice` (danh sách bật lên trong lớp `dd-popup-layer`); phím ←/→ chỉnh slider/lựa chọn, Enter/Space mở danh sách/bật tắt.
 - Ảnh: `F:/Dodge&Dislodge/DodgeDislodge_Art/Previews/Current/010_2026-11-17_overlay-moi` (`SO-SANH_overlay-*`; Match Menu, Leave, Victory, Settings có cột THAM CHIẾU). Kiểm tra: `Temp/SettingsCheck.request`, ảnh: `Temp/OverlayCapture.request` ([build-and-test.md](build-and-test.md)).
+
+### Lần sửa 011 (2026-11-17): sát ảnh tham chiếu hơn
+
+Chỉ đổi hình; không đổi logic, dữ liệu mạng (protocol 5). [code]
+
+- **Số điểm** (Victory, Defeat, Round Won/Lost): chữ số 128 → **192 px**, đậm thêm bằng viền chữ cùng màu đội 2,5 px (`.result-number`, màu viền đặt trong `M6bHudPresentation`). Gạch giữa là **thanh navy bo tròn 72×30 px** (`.result-divider`, nay là VisualElement). FINAL SCORE nằm giữa đáy ô điểm, dưới thanh (`position: absolute`). Thẻ kết quả rộng 840 px.
+- **Cúp Victory** (`M6bTrophy`): tia dài khoảng gấp đôi, nét 8,5 (thiết kế), xanh rgb(30,156,244) phía trên, cam rgb(250,146,28) phía dưới, vươn ra ngoài phần nhô (phần nhô rộng 360 px).
+- **Settings**: dải kem chạy hết chiều ngang đáy màn hình (`M6bSettingsStrip`, cao 132 px, mép trên cong nhẹ, nét navy 6 px), BACK (tam giác cam + chữ, không khung) bên trái, RESET bên phải. Tiêu đề AUDIO / MENU / DISPLAY 52 → **66 px** + viền chữ navy 2 px. Áp dụng cho cả menu chính và trong trận.
+- 1280×720: panel scale theo 1920×1080 (match 0,5), cùng tỉ lệ 16:9 nên bố cục chỉ thu nhỏ; công cụ chụp có thêm shot `<shot>-720p` và kiểm tra bố cục tự động (chữ không vừa một dòng, thẻ ra ngoài màn hình).
+- Còn khác tham chiếu: chỉ làm tối (không làm mờ), không tua rua, không APPLY/CONTROLS, Music/SFX, UI Animations; bỏ dòng "Both players…" (quyết định lần 010). Mép trên của dải đáy là đường cong vẽ vector đơn giản. Chữ số dùng Baloo 2 ExtraBold làm đậm thêm bằng viền, không phải mặt chữ Black như trong tranh. Cúp vẽ vector, không có độ bóng.
+- Ảnh: `F:/Dodge&Dislodge/DodgeDislodge_Art/Previews/Current/011_2026-11-17_overlay-sat-tham-chieu` (Victory và Settings có cột THAM CHIẾU; thêm bản `-720p`).

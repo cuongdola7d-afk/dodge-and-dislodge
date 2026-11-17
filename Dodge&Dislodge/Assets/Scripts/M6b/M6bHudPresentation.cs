@@ -57,6 +57,8 @@ namespace DodgeDislodge.M6b
             var teamBlue = new Color32(30, 111, 224, 255); var teamOrange = new Color32(242, 106, 27, 255);
             foreach (string id in new[] { "result-left-name", "result-left-score" }) E(id).style.color = (Color)teamBlue;
             foreach (string id in new[] { "result-right-name", "result-right-score" }) E(id).style.color = (Color)teamOrange;
+            // Lần sửa 011: the score digits are thickened with an outline of their own team colour (width in Match.uss).
+            E("result-left-score").style.unityTextOutlineColor = (Color)teamBlue; E("result-right-score").style.unityTextOutlineColor = (Color)teamOrange;
             staminaRing = new M6bStaminaRing { Style = hudStyle };
             hud.Add(staminaRing);
             var follower = GetComponent<M6bHudFollower>() ?? gameObject.AddComponent<M6bHudFollower>();

@@ -266,18 +266,22 @@ Button:disabled { opacity: 0.55; }
 .match-ui .overlay.leave .overlay-actions Button { width: 340px; }
 
 /* Results (round and match): title pill (navy = won/victory, slate #5B6B86 = lost/defeat/draw), score box, chips. */
-.match-ui .overlay.result .overlay-card { width: 800px; padding-top: 32px; padding-bottom: 28px; }
+.match-ui .overlay.result .overlay-card { width: 840px; padding-top: 30px; padding-bottom: 26px; }
 .match-ui .overlay.result .overlay-icon { display: none; }
 .match-ui .overlay.result .overlay-title { background-color: rgb(16,37,82); color: rgb(255,255,255); border-radius: 64px; padding: 0 48px 8px 48px; font-size: 84px; margin: 0 0 8px 0; }
 .match-ui .overlay.result.loss .overlay-title { background-color: rgb(91,107,134); }
 .match-ui .overlay.result .overlay-subtitle { color: rgb(16,37,82); font-size: 36px; }
 .match-ui .overlay.result .overlay-message { color: rgb(16,37,82); font-size: 30px; }
-.match-ui .result-score { flex-direction: column; background-color: rgb(243,233,216); border-radius: 30px; padding: 12px 20px 10px 20px; margin: 14px 0 0 0; align-items: stretch; }
+.match-ui .result-score { flex-direction: column; background-color: rgb(243,233,216); border-radius: 30px; padding: 12px 24px 18px 24px; margin: 12px 0 0 0; align-items: stretch; }
 .match-ui .result-row { flex-direction: row; align-items: center; justify-content: center; }
 .match-ui .result-player { width: 42%; align-items: center; }
 .match-ui .overlay .player-name { font-size: 34px; height: auto; margin: 0; -unity-text-align: middle-center; }
-.match-ui .result-number { font-size: 128px; margin: -18px 0 -24px 0; -unity-text-align: middle-center; }
-.match-ui .result-divider { font-size: 96px; color: rgb(16,37,82); }
+/* Lần sửa 011: digits ~1.5x (128 -> 192 px) and heavier (same-colour text outline thickens the ExtraBold face, as the
+   Victory reference); the dash is a thick rounded navy bar. */
+.match-ui .result-number { font-size: 192px; margin: -52px 0 -66px 0; -unity-text-align: middle-center; -unity-text-outline-width: 2.5px; }
+.match-ui .result-divider { width: 72px; height: 30px; border-radius: 15px; background-color: rgb(16,37,82); margin: 34px 6px 0 6px; flex-shrink: 0; }
+/* FINAL SCORE sits at the bottom centre of the box, under the bar, as the reference (no extra line of height). */
+.match-ui .result-caption { position: absolute; left: 0; right: 0; bottom: 12px; }
 .match-ui .result-caption { font-size: 24px; color: rgb(110,122,140); -unity-text-align: middle-center; margin-top: 2px; }
 .match-ui .overlay.result .overlay-timer { align-self: center; background-color: rgba(16,37,82,0.10); color: rgb(16,37,82); border-radius: 22px; font-size: 26px; padding: 6px 22px 8px 22px; margin: 14px 0 0 0; min-width: 0; }
 .match-ui .overlay.match-end .overlay-actions Button { width: 320px; }
@@ -285,7 +289,7 @@ Button:disabled { opacity: 0.55; }
 .match-ui .overlay.match-end .footer-row { align-self: center; background-color: rgb(232,224,211); border-radius: 24px; padding: 4px 28px 6px 28px; margin-top: 18px; }
 .match-ui .overlay.match-end .footer { font-size: 26px; color: rgb(91,107,134); }
 /* Victory: a tab rises from the card top (same outline) and holds the trophy. */
-.match-ui .trophy-tab { display: none; position: absolute; top: -132px; left: 50%; width: 330px; height: 168px; margin-left: -165px; background-color: rgb(255,248,236); border-width: 6px; border-bottom-width: 0; border-color: rgb(16,37,82); border-top-left-radius: 90px; border-top-right-radius: 90px; }
-.match-ui .trophy-tab .trophy { position: absolute; left: 20px; right: 20px; top: 8px; height: 128px; }
+.match-ui .trophy-tab { display: none; position: absolute; top: -132px; left: 50%; width: 360px; height: 168px; margin-left: -180px; background-color: rgb(255,248,236); border-width: 6px; border-bottom-width: 0; border-color: rgb(16,37,82); border-top-left-radius: 90px; border-top-right-radius: 90px; }
+.match-ui .trophy-tab .trophy { position: absolute; left: -70px; right: -70px; top: 2px; height: 140px; }
 .match-ui .overlay.victory .trophy-tab { display: flex; }
 .match-ui .overlay.victory .overlay-card { margin-top: 120px; }
