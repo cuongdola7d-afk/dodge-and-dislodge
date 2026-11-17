@@ -9,15 +9,15 @@ Ký hiệu: **[code]** đã đối chiếu source/asset ngày 2026-11-14 · **[d
 
 | | |
 |---|---|
-| Thư mục | `Dodge&Dislodge/Builds/M6bWindows_20261117_HudV004_v001/DodgeDislodge.exe` (build lúc 2026-11-17T05:03:29Z; BuildGUID `af2a04b89ca14ab3ae398d481514abc9`) |
+| Thư mục | `Dodge&Dislodge/Builds/M6bWindows_20261117_Overlay_v001/DodgeDislodge.exe` (build lúc 2026-11-17T06:08:39Z; BuildGUID `029515e239f24ca3a6765485d9bb5efc`) |
 | Loại | Windows x64 Development, Unity 6000.6.5f1, scene `M6bFrontend` |
 | Protocol | **5** (không đổi từ `AccessorySync_v001`). Không ghép với build protocol 4 trở về trước. Hai peer phải dùng cùng một build. |
-| Revision nguồn | `fd08c3094ba66df202998b04c3fc51a22951e8a1fe36cd1fb0fe139b2a7e3767` (`SessionFlowRevision` trong manifest = `Assets/Resources/SessionFlowRevision.txt`). Revision chỉ băm script runtime, scene và vài asset UI/catalog. [code] |
+| Revision nguồn | `ce3472ebaa82aad3a0583c2838fcd495700ea96a72ff91b896fee83015e3c85c` (`SessionFlowRevision` trong manifest = `Assets/Resources/SessionFlowRevision.txt`). [code] |
 | Manifest | `M6b-build.txt` trong thư mục build |
-| Commit nguồn | `dcdb9e03` "hud: HUD v004 …" (sau `d5e41299` công cụ chụp HUD + chân dung); build theo cách A (`Temp/SessionFlowBuild.request`) ngay sau commit đó, working tree sạch. |
-| Trạng thái | **Chưa test exe.** Nội dung mới so với `MatteCharacter_v001`: HUD v004 (lần sửa 009; [ui.md](ui.md)). Chân dung là 12 ảnh base chưa vẽ đè. Vẫn gồm chất liệu mờ B, Look v003, màu sân, F12. Bằng chứng: ảnh Editor Play Mode có HUD; bộ HUD scripted 645 PASS (bản sao project). |
+| Commit nguồn | `45fa99f0` "ui: match overlays v002 and shared Settings screen" (sau `757cff3e` công cụ chụp overlay); build cách A ngay sau commit đó, working tree sạch. |
+| Trạng thái | **Chưa test exe.** Nội dung mới so với `HudV004_v001`: overlay trận v002 + màn Settings dùng chung (lần sửa 010; [ui.md](ui.md)). Đổi Window Mode/Resolution thật chỉ kiểm được trên exe. Bằng chứng: ảnh Editor Play Mode; SettingsCheck 28 PASS; bộ HUD, menu chính, GraphicsMenu PASS (bản sao project). |
 
-Build đối chứng còn trên máy (kiểm 2026-11-17): `MatteCharacter_v001` (protocol 5, HUD v003), `ArenaColor_v001` (protocol 5, chất liệu URP Lit, có lỗi vật liệu khi đổi Low/High), `LookV003_v001` (protocol 5, tường kem cũ), `AccessorySync_v001` (protocol 5, revision `51e84bf0…`, look v002; đã test tay đồng bộ phụ kiện). Các build cũ hơn (`HairHud_v001`, `SessionFlow_v004`, `SessionFlow_Baseline_v007`, `Accessories_v002`, `Character_v001`, `MainMenu_v001`, `HUD_v003`, `Crowd_v001`, `GraphicsLowHigh_v001`) **không còn** trong `Builds/` lúc kiểm. Cách build/chạy: [build-and-test.md](build-and-test.md).
+Build đối chứng còn trên máy (kiểm 2026-11-17): `HudV004_v001` (HUD v004, overlay cũ), `MatteCharacter_v001` (protocol 5, HUD v003), `ArenaColor_v001` (protocol 5, chất liệu URP Lit, có lỗi vật liệu khi đổi Low/High), `LookV003_v001` (protocol 5, tường kem cũ), `AccessorySync_v001` (protocol 5, revision `51e84bf0…`, look v002; đã test tay đồng bộ phụ kiện). Các build cũ hơn (`HairHud_v001`, `SessionFlow_v004`, `SessionFlow_Baseline_v007`, `Accessories_v002`, `Character_v001`, `MainMenu_v001`, `HUD_v003`, `Crowd_v001`, `GraphicsLowHigh_v001`) **không còn** trong `Builds/` lúc kiểm. Cách build/chạy: [build-and-test.md](build-and-test.md).
 
 ## Tính năng hiện hành
 
