@@ -76,3 +76,17 @@ Sửa locomotion/throw: export lại **đúng Action cần sửa** từ rig nam 
 4. `CharacterAccessoryTools.Prepare` (bản sao project) để bind và giữ GUID mesh; thêm mục `accessory.<tên>.v1` cho cả hai giới vào `Resources/AccessoryCatalog.asset`; thumbnail từ Unity.
 5. Kiểm tra: `CharacterAccessoryChecks`, `CharacterAccessoryGameplay`; xem cùng Hoodie/Tracksuit và tóc dài.
 6. Phụ kiện đồng bộ qua `M0aCapsule.AccessoryId` (protocol 5); mục mới chỉ cần có trong catalog cho cả hai giới, không cần đổi protocol. [code]
+
+## Chân dung HUD
+
+Thêm 2026-11-17 (lần sửa 009). Mỗi kiểu tóc có một chân dung; catalog hiện có **6 kiểu nam + 6 kiểu nữ = 12** (kể cả tóc mặc định; yêu cầu ban đầu ghi 10). [code: `Resources/HairCosmeticCatalog.asset`]
+
+| Bước | Lệnh / nơi | Ghi chú |
+|---|---|---|
+| 1. Ảnh base | Editor mở, scene `M6bFrontend` đã lưu: tạo `Dodge&Dislodge/Temp/PortraitBase.request` → `Temp/PortraitBase.result` (`Assets/Editor/PortraitBaseTools.cs`) | Ghi `F:/Dodge&Dislodge/DodgeDislodge_Art/Portraits/base/<hairId>.png`: 1024×1024, nền magenta phẳng `#FF00FF`, outfit mặc định, không phụ kiện, tư thế idle t=0, mắt mở, mặt quay sang **phải** người xem 27°. Model dựng bằng một instance riêng `M6aLobbyPreview` (chế độ Character, class không sửa); camera và đèn riêng của công cụ, đèn chép thông số preview Character (`GraphicsRefinement` Preview*). Render 2048 rồi lọc xuống 1024. **Không ghi đè** ảnh đã có. |
+| 2. Vẽ đè (tùy chọn) | đặt ảnh vào `Portraits/ai/<hairId>.png` | Nên giữ nền magenta phẳng, mặt quay phải, bố cục như base. Khác kích thước/tỉ lệ vẫn nhập được. |
+| 3. Nhập | `python tools/art/import_portraits.py` (từ thư mục repo), rồi `powershell -File "Dodge&Dislodge/scripts/Editor-Control.ps1" -Action Refresh` | Lấy ảnh `ai/` nếu có, không thì `base/`; tách nền magenta (mép mềm, khử màu nền ở mép, kẹp viền tím trong dải 3px), căn ảnh AI vào bounding box phần không trong suốt của ảnh base (mép trên + tâm ngang; co giãn theo cạnh không chạm mép khung; đáy cắt ở cổ được kéo dài tới mép), xuất PNG 512×512 vào `Assets/Art/UI/Portraits_v001/<hairId>.png` (tạo `.meta` một lần, giữ GUID khi nhập lại), ghi `Assets/Resources/HudPortraits.asset`. In ra ảnh nào là AI, ảnh nào là base. |
+
+- **Khung chung của ảnh base:** "đầu" = vùng skin vào xương Head từ đỉnh xuống cằm (đáy submesh vật liệu Face + 12 % chiều cao mặt). Đầu cùng cỡ, cùng vị trí ở cả 12 ảnh. Kiểu tóc cao nhất (mohawk, nhô 0,46 lần chiều cao đầu) chừa 12 % phía trên, nên đầu chỉ chiếm **56 %** chiều cao ảnh, không đạt 70 % như yêu cầu: không thể vừa 70 % vừa chừa 12 % cho mohawk. Thân hình hạt đậu rộng hơn khung nên đầu chạm mép trái/phải. [đo 2026-11-17, `base/_rendered.txt`]
+- Bản render nháp đầu (khung lấy cả thân) nằm ở `Portraits/base/_nhap_1/`.
+- Hướng dẫn tiếng Việt cho người vẽ: `Portraits/README.txt`.

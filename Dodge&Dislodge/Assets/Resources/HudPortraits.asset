@@ -1,0 +1,51 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ddd7e68b9ff5486791fe58ba8326dfbe, type: 3}
+  m_Name: HudPortraits
+  m_EditorClassIdentifier: Assembly-CSharp::DodgeDislodge.M6b.M6bHudPortraits
+  Entries:
+  - HairId: hair.asymmetric_pixie.brown.v1
+    Texture: {fileID: 2800000, guid: b77445264aab4246a9bd3b7e0549638d, type: 3}
+    Painted: 0
+  - HairId: hair.curls.brown.v1
+    Texture: {fileID: 2800000, guid: b6a79243793949a69ba2ab6ebf117d1e, type: 3}
+    Painted: 0
+  - HairId: hair.default.female
+    Texture: {fileID: 2800000, guid: 158032da0297420abfbeb84f5686b092, type: 3}
+    Painted: 0
+  - HairId: hair.default.male
+    Texture: {fileID: 2800000, guid: f01d271f840e4f1291afe38d9244151e, type: 3}
+    Painted: 0
+  - HairId: hair.double_bubble_braids.brown.v1
+    Texture: {fileID: 2800000, guid: 85a61530fffc41a4bd4bdca00739e195, type: 3}
+    Painted: 0
+  - HairId: hair.hime_cut.brown.v1
+    Texture: {fileID: 2800000, guid: b952dcccb2a541bfa05fc0cbae33fbc5, type: 3}
+    Painted: 0
+  - HairId: hair.ivy_league.brown.v1
+    Texture: {fileID: 2800000, guid: cf96884375c842fbaf3e2bbd6fd5c424, type: 3}
+    Painted: 0
+  - HairId: hair.modern_bowl.brown.v1
+    Texture: {fileID: 2800000, guid: eade1ac70329457787ab6c87af3632d5, type: 3}
+    Painted: 0
+  - HairId: hair.mohawk.brown.v1
+    Texture: {fileID: 2800000, guid: 4195236c196b4edb934775534c4eb9e7, type: 3}
+    Painted: 0
+  - HairId: hair.short_wolf_cut.brown.v1
+    Texture: {fileID: 2800000, guid: 0248f8836e704acbbb568edc47fa8893, type: 3}
+    Painted: 0
+  - HairId: hair.soft_mullet.brown.v1
+    Texture: {fileID: 2800000, guid: 322c204c16134c779b0806b431702e0d, type: 3}
+    Painted: 0
+  - HairId: hair.twin_buns.brown.v1
+    Texture: {fileID: 2800000, guid: 377a02f3a33042b2a2757abfc2ef93a5, type: 3}
+    Painted: 0

@@ -16,12 +16,14 @@ using DodgeDislodge.M1;
 using DodgeDislodge.M4b;
 namespace DodgeDislodge.Editor {
  // Before/after stills of the real gameplay camera for visual changes.
- // Temp/VisualCapture.request = "<change folder> <truoc|sau|A..D|nhap_ten> [low|high|both] [all|state,state,...]"  ->  Temp/VisualCapture.result
+ // Temp/VisualCapture.request = "<change folder> <truoc|sau|A..D|nhap_ten> [low|high|both] [all|state,state,...] [hud]"  ->  Temp/VisualCapture.result
+ // "hud" (any position after the phase): the production match HUD (M6bMatchUi, real snapshots of the host view) is rendered
+ // into its own 1920x1080 panel target and composited over the gameplay still; images are named <phase>_hud-<state>.png.
  // Defaults: high and the three states 1start,3highflight,5items. States: 1start 2holdrun 3highflight 4ragdoll 5items.
  // Images: <Previews root>/<change folder>/<phase>_tran-<state>.png (tran-low-<state> for Low); existing names are skipped,
  // never overwritten. SO-SANH sheets are rebuilt afterwards (PreviewFolders.BuildSheets).
  // No Prepare, no asset or scene write, saved appearance (PlayerPrefs) and Low/High choice restored.
- // LIMITS: Editor Play Mode, off-screen 1920x1080 render request of the gameplay camera, NO HUD, host view of the
+ // LIMITS: Editor Play Mode, off-screen 1920x1080 render request of the gameplay camera, HUD only with "hud", host view of the
  // one-process host+client loopback fixture (simulated Auth/Lobby). Not the Player exe and not a cloud room.
  public static partial class M1MaleGameplayChecks {
   const string VisualPending="dd.visualcapture.pending",VisualArgs="dd.visualcapture.args",VisualRequest="Temp/VisualCapture.request",VisualResult="Temp/VisualCapture.result";
@@ -37,9 +39,10 @@ namespace DodgeDislodge.Editor {
     // Import files changed on disk first (an Editor in the background does not auto-refresh); wait if that started a compile.
     AssetDatabase.Refresh();if(EditorApplication.isCompiling||EditorApplication.isUpdating)return;
     string text=File.ReadAllText(VisualRequest).Trim();File.Delete(VisualRequest);var parts=text.Split(new[]{' ','\t','\r','\n'},StringSplitOptions.RemoveEmptyEntries);
+    bool hud=parts.Skip(2).Contains("hud");parts=parts.Take(2).Concat(parts.Skip(2).Where(s=>s!="hud")).ToArray();
     string quality=parts.Length>2?parts[2]:"high",states=parts.Length>3?parts[3]:DefaultStates;if(states=="all")states=string.Join(",",AllStates);
     if(parts.Length<2||parts.Length>4||!PreviewFolders.ValidFolder(parts[0])||!PreviewFolders.ValidPhase(parts[1])||(quality!="low"&&quality!="high"&&quality!="both")||states.Split(',').Any(s=>!AllStates.Contains(s))){File.WriteAllText(VisualResult,"FAIL request: expected "+PreviewFolders.Usage+" [low|high|both] [all|"+string.Join(",",AllStates)+"], got: "+text+"; nothing was run\n");return;}
-    parts=new[]{parts[0],parts[1],quality,states};
+    parts=new[]{parts[0],parts[1],quality,states,hud?"hud":"nohud"};
     var scene=EditorSceneManager.GetActiveScene();
     if(scene.path!=M6bProjectTools.ScenePath||scene.isDirty){File.WriteAllText(VisualResult,"FAIL precondition: open the saved "+M6bProjectTools.ScenePath+" (active="+scene.path+", dirty="+scene.isDirty+"); nothing was run\n");return;}
     File.WriteAllText(VisualResult,"ENTERING PLAY MODE\n");UnityEditor.SessionState.SetString(VisualArgs,string.Join(" ",parts));UnityEditor.SessionState.SetBool(VisualPending,true);EditorApplication.EnterPlaymode();return;
@@ -56,10 +59,16 @@ namespace DodgeDislodge.Editor {
    var previous=RenderTexture.active;RenderTexture.active=resolved?resolved:target;var texture=new Texture2D(VisualWidth,VisualHeight,TextureFormat.RGB24,false);texture.ReadPixels(new Rect(0,0,VisualWidth,VisualHeight),0,0);texture.Apply();
    var pixels=texture.GetPixels32();RenderTexture.active=previous;UnityEngine.Object.DestroyImmediate(texture);if(resolved)RenderTexture.ReleaseTemporary(resolved);RenderTexture.ReleaseTemporary(target);return pixels;
   }
+  // Premultiplied UI over the scene, as M1GameplayTrialCapture does for its UiOverlay.
+  static void Composite(Color32[] scene,RenderTexture ui){
+   var previous=RenderTexture.active;RenderTexture.active=ui;var texture=new Texture2D(VisualWidth,VisualHeight,TextureFormat.RGBA32,false);texture.ReadPixels(new Rect(0,0,VisualWidth,VisualHeight),0,0);texture.Apply();RenderTexture.active=previous;
+   var top=texture.GetPixels32();UnityEngine.Object.DestroyImmediate(texture);
+   for(int i=0;i<scene.Length;i++){int inv=255-top[i].a;scene[i]=new Color32((byte)Mathf.Min(255,top[i].r+scene[i].r*inv/255),(byte)Mathf.Min(255,top[i].g+scene[i].g*inv/255),(byte)Mathf.Min(255,top[i].b+scene[i].b*inv/255),255);}
+  }
   static void SavePng(Color32[] pixels,string path){var texture=new Texture2D(VisualWidth,VisualHeight,TextureFormat.RGB24,false);texture.SetPixels32(pixels);texture.Apply();using(var stream=new FileStream(path,FileMode.CreateNew)){var bytes=texture.EncodeToPNG();stream.Write(bytes,0,bytes.Length);}UnityEngine.Object.DestroyImmediate(texture);}
   static double MeanDifference(Color32[] a,Color32[] b){double sum=0;for(int i=0;i<a.Length;i+=7)sum+=(Math.Abs(a[i].r-b[i].r)+Math.Abs(a[i].g-b[i].g)+Math.Abs(a[i].b-b[i].b))/765.0;return sum/((a.Length+6)/7);}
   static async void VisualRun(string[] args){
-   string task=args[0],phase=args[1],which=args[2],outcome;var wanted=args[3].Split(',');visualLog.Clear();results.Clear();
+   string task=args[0],phase=args[1],which=args[2],outcome;var wanted=args[3].Split(',');bool withHud=args.Length>4&&args[4]=="hud";RenderTexture hudTarget=null;visualLog.Clear();results.Clear();
    string saved=PlayerPrefs.GetString(M1AppearanceStore.Key,"");bool existed=PlayerPrefs.HasKey(M1AppearanceStore.Key);
    var graphics=DodgeDislodge.M6b.M6bGraphics.Instance;bool originalHigh=graphics&&graphics.High;M1Prototype framing=null;int written=0,skipped=0;
    M1MaleIntegrationTools.EvidenceOverride=Path.GetFullPath("Temp/VisualCapture");Directory.CreateDirectory(M1MaleIntegrationTools.Evidence);
@@ -74,6 +83,15 @@ namespace DodgeDislodge.Editor {
     capture.StopCapture();foreach(var label in UnityEngine.Object.FindObjectsByType<TextMesh>(FindObjectsInactive.Include,FindObjectsSortMode.None))if(label.name=="TEST_EVIDENCE_HUD")label.gameObject.SetActive(false);
     foreach(var v in UnityEngine.Object.FindObjectsByType<M1CharacterVisual>())v.ShowCapsuleWire=false;
     var camera=capture.GameplayCamera;framing=M1Prototype.Instance;framing.enabled=false;
+    if(withHud){
+     // Same route as the HUD suites: the HUD tree moves to a panel copy that renders into a 1920x1080 target, then the
+     // production Update/LateUpdate drive it from the real match (no synthetic snapshots).
+     capture.Width=VisualWidth;capture.Height=VisualHeight;await GymSourceHud();capture.UiRefresh=null;capture.UiOverlay=null;
+     var hudUi=UnityEngine.Object.FindAnyObjectByType<DodgeDislodge.M6b.M6bMatchUi>(FindObjectsInactive.Include);hudUi.GetComponent<DodgeDislodge.M6a.M6aFrontend>().Show(DodgeDislodge.M6a.M6aFrontend.View.Gameplay);hudUi.enabled=true;
+     hudTarget=hudUi.GetComponent<UnityEngine.UIElements.UIDocument>().panelSettings.targetTexture;
+     await Wait(()=>hudUi.ScreenState==DodgeDislodge.M6b.M6bScreen.Hud&&hudUi.Root.resolvedStyle.display==UnityEngine.UIElements.DisplayStyle.Flex,"production HUD shown",25);
+     Note("HUD: production M6bMatchUi composited from a "+hudTarget.width+"x"+hudTarget.height+" panel target (host view)");
+    }
     // Same broadcast framing as the game, evaluated at a fixed 16:9 instead of the Game view's current shape. No camera value is edited.
     M1CameraControls.FrameBroadcast(camera,16f/9,framing.Settings.CourtHalfWidth,framing.Settings.CourtHalfDepth,framing.BroadcastActionHeight,framing.BroadcastPitch,framing.BroadcastFov,framing.CameraMargin,framing.BroadcastHorizontalFill,framing.BroadcastVerticalFill,framing.BroadcastTargetHeight);
     // Fixed appearance. The client owner is written first; only the host owner follows later store revisions.
@@ -90,7 +108,7 @@ namespace DodgeDislodge.Editor {
     foreach(bool high in which=="both"?new[]{false,true}:new[]{which=="high"}){
      string quality=high?"high":"low";graphics.SetQuality(high,false);await Delay(.6);for(int i=0;i<4;i++){RenderGameplay(camera);await Task.Yield();}
      var data=camera.GetUniversalAdditionalCameraData();var pipeline=GraphicsSettings.currentRenderPipeline;
-     void Shot(string state){string angle=(high?"tran-":"tran-low-")+state,path=PreviewFolders.ImagePath(folder,phase,angle);if(File.Exists(path)){skipped++;Note("SKIPPED "+angle+": "+Path.GetFileName(path)+" already exists (never overwritten)");return;}SavePng(RenderGameplay(camera),path);written++;Note("IMAGE "+path);}
+     void Shot(string state){string angle=(withHud?(high?"hud-":"hud-low-"):(high?"tran-":"tran-low-"))+state,path=PreviewFolders.ImagePath(folder,phase,angle);if(File.Exists(path)){skipped++;Note("SKIPPED "+angle+": "+Path.GetFileName(path)+" already exists (never overwritten)");return;}var still=RenderGameplay(camera);if(hudTarget)Composite(still,hudTarget);SavePng(still,path);written++;Note("IMAGE "+path);}
      void Skip(string state,string why){skipped++;Note("SKIPPED "+quality+"-"+state+": "+why);}
      async Task Reset(){drive.Input=default;opponent.Input=default;drive.Input.Aim=Vector3.right;match.TryDebug(M0bDebugOperation.Hp,0,3);Seed(left,0,new Vector3(-spawn,0,0));Seed(right,1,new Vector3(spawn,0,0));left.SetAcceptedChargeFacing(Vector3.right);await Delay(.3);}
      // 1. start: both at the initial spawn, free ball at centre court.
@@ -131,7 +149,7 @@ namespace DodgeDislodge.Editor {
      }catch(Exception e){Skip("5items",e.Message);}
     }
     Note(PreviewFolders.BuildSheets(folder));
-    outcome="COMPLETE images="+written+" skipped="+skipped+"; Editor Play Mode, off-screen "+VisualWidth+"x"+VisualHeight+" render request, NO HUD, host view of one-process loopback fixture; not the Player exe, not a cloud room";
+    outcome="COMPLETE images="+written+" skipped="+skipped+"; Editor Play Mode, off-screen "+VisualWidth+"x"+VisualHeight+" render request, "+(withHud?"production HUD composited":"NO HUD")+", host view of one-process loopback fixture; not the Player exe, not a cloud room";
    }catch(Exception e){outcome="FAIL "+e;Debug.LogException(e);}
    finally{
     try{if(framing)framing.enabled=true;if(graphics)graphics.SetQuality(originalHigh,false);}catch(Exception e){Debug.LogException(e);}
