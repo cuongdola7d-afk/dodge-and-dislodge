@@ -33,6 +33,8 @@ namespace DodgeDislodge.M0d
         public Material BallMaterial, ShadowMaterial;
         [Tooltip("Presentation only. One unit-diameter mesh, scaled once by Diameter. No physics components.")]
         public GameObject BallVisualPrefab;
+        [Tooltip("Presentation only (lần sửa 015). When set, replaces every material of the instantiated ball visual. Leave empty for the prefab's own material.")]
+        public Material BallVisualMaterialOverride;
         [Header("Held pose only; does not change launch points or collision geometry")]
         public bool UseCharacterGrip;
         [Tooltip("Right / up / forward from feet, in aim space. Same for LOW and HIGH.")]

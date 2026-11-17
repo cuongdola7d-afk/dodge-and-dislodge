@@ -21,7 +21,9 @@ namespace DodgeDislodge.Editor {
    Check(go.GetComponentsInChildren<Renderer>(true).Length==1&&r.sharedMaterials.Length==1,who+" one mesh renderer/material");
    Check(go.GetComponentsInChildren<Collider>(true).Length==0&&go.GetComponentsInChildren<Rigidbody>(true).Length==0&&go.GetComponentsInChildren<Animator>(true).Length==0,who+" visual has no physics or rig");
    Check(Vector3.Distance(go.transform.lossyScale,Vector3.one*a.Settings.Diameter)<.00001f&&Vector3.Distance(r.bounds.size,Vector3.one*a.Settings.Diameter)<.00001f&&Vector3.Distance(r.bounds.center,go.transform.position)<.00001f,who+" diameter .30m and centered pivot, scaled exactly once");
-   Check(r.sharedMaterial==a.Settings.BallVisualPrefab.GetComponent<MeshRenderer>().sharedMaterial&&r.sharedMaterial.GetColor("_BaseColor")==Color.white&&r.sharedMaterial.GetTexture("_BaseMap").name.Contains("Cherry"),who+" cherry albedo preserved, no LOW/HIGH material tint");
+   // Lần sửa 015: BallSettings.BallVisualMaterialOverride (a ball colour variant) replaces the cherry material when set.
+   var expected=a.Settings.BallVisualMaterialOverride?a.Settings.BallVisualMaterialOverride:a.Settings.BallVisualPrefab.GetComponent<MeshRenderer>().sharedMaterial;
+   Check(r.sharedMaterial==expected&&r.sharedMaterial.GetColor("_BaseColor")==Color.white&&(a.Settings.BallVisualMaterialOverride||r.sharedMaterial.GetTexture("_BaseMap").name.Contains("Cherry")),who+" configured ball albedo preserved ("+expected.name+"), no LOW/HIGH material tint");
   }
   static async Task CherryBallSuite(){
    var framing=M1Prototype.Instance;framing.enabled=false;M1CameraControls.FrameBroadcast(framing.CourtCamera,16f/9,framing.Settings.CourtHalfWidth,framing.Settings.CourtHalfDepth,framing.BroadcastActionHeight,framing.BroadcastPitch,framing.BroadcastFov,framing.CameraMargin);

@@ -193,6 +193,7 @@ namespace DodgeDislodge.M0d
                 _ball.GetComponent<Renderer>().sharedMaterial=_material;
             }
             _ballRenderers=_ball.GetComponentsInChildren<Renderer>(true);
+            if(Settings.BallVisualMaterialOverride!=null)foreach(var r in _ballRenderers){var list=r.sharedMaterials;for(int i=0;i<list.Length;i++)list[i]=Settings.BallVisualMaterialOverride;r.sharedMaterials=list;}
             _ball.name = "M0d ball - LOCAL SNAPSHOT VISUAL";
             _ball.layer=gameObject.layer;
             _ball.transform.localScale = Vector3.one * Settings.Diameter;

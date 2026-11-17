@@ -33,6 +33,7 @@ MonoBehaviour:
   BallMaterial: {fileID: 2100000, guid: 647b2083d53fd2b49a162fd7e805fb56, type: 2}
   ShadowMaterial: {fileID: 2100000, guid: 16dc9ef0d2ab7554486b6f96a89d0ae9, type: 2}
   BallVisualPrefab: {fileID: 1326338134231597146, guid: d681873cc46925440a0ff8167bebd1b9, type: 3}
+  BallVisualMaterialOverride: {fileID: 2100000, guid: 71fe106455de4fcd86e78f4bb879bc89, type: 2}
   UseCharacterGrip: 1
   CharacterGripOffset: {x: 0.52, y: 1.1, z: 0.585}
   CharacterGripCrouchDrop: 0.57
