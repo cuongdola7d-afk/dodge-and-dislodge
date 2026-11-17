@@ -32,7 +32,7 @@ namespace DodgeDislodge.M6b {
  foreach(var button in ui.Root.Query<Button>().ToList())if(button.resolvedStyle.display!=DisplayStyle.None&&button.visible&&button.worldBound.height>0&&button.enabledInHierarchy&& !bounds.Contains(button.worldBound.center))throw new Exception("Button outside viewport "+button.name);
  if(states[index]==M6bScreen.Hud){
  foreach(var side in new[]{"left","right"}){var player=ui.Root.Q(side+"-card");var hp=ui.Root.Q(side+"-hp");if(hp.worldBound.yMax>player.worldBound.yMax+1)throw new Exception("HP overflow "+side);}
- if(ui.Root.Q<Label>("left-name").resolvedStyle.color.r>.5f)throw new Exception("Lobby stylesheet leaked white name into HUD");
+ if(ui.Root.Q<Label>("ball-message").resolvedStyle.color.r>.5f)throw new Exception("Lobby stylesheet leaked white text into HUD");
  }
  var texture=ScreenCapture.CaptureScreenshotAsTexture();
  var pixels=texture.GetPixels32();bool nonBlack=false;for(int i=0;i<pixels.Length;i+=97)if(pixels[i].r>40||pixels[i].g>40||pixels[i].b>40){nonBlack=true;break;}

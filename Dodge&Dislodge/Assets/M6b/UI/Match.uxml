@@ -2,13 +2,14 @@
     <ui:Style src="Match.uss" />
     <ui:VisualElement name="match-ui" class="match-ui" picking-mode="Ignore">
         <ui:VisualElement name="hud" class="hud" picking-mode="Ignore">
+            <!-- HUD v004: hearts pill tucked under a square portrait well; no name labels (names: result screen only). -->
             <ui:VisualElement name="left-card" class="player-card left-card">
-                <ui:VisualElement name="left-avatar" class="avatar paper" />
-                <ui:VisualElement class="player-data"><ui:VisualElement class="hp-strip paper"><ui:VisualElement name="left-hp" class="hp blue" /></ui:VisualElement><ui:Label name="left-name" class="player-name" /></ui:VisualElement>
+                <ui:VisualElement name="left-hp-pill" class="d3 d3-r31 hp-pill"><ui:VisualElement name="left-hp" class="hp blue" /></ui:VisualElement>
+                <ui:VisualElement name="left-avatar" class="d3 d3-r27 avatar"><ui:VisualElement class="avatar-well" /><ui:VisualElement name="left-portrait-clip" class="portrait-clip" /></ui:VisualElement>
             </ui:VisualElement>
             <ui:VisualElement name="right-card" class="player-card right-card">
-                <ui:VisualElement class="player-data"><ui:VisualElement class="hp-strip paper"><ui:VisualElement name="right-hp" class="hp orange" /></ui:VisualElement><ui:Label name="right-name" class="player-name" /></ui:VisualElement>
-                <ui:VisualElement name="right-avatar" class="avatar paper" />
+                <ui:VisualElement name="right-hp-pill" class="d3 d3-r31 hp-pill"><ui:VisualElement name="right-hp" class="hp orange" /></ui:VisualElement>
+                <ui:VisualElement name="right-avatar" class="d3 d3-r27 avatar"><ui:VisualElement class="avatar-well" /><ui:VisualElement name="right-portrait-clip" class="portrait-clip" /></ui:VisualElement>
             </ui:VisualElement>
             <ui:VisualElement name="scoreboard" class="scoreboard">
                 <ui:VisualElement class="paper score-paper">
@@ -20,18 +21,16 @@
                 <ui:Label name="shrink" class="warning-pill" />
             </ui:VisualElement>
             <ui:VisualElement name="local-kit" class="local-kit">
-                <ui:VisualElement class="paper inventory">
-                    <ui:VisualElement class="inventory-row">
-                        <ui:VisualElement class="item"><ui:Label text="Q" class="key" /><ui:Label name="q-icon" class="item-icon" /><ui:Label name="q-item" class="item-name" /></ui:VisualElement>
-                        <ui:VisualElement class="item item-e"><ui:Label text="E" class="key" /><ui:Label name="e-icon" class="item-icon" /><ui:Label name="e-item" class="item-name" /></ui:VisualElement>
-                    </ui:VisualElement>
+                <ui:VisualElement class="d3 d3-r24 inventory">
+                    <ui:VisualElement class="item item-q"><ui:Label name="q-icon" class="item-icon" /><ui:Label name="q-item" class="item-name" /><ui:Label text="Q" class="keycap item-key" /></ui:VisualElement>
+                    <ui:VisualElement class="item-divider" />
+                    <ui:VisualElement class="item item-e"><ui:Label name="e-icon" class="item-icon" /><ui:Label name="e-item" class="item-name" /><ui:Label text="E" class="keycap item-key" /></ui:VisualElement>
                 </ui:VisualElement>
-                <ui:VisualElement class="paper dash"><ui:Label text="C" class="key" /><ui:Label text="DASH" class="small-label" /><ui:Label name="dash-time" class="dash-time" /></ui:VisualElement>
             </ui:VisualElement>
-            <ui:Label name="utility-status" class="utility-status pill" />
-            <ui:VisualElement name="ball-context" class="ball-context paper"><ui:VisualElement name="ball-icon" class="ball-icon" /><ui:Label name="ball-message" /></ui:VisualElement>
+            <ui:VisualElement name="utility-status" class="d3 d3-r22 utility-frame"><ui:Label name="utility-text" class="utility-text" /></ui:VisualElement>
+            <ui:VisualElement name="ball-context" class="d3 d3-r34 ball-context"><ui:VisualElement name="ball-ring" class="ball-ring" /><ui:VisualElement name="ball-icon" class="ball-icon" /><ui:Label name="ball-key" text="F" class="keycap ball-key" /><ui:Label name="ball-message" /></ui:VisualElement>
             <ui:VisualElement name="charge" class="charge" picking-mode="Ignore"><ui:VisualElement class="meter"><ui:VisualElement name="charge-fill" class="fill" /></ui:VisualElement><ui:Label text="CHARGE" class="pill small-label" /></ui:VisualElement>
-            <ui:Button name="match-menu" text="ESC   MENU" class="menu-button" />
+            <ui:Button name="match-menu" class="menu-button"><ui:Label text="ESC" class="keycap esc-key" /></ui:Button>
         </ui:VisualElement>
         <ui:VisualElement name="overlay" class="overlay">
             <ui:VisualElement name="overlay-card" class="overlay-card paper">

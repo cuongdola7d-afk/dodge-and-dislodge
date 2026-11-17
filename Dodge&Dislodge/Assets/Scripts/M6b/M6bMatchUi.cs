@@ -27,8 +27,9 @@ namespace DodgeDislodge.M6b
         public bool RetainGameplay => Ready && hadGameplay && !dismissed &&
             (c?.Recovery?.IsRecovering == true || c?.Recovery?.LocalStopped == true || c?.Session == null);
         public VisualElement Root => root;
-        M6bPlayerNameTags nameTags;
-        public bool OverheadNamesActive=>nameTags&&nameTags.Visible;
+        // HUD v004 shows no player names in the match (portraits + hearts only). While this UI exists it also hides
+        // M0aCapsule's IMGUI debug name label. Local presentation only; no network data.
+        public bool HidesCapsuleNameTag => Ready;
 
         M0aSessionController c;
         M6aFrontend frontend;
@@ -40,7 +41,9 @@ namespace DodgeDislodge.M6b
         readonly M6bInputFence inputFence = new M6bInputFence();
         readonly string[] names = { "Player", "Player" };
         readonly string[] ids = { "", "" };
-        readonly UnityEngine.UIElements.Image[][] hearts = new UnityEngine.UIElements.Image[2][];
+        readonly M6bHeart[][] hearts = new M6bHeart[2][];
+        readonly int[] shownHp = { -1, -1 };
+        string heartScope = "";
         M0bMatchSnapshot snapshot;
         M0cRecoverySnapshot recovery;
         M0bMatchState live;
@@ -69,9 +72,8 @@ namespace DodgeDislodge.M6b
             if (frontend.Theme.Font != null) root.style.unityFont = frontend.Theme.Font;
             root.style.color = frontend.Theme.Ink;
             root.Query<VisualElement>(className: "paper").ForEach(x => x.style.backgroundColor = frontend.Theme.Paper);
-            Image("left-avatar", frontend.Theme.BluePortrait); Image("right-avatar", frontend.Theme.OrangePortrait); Image("ball-icon", frontend.Theme.BallIcon);
+            Image("ball-icon", frontend.Theme.BallIcon);
             InitializeHudStyle();
-            nameTags=gameObject.AddComponent<M6bPlayerNameTags>();nameTags.Initialize(hud,c);
             // HUD is informational: only the menu button accepts UI events. Bounds still gate gameplay clicks.
             hud.Query<VisualElement>().ForEach(x => x.pickingMode = PickingMode.Ignore);
             menuButton = root.Q<Button>("match-menu"); menuButton.pickingMode = PickingMode.Position;
@@ -86,10 +88,9 @@ namespace DodgeDislodge.M6b
             }
             for (int side = 0; side < 2; side++)
             {
-                hearts[side] = new UnityEngine.UIElements.Image[M0bMatchRules.MaximumHp];
+                hearts[side] = new M6bHeart[M0bMatchRules.MaximumHp];
                 var row = E(side == 0 ? "left-hp" : "right-hp");
-                for (int i = 0; i < hearts[side].Length; i++)
-                { var heart = new UnityEngine.UIElements.Image { pickingMode = PickingMode.Ignore, scaleMode = ScaleMode.ScaleToFit }; heart.AddToClassList("heart"); row.Add(heart); hearts[side][i] = heart; }
+                for (int i = 0; i < hearts[side].Length; i++) { var heart = new M6bHeart(side == 1); row.Add(heart); hearts[side][i] = heart; }
             }
             root.style.display = DisplayStyle.None;
             Subscribe();
@@ -269,13 +270,8 @@ namespace DodgeDislodge.M6b
             for (int side = 0; side < 2; side++)
             {
                 string prefix = side == 0 ? "left" : "right";
-                Text(prefix + "-name", names[side]); Text(prefix + "-score", snapshot.Slot(side).Wins.ToString());
-                for (int i = 0; i < hearts[side].Length; i++)
-                {
-                    bool empty = i >= snapshot.Slot(side).Hp;
-                    hearts[side][i].EnableInClassList("empty", empty);
-                    if (hudStyle) hearts[side][i].image = empty ? hudStyle.EmptyHeart : side == 0 ? hudStyle.BlueHeart : hudStyle.CoralHeart;
-                }
+                Text(prefix + "-score", snapshot.Slot(side).Wins.ToString());
+                RenderHearts(side);
                 E(prefix + "-hp").tooltip = "HP " + snapshot.Slot(side).Hp + "/" + M0bMatchRules.MaximumHp;
                 RenderPortrait(side, prefix);
             }
@@ -288,12 +284,11 @@ namespace DodgeDislodge.M6b
             if (localSlot < 0) return;
             var peer = snapshot.Utilities.Peer(localSlot);
             Item("q", peer.Q); Item("e", peer.E);
-            Text("dash-time", !motion.Enabled ? "—" : motion.DashCooldown > 0 ? motion.DashCooldown.ToString("F1") + "s" : "READY");
             string utility = peer.Healing ? "HEALING " + Math.Max(0, peer.HealDeadline - game).ToString("F1") + "s" : "";
             if (peer.Glove) utility += (utility.Length > 0 ? "  •  " : "") + "GLOVE READY";
             if (motion.Enabled && M4bRules.InGlue(snapshot.Utilities, motion.Feet, game)) utility += (utility.Length > 0 ? "  •  " : "") + "IN GLUE";
-            Text("utility-status", utility); Show("utility-status", utility.Length > 0);
-            Text("ball-message", BallMessage());
+            Text("utility-text", utility); Show("utility-status", utility.Length > 0);
+            RenderBall();
         }
         void Item(string prefix, M4bItem item)
         {
@@ -301,20 +296,25 @@ namespace DodgeDislodge.M6b
             Text(prefix + "-item", kind == M4bKind.None ? "—" : kind == M4bKind.Heal ? "HEALPACK" : kind == M4bKind.Glove ? "POWER GLOVE" : "GLUE");
             RenderItemIcon(prefix, kind);
         }
-        string BallMessage()
+        // HUD v004 ball pill: short text, inner ring colour by whose turn it is, optional key cap, seconds in that colour.
+        public enum BallTone { Neutral, Mine, Theirs }
+        public struct BallView { public string Text, Key; public BallTone Tone; public double Seconds; }
+        BallView View(string text, BallTone tone, double seconds = -1, string key = null) => new BallView { Text = text, Tone = tone, Seconds = seconds, Key = key };
+        internal BallView BallStatus()
         {
             var ball = snapshot.Ball; var loop = ball.Loop;
-            if (snapshot.Phase != M0bPhase.Playing) return "GET READY";
-            if (M4bPrototype.Instance?.PickupInputBlocked == true) return "GLUE: LEFT CLICK TO PLACE • RIGHT CLICK TO CANCEL";
+            if (snapshot.Phase != M0bPhase.Playing) return View("GET READY", BallTone.Neutral);
+            if (M4bPrototype.Instance?.PickupInputBlocked == true) return View("LMB PLACE • RMB CANCEL", BallTone.Neutral);
             bool yours = loop.ReceiverSlot == localSlot;
             if (ball.Mode == M0dBallMode.Held)
-                return loop.HolderSlot == localSlot ? "THROW IN " + M6bPresentation.Seconds(loop.PreparationRemaining(game)) + "s" : "OPPONENT HOLDING THE BALL";
+                return loop.HolderSlot == localSlot ? View("THROW IN", BallTone.Mine, loop.PreparationRemaining(game)) : View("OPPONENT'S BALL", BallTone.Theirs);
             if (motion.Enabled && M2BallRules.CanPickup(snapshot, localSlot, motion.Feet))
-                return "F  PICK UP" + (loop.PickupWindowStarted ? " • " + M6bPresentation.Seconds(loop.PickupRemaining(game)) + "s" : "");
-            if (loop.ControlActive) return (loop.ControlSlot == localSlot ? "YOUR CONTROL • " : "OPPONENT CONTROL • ") + M6bPresentation.Seconds(loop.PreparationRemaining(game)) + "s";
-            if (loop.PickupWindowStarted) return (yours ? "YOUR PICKUP • " : "OPPONENT PICKUP • ") + M6bPresentation.Seconds(loop.PickupRemaining(game)) + "s" + (loop.PickupTimerRunning ? "" : " • WAITING");
-            if (motion.Enabled && M4bRules.PickupReason(snapshot, localSlot, motion.Feet, game, out _) == null) return "F  PICK UP UTILITY";
-            return yours ? "YOUR BALL • WAIT FOR PICKUP" : "OPPONENT'S BALL";
+                return View("PICK UP", BallTone.Mine, loop.PickupWindowStarted ? loop.PickupRemaining(game) : -1, "F");
+            if (loop.ControlActive)
+                return loop.ControlSlot == localSlot ? View("THROW IN", BallTone.Mine, loop.PreparationRemaining(game)) : View("OPPONENT'S BALL", BallTone.Theirs);
+            if (loop.PickupWindowStarted) return View("PICKUP", yours ? BallTone.Mine : BallTone.Theirs, loop.PickupRemaining(game));
+            if (motion.Enabled && M4bRules.PickupReason(snapshot, localSlot, motion.Feet, game, out _) == null) return View("PICK UP ITEM", BallTone.Mine, -1, "F");
+            return yours ? View("YOUR BALL", BallTone.Mine) : View("OPPONENT'S BALL", BallTone.Theirs);
         }
         void RenderOverlay(bool focus)
         {

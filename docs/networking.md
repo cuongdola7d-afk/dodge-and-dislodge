@@ -56,5 +56,5 @@ Nguyên văn đầy đủ (mốc UTC, số đo, file bằng chứng): [archive/s
 - **Lỗi đã tái hiện:** Match giữ uptime trước khi bind RoomId làm đồng hồ phòng → lease hợp lệ bị coi là stale, mốc Preparing nằm ở tương lai; Windows kẹt Ready ≥ 22 s. [docs]
 - **Sửa:** đồng hồ theo phạm vi phòng (`Scripts/M0b/M0bRoomClock.cs`), bind mới mỗi phòng (`M0bMatchState.BindFreshRoomClock`), giữ đơn điệu khi reconnect (`M0cSessionRecovery.Bind`). [code: các hàm tồn tại]
 - **Đo được:** Preparing → Playing 2,98–3,02 s, đủ 3–2–1; HUD không hiện sẵn số 3. [docs]
-- **Tên trên đầu:** `M6bPlayerNameTags`, chữ đen, viền ngà 0,35 (`Scripts/M6b/M6bPlayerNameTags.cs:21`). [code]
+- **Tên trên đầu:** bỏ từ HUD v004 (2026-11-17; `M6bPlayerNameTags.cs` đã xóa, nhãn IMGUI của `M0aCapsule` bị chặn khi có UI trận). Tên người chơi vẫn đồng bộ và hiện ở Room Lobby và màn kết quả. [code]
 - **Giới hạn:** Editor + Windows cùng máy, phòng MPS/DA thật; UI scripted; chưa hai máy. [docs]

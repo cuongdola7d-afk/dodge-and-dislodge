@@ -21,7 +21,7 @@ literal_ids = set(re.findall(r'\b(?:E|L|Text|Show|Fill|Image)\("([\w-]+)"\s*[,)]
 literal_ids.update(re.findall(r'\.Q(?:<\w+>)?\("([\w-]+)"', source))
 literal_ids.update(["left-hp", "right-hp"])
 for prefix in ("left", "right"):
-    literal_ids.update(prefix + suffix for suffix in ("-name", "-score", "-hp"))
+    literal_ids.update(prefix + suffix for suffix in ("-score", "-hp"))  # HUD v004: no in-match name labels
 for prefix in ("q", "e"):
     literal_ids.update(prefix + suffix for suffix in ("-item", "-icon"))
 for prefix in ("result-left", "result-right"):

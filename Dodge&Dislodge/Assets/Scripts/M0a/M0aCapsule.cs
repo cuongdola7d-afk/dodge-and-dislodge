@@ -121,7 +121,7 @@ namespace DodgeDislodge.M0a
         private void OnGUI()
         {
             if (LobbyHidesNameTag) return;
-            if (DodgeDislodge.M6b.M6bMatchUi.Instance?.OverheadNamesActive == true) return;
+            if (DodgeDislodge.M6b.M6bMatchUi.Instance?.HidesCapsuleNameTag == true) return; // HUD v004: no in-match names
             if (!IsSpawned || Camera.main == null) return;
             var point = Camera.main.WorldToScreenPoint(transform.position + Vector3.up * 1.5f);
             if (point.z <= 0) return;

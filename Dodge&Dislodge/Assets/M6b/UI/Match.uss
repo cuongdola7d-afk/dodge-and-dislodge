@@ -152,3 +152,70 @@ Button:disabled { opacity: 0.55; }
 .match-ui .player-data .player-name { font-size: 18px; height: 26px; letter-spacing: 0; }
 .match-ui .dash .small-label { font-size: 17px; height: 22px; min-height: 22px; }
 .match-ui .charge .pill { font-size: 17px; padding: 1px 5px; }
+
+/* HUD v004 (2026-11-17). 1920x1080 reference px, scaled by the panel. Score box, clock, NEXT SHRINK, stamina ring and
+   CHARGE keep their earlier rules. Overlay/menus do not use any class below.
+   "3D" frame (class d3; layers inserted by M6bHudShapes.Decorate): no dark outline, cream face #FFF8EC, inner top
+   highlight (white 95 %, 4px), inner bottom shade (rgba(176,146,104,.28), 7px), solid lip #D9C7A6 (6px), soft drop
+   shadow (9-slice HudShadow.png: black 35 %, blur 18px). */
+.match-ui .d3 { overflow: visible; border-width: 0; background-color: rgba(0,0,0,0); }
+.match-ui .d3-shadow { position: absolute; left: -40px; right: -40px; top: -34px; bottom: -48px; background-image: url("/Assets/Art/UI/GymHud_v004/HudShadow.png"); -unity-slice-left: 64; -unity-slice-right: 64; -unity-slice-top: 64; -unity-slice-bottom: 64; }
+.match-ui .d3-base { position: absolute; left: 0; right: 0; top: 0; bottom: 0; background-color: rgb(217,199,166); }
+.match-ui .d3-face { position: absolute; left: 0; right: 0; top: 0; bottom: 6px; background-color: rgb(255,248,236); border-top-width: 4px; border-top-color: rgba(255,255,255,0.95); border-bottom-width: 7px; border-bottom-color: rgba(176,146,104,0.28); }
+.match-ui .d3-r22 > .d3-base, .match-ui .d3-r22 > .d3-face { border-radius: 22px; }
+.match-ui .d3-r24 > .d3-base, .match-ui .d3-r24 > .d3-face { border-radius: 24px; }
+.match-ui .d3-r27 > .d3-base, .match-ui .d3-r27 > .d3-face { border-radius: 27px; }
+.match-ui .d3-r31 > .d3-base, .match-ui .d3-r31 > .d3-face { border-radius: 31px; }
+.match-ui .d3-r34 > .d3-base, .match-ui .d3-r34 > .d3-face { border-radius: 34px; }
+
+/* Player cards: portrait 112 (+6 lip), hearts pill tucked 26px under it; mirrored on the right. */
+.match-ui .player-card { top: 24px; width: 286px; height: 124px; padding: 0; border-width: 0; background-color: rgba(0,0,0,0); flex-direction: row; align-items: flex-start; }
+.match-ui .left-card { left: 28px; } .match-ui .right-card { right: 28px; }
+.match-ui .avatar { position: absolute; top: 0; width: 112px; height: 118px; min-width: 0; min-height: 0; padding: 0; border-width: 0; border-radius: 0; background-color: rgba(0,0,0,0); overflow: visible; }
+.match-ui .left-card .avatar { left: 0; } .match-ui .right-card .avatar { right: 0; }
+.match-ui .avatar-well { position: absolute; left: 8px; right: 8px; top: 8px; bottom: 14px; border-radius: 20px; border-top-width: 4px; border-top-color: rgba(60,40,10,0.12); border-bottom-width: 2px; border-bottom-color: rgba(255,255,255,0.7); }
+.match-ui .left-card .avatar-well { background-color: rgb(207,226,255); }
+.match-ui .right-card .avatar-well { background-color: rgb(255,220,194); }
+.match-ui .portrait-clip { position: absolute; left: 8px; right: 8px; top: -2px; bottom: 14px; overflow: hidden; border-bottom-left-radius: 20px; border-bottom-right-radius: 20px; }
+/* Portrait image 124px, bottom on the well bottom (neck cut), shifted 6px toward the face side so the 3/4 face sits
+   in the middle of the 96px well; the tallest hair may poke up to 10px above the well (clip top). */
+.match-ui .hud-portrait { position: absolute; bottom: 0; width: 124px; height: 124px; }
+.match-ui .left-card .hud-portrait { left: -20px; }
+.match-ui .right-card .hud-portrait { left: -8px; scale: -1 1; }
+.match-ui .hp-pill { position: absolute; top: 25px; width: 200px; height: 68px; }
+.match-ui .left-card .hp-pill { left: 86px; } .match-ui .right-card .hp-pill { right: 86px; }
+.match-ui .hp-pill .hp { position: absolute; top: 0; bottom: 6px; height: auto; flex-direction: row; justify-content: center; align-items: center; }
+.match-ui .left-card .hp { left: 42px; right: 18px; } .match-ui .right-card .hp { left: 18px; right: 42px; }
+.match-ui .hp-pill .heart { width: 40px; height: 40px; min-width: 40px; margin: 0 5px; padding: 0; flex-shrink: 0; transition-property: scale; transition-duration: 0.13s; transition-timing-function: ease-out; }
+.match-ui .hp-pill .heart.pop { scale: 1.4 1.4; }
+
+/* Q/E: two 112px cells, thin divider, small navy keys sitting on the top edge, dashed ring when empty. */
+.match-ui .local-kit { left: 28px; bottom: 28px; }
+.match-ui .inventory { position: relative; width: 226px; height: 114px; padding: 0 0 6px 0; border-radius: 0; flex-direction: row; }
+.match-ui .inventory .item { width: 112px; height: 108px; align-items: center; justify-content: center; border-left-width: 0; }
+.match-ui .item-divider { width: 2px; height: 58px; align-self: center; margin-bottom: 6px; background-color: rgba(176,146,104,0.38); }
+.match-ui .inventory .item-icon { width: 86px; height: 86px; margin: 0; -unity-background-scale-mode: scale-to-fit; color: rgba(0,0,0,0); }
+.match-ui .inventory .item-icon.empty { opacity: 1; }
+.match-ui .empty-ring { position: absolute; width: 58px; height: 58px; left: 27px; top: 25px; }
+.match-ui .keycap { background-color: rgb(29,51,99); color: rgb(255,255,255); border-width: 0; border-bottom-width: 4px; border-bottom-color: rgb(11,22,48); border-radius: 8px; height: 31px; min-width: 30px; padding: 0 9px; margin: 0; font-size: 19px; -unity-text-align: middle-center; }
+.match-ui .item-key { position: absolute; top: -15px; left: 41px; }
+
+/* Utility state (HEALING / GLOVE READY / IN GLUE) above Q/E. */
+.match-ui .utility-frame { position: absolute; left: 28px; bottom: 172px; height: 48px; padding: 0 20px 6px 20px; justify-content: center; }
+.match-ui .utility-text { font-size: 19px; color: rgb(22,38,74); -unity-text-align: middle-center; white-space: nowrap; }
+
+/* Ball pill: narrow, inner 4px ring (blue = mine, orange = opponent, navy = neutral), big ball icon on the left. */
+.match-ui .ball-context { bottom: 28px; left: 50%; width: auto; min-width: 0; min-height: 0; height: 74px; translate: -50% 0; padding: 0 32px 6px 16px; flex-direction: row; align-items: center; justify-content: center; border-width: 0; border-radius: 0; background-color: rgba(0,0,0,0); transition-property: opacity; transition-duration: 0.18s; }
+.match-ui .ball-ring { position: absolute; left: 5px; right: 5px; top: 5px; bottom: 11px; border-width: 4px; border-radius: 29px; border-color: rgb(29,51,99); }
+.match-ui .ball-context.mine .ball-ring { border-color: rgb(30,111,224); }
+.match-ui .ball-context.theirs .ball-ring { border-color: rgb(242,106,27); }
+.match-ui .ball-context.dim { opacity: 0.55; }
+.match-ui .ball-context .ball-icon { width: 50px; height: 50px; margin: 0 12px 0 0; flex-shrink: 0; }
+.match-ui .ball-key { margin: 0 10px 0 0; flex-shrink: 0; }
+.match-ui #ball-message { font-size: 26px; color: rgb(22,38,74); white-space: nowrap; flex-shrink: 0; -unity-text-align: middle-left; }
+
+/* Settings: round gear button, translucent navy, faint white rim, small ESC key on its top-left. */
+.match-ui .menu-button { right: 28px; bottom: 28px; width: 76px; height: 76px; min-height: 0; padding: 0; margin: 0; border-radius: 38px; border-width: 2px; border-color: rgba(255,255,255,0.55); background-color: rgba(22,38,74,0.62); font-size: 1px; overflow: visible; }
+.match-ui .menu-button:hover, .match-ui .menu-button:focus { border-width: 2px; border-color: rgb(255,255,255); }
+.match-ui .menu-button .gear { position: absolute; left: 17px; top: 17px; width: 38px; height: 38px; }
+.match-ui .esc-key { position: absolute; left: -12px; top: -12px; height: 23px; min-width: 0; padding: 0 6px; font-size: 13px; border-radius: 6px; border-bottom-width: 3px; }

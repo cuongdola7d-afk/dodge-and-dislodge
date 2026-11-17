@@ -11,6 +11,7 @@ namespace DodgeDislodge.M6b
     public sealed partial class M6bMatchUi
     {
         M6bHudStyle hudStyle;
+        M6bHudPortraits portraits;
         M6bStaminaRing staminaRing;
         M1Movement staminaBody;
         string staminaIdentity = "";
@@ -32,13 +33,19 @@ namespace DodgeDislodge.M6b
             root.Query<VisualElement>(className: "blue").ForEach(x => x.style.color = hudStyle.Blue);
             root.Query<VisualElement>(className: "orange").ForEach(x => x.style.color = hudStyle.Orange);
             E("right-hp").style.color = hudStyle.Coral;
-            Image("left-avatar", null); Image("right-avatar", null);
+            // HUD v004: 3D frames, pre-painted portraits per hair style (left as painted, right mirrored by USS),
+            // dashed empty item rings and the gear on the match-menu button.
+            foreach (var frame in hud.Query(className: "d3").ToList()) M6bHudShapes.Decorate(frame);
+            portraits = Resources.Load<M6bHudPortraits>("HudPortraits");
+            if (!portraits) Debug.LogError("[HUD] Missing Resources/HudPortraits (run tools/art/import_portraits.py)");
             for (int side = 0; side < 2; side++)
             {
-                var picture = new UnityEngine.UIElements.Image { name = side == 0 ? "left-portrait" : "right-portrait", scaleMode = ScaleMode.ScaleToFit, pickingMode = PickingMode.Ignore };
-                picture.style.width = Length.Percent(100); picture.style.height = Length.Percent(100);
-                E(side == 0 ? "left-avatar" : "right-avatar").Add(picture); portraitImages[side] = picture;
+                var picture = new UnityEngine.UIElements.Image { name = side == 0 ? "left-hud-portrait" : "right-hud-portrait", scaleMode = ScaleMode.ScaleToFit, pickingMode = PickingMode.Ignore };
+                picture.AddToClassList("hud-portrait");
+                E(side == 0 ? "left-portrait-clip" : "right-portrait-clip").Add(picture); portraitImages[side] = picture;
             }
+            foreach (string prefix in new[] { "q", "e" }) E(prefix + "-icon").parent.Add(new M6bDashedRing { name = prefix + "-empty" });
+            E("match-menu").Add(new M6bGear());
             staminaRing = new M6bStaminaRing { Style = hudStyle };
             hud.Add(staminaRing);
             var follower = GetComponent<M6bHudFollower>() ?? gameObject.AddComponent<M6bHudFollower>();
@@ -48,12 +55,13 @@ namespace DodgeDislodge.M6b
         void ApplyHudFonts()
         {
             // Static real 700/800 faces; no synthetic emboldening or outline substitute.
-            if (hudStyle.BodyFont) { hud.style.unityFont = hudStyle.BodyFont; hud.style.unityFontDefinition = FontDefinition.FromFont(hudStyle.BodyFont); }
+            // HUD v004: every HUD label uses the scoreboard face (Baloo 2 ExtraBold). CHARGE keeps its earlier treatment.
+            var face = hudStyle.HeadingFont ? hudStyle.HeadingFont : hudStyle.BodyFont;
+            if (face) { hud.style.unityFont = face; hud.style.unityFontDefinition = FontDefinition.FromFont(face); }
             hud.Query<Label>().ForEach(label => label.style.unityFontStyleAndWeight = FontStyle.Normal);
-            foreach (string cls in new[] { "game-title", "score", "score-divider", "round", "round-clock", "key", "dash-time", "player-name", "warning-pill", "small-label", "utility-status" })
-                hud.Query<Label>(className: cls).ForEach(label => M6bHudTypography.Apply(label,hudStyle.HeadingFont));
-            M6bHudTypography.Apply(E("charge"),hudStyle.HeadingFont);
-            M6bHudTypography.Apply(L("ball-message"),hudStyle.HeadingFont);
+            var charge = E("charge");
+            hud.Query<Label>().ForEach(label => { if (!charge.Contains(label)) M6bHudTypography.Apply(label, hudStyle.HeadingFont); });
+            M6bHudTypography.Apply(charge,hudStyle.HeadingFont);
             M6bHudTypography.Apply(L("overlay-timer"),hudStyle.HeadingFont);
         }
 
@@ -101,8 +109,9 @@ namespace DodgeDislodge.M6b
         void RenderPortrait(int side, string prefix)
         {
             if (!hudStyle) return;
+            // Hair style + sex of the player on this side, from the replicated identity (no new network data).
             var identity = FindIdentity(snapshot.Slot(side).AuthenticationId.ToString());
-            var texture = identity ? (identity.CharacterChoice == 1 ? hudStyle.FemalePortrait : hudStyle.MalePortrait) : null;
+            var texture = identity && portraits ? portraits.Find(identity.HairId, identity.CharacterChoice) : null;
             if (portraitTextures[side] == texture) return;
             portraitTextures[side] = texture; portraitImages[side].image = texture;
         }
@@ -112,8 +121,35 @@ namespace DodgeDislodge.M6b
             if (iconKinds[index] == kind) return;
             iconKinds[index] = kind;
             Texture2D texture = !hudStyle ? null : kind == M4bKind.Heal ? hudStyle.HealIcon : kind == M4bKind.Glove ? hudStyle.GloveIcon : kind == M4bKind.Glue ? hudStyle.GlueIcon : null;
-            Image(prefix + "-icon", texture); Text(prefix + "-icon", texture ? "" : "·");
+            Image(prefix + "-icon", texture); Text(prefix + "-icon", "");
             E(prefix + "-icon").EnableInClassList("empty", kind == M4bKind.None);
+            Show(prefix + "-empty", !texture);
+        }
+        // Lost hearts first pop once, then turn flat grey. Resets per room/match/round so a new round does not animate.
+        void RenderHearts(int side)
+        {
+            string key = snapshot.RoomId + "/" + snapshot.Loop.MatchGeneration + "/" + snapshot.Round;
+            if (key != heartScope) { heartScope = key; shownHp[0] = shownHp[1] = -1; }
+            var row = hearts[side]; int hp = Mathf.Clamp(snapshot.Slot(side).Hp, 0, row.Length), before = shownHp[side];
+            if (before > hp)
+                for (int i = hp; i < before; i++)
+                {
+                    var heart = row[i]; heart.AddToClassList("pop");
+                    heart.schedule.Execute(() => { heart.RemoveFromClassList("pop"); heart.Lost = true; }).StartingIn(130);
+                }
+            else if (before != hp)
+                for (int i = 0; i < row.Length; i++) { row[i].RemoveFromClassList("pop"); row[i].Lost = i >= hp; }
+            shownHp[side] = hp;
+        }
+        void RenderBall()
+        {
+            var view = BallStatus(); var pill = E("ball-context");
+            string colour = view.Tone == BallTone.Theirs ? "#F26A1B" : "#1E6FE0";
+            Text("ball-message", view.Seconds >= 0 ? view.Text + " <color=" + colour + ">" + M6bPresentation.Seconds(view.Seconds) + "s</color>" : view.Text);
+            pill.EnableInClassList("mine", view.Tone == BallTone.Mine); pill.EnableInClassList("theirs", view.Tone == BallTone.Theirs);
+            Show("ball-key", view.Key != null); if (view.Key != null) Text("ball-key", view.Key);
+            // Last 3 seconds: gentle blink (opacity transition in Match.uss).
+            pill.EnableInClassList("dim", view.Seconds >= 0 && view.Seconds <= 3 && ((int)(game * 3)) % 2 == 1);
         }
         void ResetStamina()
         {

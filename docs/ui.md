@@ -24,21 +24,40 @@
 - Công cụ: `Editor/RoomLobbyTools.cs`, `RoomLobbyMotionTools.cs`, `RoomLobbyChecks` (Play Mode). Prepare chỉ chạy trong bản sao project. [code: file; docs: quy tắc]
 - Lỗi thời trong archive: mục Room Lobby v001 nói lobby "không có dữ liệu cosmetic qua mạng" — không còn đúng.
 
-## HUD trận — Gym HUD v003 + typography v001
+## HUD trận — HUD v004 (lần sửa 009, 2026-11-17)
 
-Kích thước thực tế trong `M6b/UI/Match.uss` [code]:
+Giữ nguyên từ v003: ô tỉ số, đồng hồ, pill NEXT SHRINK, vòng stamina, nhãn CHARGE. Mọi số đo là px ở độ phân giải tham chiếu 1920×1080 (PanelSettings `M6a/FrontendPanel.asset`: Scale With Screen Size, match 0,5), khối `/* HUD v004 */` trong `M6b/UI/Match.uss:156-221` [code]. Không đổi dữ liệu mạng; protocol vẫn 5.
 
-| Phần tử | Giá trị | Dòng |
+| Phần | Thiết kế | Nguồn |
 |---|---|---|
-| Scoreboard | rộng 384 | `:125` |
-| Score paper | cao 100 | `:128` |
-| Hàng | 24 / 38 / 20, cỡ chữ 27 / 58 / 19 | `:129-133` |
-| Inventory | 316 × 136 | `:136` |
-| Dash | 90 × 108 (rule cũ 136×100 ở `:105` bị ghi đè, nên xóa) | `:141` |
+| Khung "3D" dùng chung (class `d3`) | Không viền tối. Mặt kem `#FFF8EC`; dải sáng trong mép trên trắng 95 % 4px; dải tối trong mép dưới rgba(176,146,104,.28) 7px; gờ đáy `#D9C7A6` 6px; bóng đổ 9-slice `Art/UI/GymHud_v004/HudShadow.png` (đen ~35 %, blur 18px, lệch xuống ~7px). Ba lớp được chèn bằng `M6bHudShapes.Decorate`; bo góc qua class `d3-r22/24/27/31/34` | `Match.uss:160-169`, `Scripts/M6b/M6bHudShapes.cs`, `tools/art/hud_v004_shadow.py` |
+| Thẻ người chơi | Ô chân dung 112×112 (+ gờ 6), bo 27; lòng ô lõm màu đội (xanh `#CFE2FF` trái, cam `#FFDCC2` phải). Pill tim 200×68 chui 26px dưới mép ô. Không còn tên dưới thẻ | `Match.uss:172-191`, `Match.uxml` |
+| Chân dung | Ảnh vẽ sẵn theo kiểu tóc (`Resources/HudPortraits.asset` → `Art/UI/Portraits_v001/<hairId>.png`), chọn theo `HairId` + giới của người ở slot đó (đọc từ `M0aCapsule`, đã đồng bộ); thiếu ảnh → tóc mặc định của giới đó. Ảnh 124px, đáy trùng đáy lòng ô, dịch 6px về phía mặt; trái giữ nguyên (quay phải), phải lật ngang (`scale: -1 1`). Khung cắt mép dưới, đỉnh tóc được nhô tối đa 10px. Quy trình ảnh: [art-pipeline.md](art-pipeline.md#chân-dung-hud) | `M6bHudPresentation.RenderPortrait`, `M6bHudPortraits.cs`, `Match.uss:180-184` |
+| Tim | Vector (`M6bHeart`, Painter2D), đặc, không viền, không điểm chói, gradient trên→dưới: xanh `#3E8BF2→#1F63D0` (trái), đỏ `#FF5A4C→#E03A30` (phải); mất máu: tim nảy 1,4 lần trong 0,13 s rồi thành kem xám `#E6DCC8`. Không nảy khi sang round mới | `M6bHudShapes.cs`, `M6bHudPresentation.RenderHearts`, `Match.uss:190-191` |
+| Q/E | Khung 3D 226×114, hai ô 112 + vạch ngăn 2px; phím nhỏ navy `#1D3363`, gờ `#0B1630`, đặt đè mép trên; icon 3D cũ (HudStyle Heal/Glove/Glue); ô trống: vòng nét đứt 58px, nét 4px rgba(22,38,74,.22) (`M6bDashedRing`) | `Match.uss:193-201` |
+| Trạng thái vật phẩm | HEALING / GLOVE READY / IN GLUE trong khung 3D phía trên Q/E | `Match.uss:204-205` |
+| Pill bóng | Khung 3D cao 68 (+6), rộng theo chữ, vòng trong 4px: xanh `#1E6FE0` lượt mình, cam `#F26A1B` lượt đối phương, navy trung tính; icon bóng 50px; số giây cùng màu vòng; 3 giây cuối nháy (opacity 0,55) | `M6bMatchUi.BallStatus`, `M6bHudPresentation.RenderBall`, `Match.uss:208-215` |
+| Nút menu | Tròn 76px, nền rgba(22,38,74,.62), viền trắng mờ, bánh răng trắng (`M6bGear`), phím nhỏ "ESC" góc trên trái; giữ id `match-menu` (bấm nút hoặc Esc mở menu như cũ) | `Match.uss:218-221` |
+| Font | Mọi chữ trên HUD dùng `Baloo2-ExtraBold` (`HudStyle.HeadingFont`, GUID `2699e1051a848bf41a4fb87be712d714`), tracking 0, không bold giả. CHARGE giữ cách áp font cũ. Menu/overlay không đổi | `M6bHudPresentation.ApplyHudFonts` |
+| Đã bỏ | Tên dưới thẻ, tên trên đầu (`M6bPlayerNameTags.cs` đã xóa; nhãn IMGUI `M0aCapsule.OnGUI` bị chặn qua `M6bMatchUi.HidesCapsuleNameTag`), thẻ DASH (phím C vẫn hoạt động), pill "ESC MENU" | `M0aCapsule.cs:124`, `M6bMatchUi.cs:32` |
 
-- **Font:** `Art/UI/Fonts/Baloo2/Baloo2-ExtraBold.ttf` (GUID `2699e1051a848bf41a4fb87be712d714`) qua `Resources/HudStyle` → `HeadingFont`; dùng cho tỉ số, tên, NEXT SHRINK, YOUR PICKUP, DASH/READY, CHARGE, countdown. Không thêm bold giả; tracking 0. Có glyph tiếng Việt (được kiểm trong `SessionFlowProductionTools.Run`). [code]
-- **Tên trên đầu:** `Scripts/M6b/M6bPlayerNameTags.cs`, chữ đen, viền ngà 0,35 (`:21`). [code]
+**Pill bóng — ánh xạ trạng thái** (`M6bMatchUi.BallStatus`) [code]:
+
+| Điều kiện (theo thứ tự ưu tiên) | Chữ v003 | Chữ v004 | Vòng |
+|---|---|---|---|
+| Chưa vào Playing | GET READY | GET READY | navy |
+| Đang chọn chỗ đặt keo | GLUE: LEFT CLICK TO PLACE • RIGHT CLICK TO CANCEL | LMB PLACE • RMB CANCEL | navy |
+| Mình cầm bóng | THROW IN Ns | THROW IN **Ns** | xanh |
+| Đối phương cầm bóng | OPPONENT HOLDING THE BALL | OPPONENT'S BALL | cam |
+| Mình nhặt được bóng ngay | F  PICK UP (• Ns) | phím **F** + PICK UP (**Ns** khi cửa sổ nhặt đã chạy) | xanh |
+| Quyền điều khiển của mình / đối phương | YOUR / OPPONENT CONTROL • Ns | THROW IN **Ns** / OPPONENT'S BALL | xanh / cam |
+| Cửa sổ nhặt đang chạy | YOUR / OPPONENT PICKUP • Ns (• WAITING) | PICKUP **Ns** (bỏ "WAITING") | xanh / cam |
+| Nhặt được vật phẩm | F  PICK UP UTILITY | phím **F** + PICK UP ITEM | xanh |
+| Còn lại | YOUR BALL • WAIT FOR PICKUP / OPPONENT'S BALL | YOUR BALL / OPPONENT'S BALL | xanh / cam |
+
+- **Ảnh trước/sau:** `F:/Dodge&Dislodge/DodgeDislodge_Art/Previews/Current/009_2026-11-17_hud-moi` (`SO-SANH_hud-1start`, `SO-SANH_hud-3highflight`, `SO-SANH_hud-5items`), chụp bằng `VisualCapture ... hud` (Editor Play Mode, HUD production ghép lên ảnh camera, 1920×1080, có post-processing). [code + ảnh]
+- **Quay về:** `git revert` commit HUD của lần 009 (xem CURRENT.md). Ảnh cũ `HudStyle.MalePortrait/FemalePortrait`, `BlueHeart/CoralHeart/EmptyHeart` vẫn còn trong `Art/UI/GymHud_v003/`, HUD không dùng nữa.
 - **Debug rig:** tắt mặc định; **F11** bật/tắt trong Editor/Development, hoặc `-dd-rig-debug 1` (`Scripts/M1/M1CharacterDebug.cs:9,16`). F9 là override debug local, không ghi save/mạng. [code: F11/flag; docs: F9]
 - **Chụp màn hình debug:** **F12** trong Editor/Development build (`Scripts/M6b/M6bDebugCapture.cs`); chi tiết ở [build-and-test.md](build-and-test.md). Phím debug đã dùng: F8 (đo hiệu năng), F9/F10 (tóc), F11 (rig). [code]
-- Ô tỉ số, ô thời gian, khung avatar: người dùng đã duyệt, không đổi khi không được yêu cầu. Avatar `MalePortrait.png`/`FemalePortrait.png` sinh bằng `Editor/HudArtTools.cs` `GeneratePortraits`. [docs]
-- Kiểm tra Editor: `M6bPresentationChecks`, `HudTextRasterChecks`. `Scripts/M6b/M6bHairHudChecks.cs` **không phải** công cụ Editor: nó là partial runtime của `M6bSessionFlowTrial` (chỉ có trong Editor/Development build), chạy trong lượt thử SessionFlow hai tiến trình. [code: file]
+- Ô tỉ số, ô thời gian: người dùng đã duyệt, không đổi khi không được yêu cầu. Chân dung HUD v004: ảnh vẽ sẵn theo kiểu tóc (trên); `Editor/HudArtTools.cs` (sinh `MalePortrait`/`FemalePortrait` cũ) **không chạy** — nó ghi đè `HudStyle`. [code]
+- Kiểm tra: `M6bPresentationChecks`; bộ HUD `-dd-male-check hud` (`HudGameplayChecks` + `HudTextRasterChecks`, chạy batchmode qua `M1MaleGameplayChecks.RunJumpResponseBatch` — **ghi tạm prefab fixture và `DefaultNetworkPrefabs.asset`**, nên chạy trên bản sao project). `Scripts/M6b/M6bHairHudChecks.cs` **không phải** công cụ Editor: nó là partial runtime của `M6bSessionFlowTrial` (chỉ có trong Editor/Development build), chạy trong lượt thử SessionFlow hai tiến trình. [code: file]

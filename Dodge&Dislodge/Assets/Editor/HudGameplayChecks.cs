@@ -53,15 +53,22 @@ namespace DodgeDislodge.Editor
             await Delay(.3);
             var style=Resources.Load<M6bHudStyle>("HudStyle");
             capture.FrameAudit=()=>HudChargeAudit(ui);
-            Check(style&&style.MalePortrait&&style.FemalePortrait&&style.HealIcon&&style.GloveIcon&&style.GlueIcon,"static rendered model/item assets loaded");
-            Check(style.BlueHeart&&style.CoralHeart&&style.EmptyHeart,"heart images replace font glyphs");
+            var portraits=Resources.Load<M6bHudPortraits>("HudPortraits");
+            Check(style&&style.HealIcon&&style.GloveIcon&&style.GlueIcon&&portraits&&portraits.Entries.Length>=12&&portraits.Entries.All(e=>e.Texture),"item icons and per-hair-style portraits loaded");
+            Check(ui.Root.Q("left-hp").Children().OfType<M6bHeart>().Count()==M0b.M0bMatchRules.MaximumHp&&ui.Root.Q("right-hp").Children().OfType<M6bHeart>().Count()==M0b.M0bMatchRules.MaximumHp,"vector hearts, one per HP, on both sides");
+            Texture2D Expected(int side){string id=match.Snapshot.Slot(side).AuthenticationId.ToString();var cap=new[]{left.GetComponent<M0aCapsule>(),right.GetComponent<M0aCapsule>()}.First(x=>x.AuthenticationId==id);return portraits.Find(cap.HairId,cap.CharacterChoice);}
             var originalCharge=ui.Root.Q("charge");
             Check(originalCharge.Children().First().ClassListContains("meter")&&originalCharge.Children().Last() is Label,"original charge meter precedes CHARGE label");
             var chargeLabel=originalCharge.Q<Label>();
-            Check(chargeLabel.resolvedStyle.unityFontDefinition.font!=style.BodyFont&&chargeLabel.resolvedStyle.unityFontDefinition.font!=style.HeadingFont,"charge does not inherit replacement HUD typeface");
+            // Typography v001 put CHARGE on the scoreboard face (same rule as M6bHairHudChecks.VerifyHudFonts); HUD v004 keeps it.
+            Check(chargeLabel.resolvedStyle.unityFontDefinition.font==style.HeadingFont,"CHARGE keeps the scoreboard face (Baloo 2 ExtraBold)");
             Check(ui.Root.Q<Label>("left-score").resolvedStyle.unityFontDefinition.font==style.HeadingFont&&style.HeadingFont.name=="Baloo2-ExtraBold","actual runtime scoreboard uses static Baloo 2 ExtraBold 800 font, not fallback");
             Check(style.HeadingFont.HasCharacter('Đ')&&style.HeadingFont.HasCharacter('ộ')&&style.HeadingFont.HasCharacter('9'),"heading face includes current Latin/Vietnamese and digits");
-            Check(ui.Root.Q<UnityEngine.UIElements.Image>("left-portrait").image==style.MalePortrait&&ui.Root.Q<UnityEngine.UIElements.Image>("right-portrait").image==style.FemalePortrait,"both portraits follow actual identity choices");
+            await Delay(.2);
+            Check(ui.Root.Q<UnityEngine.UIElements.Image>("left-hud-portrait").image==Expected(0)&&ui.Root.Q<UnityEngine.UIElements.Image>("right-hud-portrait").image==Expected(1)&&Expected(0)!=Expected(1),"both portraits follow the actual replicated hair style and sex");
+            Check(ui.Root.Q("right-hud-portrait").resolvedStyle.scale.value.x<0&&ui.Root.Q("left-hud-portrait").resolvedStyle.scale.value.x>0,"right portrait mirrored, left as painted (both face the centre)");
+            Check(ui.Root.Q("left-name")==null&&ui.Root.Q("right-name")==null&&ui.Root.Q("player-name-tags")==null&&ui.HidesCapsuleNameTag,"no names under the cards, no overhead names, IMGUI capsule label suppressed");
+            Check(ui.Root.Q("match-menu").Q<M6bGear>()!=null&&ui.Root.Q(className:"dash")==null,"gear menu button; dash card removed");
             Check(ui.Root.Q("left-hp").resolvedStyle.color==style.Blue&&ui.Root.Q("right-hp").resolvedStyle.color==style.Coral,"HP colours follow actual side, not local owner");
             Check(ui.Root.Q("local-stamina-ring").pickingMode==PickingMode.Ignore&&!ui.Root.Q("local-stamina-ring").focusable,"ring never takes pointer/focus");
             Check(ui.Root.Q<Button>("match-menu").focusable==false,"Esc HUD button remains unfocusable");
@@ -95,7 +102,7 @@ namespace DodgeDislodge.Editor
             await Delay(1.1);Check(!RingVisible(ui),"full stamina hides after hold + fade");
             Mark("HUD_Gameplay_Jump_Dash");drive.Input.JumpPressed=true;await Wait(()=>left.Snapshot.Jumping,"actual jump");await Delay(.1);
             drive.Input.Direction=Vector3.right;await Wait(()=>!left.Snapshot.Jumping,"landing",3);
-            drive.Input.DashPressed=true;await Delay(.2);Check(left.Snapshot.DashCooldown>0&&ui.Root.Q<Label>("dash-time").text!="READY","dash has separate live cooldown");
+            drive.Input.DashPressed=true;await Delay(.2);Check(left.Snapshot.DashCooldown>0&&ui.Root.Q("dash-time")==null,"C dash still works with no HUD dash card");
             drive.Input=default;await Delay(.3);
             capture.RecordFrames=false;
             await Pickup(0);Seed(left,0,new Vector3(-6,0,-2));drive.Input=default;drive.FaceMovement=false;drive.Input.Aim=Vector3.right;
@@ -147,7 +154,7 @@ namespace DodgeDislodge.Editor
             InjectAcceptedHit(Vector3.left*12);await RagdollStarted();await Delay(.1);Check(!RingVisible(ui),"ragdoll has no detached stamina ring");
             var generation=match.Snapshot.Bodies.Left.Generation;await RagdollRecovered(generation);await Delay(.2);
             Check((M1Movement)typeof(M6bMatchUi).GetField("staminaBody",F).GetValue(ui)==left,"recovery binds current playing body");
-            Check(ui.Root.Q("left-hp").Children().OfType<UnityEngine.UIElements.Image>().Last().image==style.EmptyHeart,"damage uses hollow lost heart sprite, not glyph or colour alone");
+            Check(ui.Root.Q("left-hp").Children().OfType<M6bHeart>().Last().Lost&&!ui.Root.Q("left-hp").Children().OfType<M6bHeart>().First().Lost,"damage turns the lost heart grey after its pop; remaining hearts stay full");
             int oldRound=match.Snapshot.Round;InjectAcceptedHit(Vector3.left*12,true);await Delay(.25);
             Check(!RingVisible(ui),"eliminated player hides ring");
             await Wait(()=>match.Snapshot.Round>oldRound&&match.Snapshot.Phase==M0b.M0bPhase.Playing,"native next round and respawn",20);await Delay(.25);
@@ -155,8 +162,7 @@ namespace DodgeDislodge.Editor
             Check(left.GetComponent<M0aCapsule>().SetCharacterChoice(1)&&right.GetComponent<M0aCapsule>().SetCharacterChoice(0),"change both cosmetic selections after round reset");await Delay(.3);
             foreach(int side in new[]{0,1})
             {
-                bool female=match.Snapshot.Slot(side).AuthenticationId.ToString()==left.GetComponent<M0aCapsule>().AuthenticationId;
-                Check(ui.Root.Q<UnityEngine.UIElements.Image>(side==0?"left-portrait":"right-portrait").image==(female?style.FemalePortrait:style.MalePortrait),"portrait follows identity on current side after round/character change "+side);
+                Check(ui.Root.Q<UnityEngine.UIElements.Image>(side==0?"left-hud-portrait":"right-hud-portrait").image==Expected(side),"portrait follows hair style + sex on current side after round/character change "+side);
             }
             Check(match.GetComponent<M4c.M4cState>().TestNear(0),"fixture near actual shrink countdown");
             await Wait(()=>match.Snapshot.Arena.Stage>=1,"production arena shrink",8);
@@ -185,9 +191,9 @@ namespace DodgeDislodge.Editor
                 var scorePaper=ui.Root.Q("scoreboard").Q(className:"score-paper").worldBound;
                 var inventory=ui.Root.Q("local-kit").Q(className:"inventory").worldBound;
                 Check(Mathf.Abs(scorePaper.width/scorePaper.height-3.84f)<.02f,"reference scoreboard ratio 3.84 at "+size);
-                Check(Mathf.Abs(inventory.width/inventory.height-316f/136)<.02f,"reference inventory ratio 2.32 at "+size);
+                Check(Mathf.Abs(inventory.width/inventory.height-226f/114)<.02f,"HUD v004 inventory ratio 226/114 at "+size);
                 var cameraData=M1Prototype.Instance.CourtCamera.GetUniversalAdditionalCameraData();
-                Check(cameraData.renderPostProcessing&&M6bGraphics.Instance.GetComponentInChildren<UnityEngine.Rendering.Volume>().sharedProfile==(high?M6bGraphics.Instance.Profile.HighGrading:M6bGraphics.Instance.Profile.LowGrading),"active quality uses correct scene grading "+high);
+                Check(cameraData.renderPostProcessing&&M6bGraphics.Instance.GetComponentInChildren<UnityEngine.Rendering.Volume>().sharedProfile==(M6bGraphics.ActiveRefinement?(high?M6bGraphics.ActiveRefinement.HighGrading:M6bGraphics.ActiveRefinement.LowGrading):(high?M6bGraphics.Instance.Profile.HighGrading:M6bGraphics.Instance.Profile.LowGrading)),"active quality uses correct scene grading (refinement profiles when enabled, as M6bGraphics.cs:103) "+high);
                 var gym=UnityEngine.Object.FindFirstObjectByType<M1ArenaLayout>();
                 var activeFloor=gym.Gym.GetComponentsInChildren<Renderer>().SelectMany(r=>r.sharedMaterials).First(m=>m.name.Contains("Maple"));
                 var activeLight=RenderSettings.sun?RenderSettings.sun:UnityEngine.Object.FindObjectsByType<Light>(FindObjectsSortMode.None).First(l=>l.type==LightType.Directional&&l.enabled&&l.name!=M6bGraphics.FillLightName);
@@ -195,7 +201,8 @@ namespace DodgeDislodge.Editor
                 Check(fills.Length==1&&fills[0].name==M6bGraphics.FillLightName&&fills[0].shadows==LightShadows.None,"one shadowless sky fill after quality switch");
                 var toy=typeof(M1ToyLook).GetField("instance",System.Reflection.BindingFlags.Static|System.Reflection.BindingFlags.NonPublic).GetValue(null);
                 var ownedKey=(Light)typeof(M1ToyLook).GetField("key",F).GetValue(toy);
-                Check(ownedKey&&ownedKey!=fills[0]&&Mathf.Abs(ownedKey.intensity-(high?M6bGraphics.Instance.Profile.HighLighting:gym.LightingOverride).KeyIntensity)<.01f,"ToyLook keeps the primary key, not the sky fill");
+                var refinedLighting=M6bGraphics.ActiveRefinement?(high?M6bGraphics.ActiveRefinement.HighLighting:M6bGraphics.ActiveRefinement.LowLighting):(high?M6bGraphics.Instance.Profile.HighLighting:null);var expectedLighting=refinedLighting?refinedLighting:gym.LightingOverride; // as M6bGraphics.cs:111 + M1ToyLook.cs:59
+                Check(ownedKey&&ownedKey!=fills[0]&&Mathf.Abs(ownedKey.intensity-expectedLighting.KeyIntensity)<.01f,"ToyLook keeps the primary key, not the sky fill");
                 File.AppendAllText(Path.Combine(M1MaleIntegrationTools.Evidence,"hud_active_look.txt"),$"{size} high={high} score={scorePaper} inventory={inventory} pipeline={UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline.name} post={cameraData.renderPostProcessing} volume={M6bGraphics.Instance.GetComponentInChildren<UnityEngine.Rendering.Volume>().sharedProfile.name} floor={activeFloor.name} albedo={UnityEditor.AssetDatabase.GetAssetPath(activeFloor.GetTexture("_BaseMap"))} key={activeLight.color}/{activeLight.intensity} ambient={RenderSettings.ambientEquatorColor} font={ui.Root.Q<Label>("left-score").resolvedStyle.unityFontDefinition} chargeFont={ui.Root.Q("charge").Q<Label>().resolvedStyle.unityFontDefinition}\n");
                 foreach(string name in new[]{"left-card","right-card","scoreboard","local-kit","ball-context","match-menu"})
                 {
@@ -205,8 +212,9 @@ namespace DodgeDislodge.Editor
                 foreach(string side in new[]{"left","right"})
                 {
                     var avatar=ui.Root.Q(side+"-avatar").worldBound;
-                    Check(Mathf.Abs(avatar.width-avatar.height)<.01f&&Mathf.Abs(avatar.width-120)<.01f,"avatar is exact 120x120 UI square "+side+" "+size);
-                    Check(ui.Root.Q(side+"-card").Q(className:"hp-strip").worldBound.height<avatar.height,"HP strip is lower than avatar "+side);
+                    // 1.5 UI units = about one screen pixel of panel rounding (112 x 0.667 = 74.67 px at 1280x720).
+                    Check(Mathf.Abs(avatar.width-112)<1.5f&&Mathf.Abs(avatar.height-118)<1.5f,"portrait frame is 112 square + 6 lip in UI units (+-1 px rounding) "+side+" "+size+" actual "+avatar.size+" root "+ui.Root.worldBound.size);
+                    Check(ui.Root.Q(side+"-card").Q(className:"hp-pill").worldBound.height<avatar.height,"hearts pill is lower than the portrait "+side);
                 }
                 foreach(string side in new[]{"left","right"})Check(ui.Root.Q(side+"-hp").worldBound.yMax<ui.Root.Q(side+"-card").worldBound.yMax,"HP fits "+side+" "+size);
                 int chargeBefore=hudChargeFrames;

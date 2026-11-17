@@ -24,12 +24,11 @@ namespace DodgeDislodge.M6b {
    var timer=hud.Root.Q<Label>("overlay-timer");
    if(timer!=null&&(timer.text=="3"||timer.text=="2"||timer.text=="1"))ObserveFont(timer,"countdown/"+timer.text);
    if(M2Prototype.Instance?.Charge.Active==true)ObserveFont(hud.Root.Q("charge").Q<Label>(),"CHARGE visible");
-   var dash=hud.Root.Q<Label>("dash-time");if(dash!=null&&dash.text!="READY")ObserveFont(dash,"dash cooldown visible");
   }
   void VerifyHudFonts(){
    var root=hud.Root;var reference=Face(root.Q<Label>("left-score"));
    if(!reference||reference!=Resources.Load<M6bHudStyle>("HudStyle").HeadingFont||reference.name!="Baloo2-ExtraBold")throw new Exception("Runtime scoreboard reference font changed");
-   var labels=new List<Label>();foreach(string id in new[]{"left-name","right-name","shrink","ball-message","dash-time","overlay-timer","player-name-0","player-name-1"})labels.Add(root.Q<Label>(id));
+   var labels=new List<Label>();foreach(string id in new[]{"shrink","ball-message","utility-text","ball-key","overlay-timer"})labels.Add(root.Q<Label>(id));
    labels.Add(root.Q("charge").Q<Label>());labels.AddRange(root.Query<Label>(className:"small-label").ToList());
    foreach(var label in labels){if(label==null||Face(label)!=reference||label.resolvedStyle.letterSpacing!=0||label.resolvedStyle.unityFontStyleAndWeight!=FontStyle.Normal)throw new Exception("HUD font mismatch "+label?.name);ObserveFont(label,"final/"+label.name+"/"+label.text);}
    var debug=FindAnyObjectByType<M1CharacterDebug>();if(debug&&debug.ShowHelp)throw new Exception("Rig debug help must be off by default");
@@ -72,7 +71,7 @@ namespace DodgeDislodge.M6b {
      await Wait(()=>!M2Prototype.Instance.Charge.Active,"R cancelled charge",2);Signal("hair-hud-demo-done");
     }else{
      InputSystem.QueueStateEvent(keyboard,new KeyboardState(Key.W,Key.C));await Delay(.12);InputSystem.QueueStateEvent(keyboard,new KeyboardState());await Delay(.6);
-     ObserveFont(hud.Root.Q<Label>("dash-time"),"dash after C");await Wait(()=>System.IO.File.Exists(PathFor("hair-hud-demo-done")),"peer charge demo",18);
+     ObserveFont(hud.Root.Q<Label>("ball-message"),"ball pill after C (HUD v004 has no dash card)");await Wait(()=>System.IO.File.Exists(PathFor("hair-hud-demo-done")),"peer charge demo",18);
     }
    }finally{
     InputSystem.QueueStateEvent(keyboard,new KeyboardState());InputSystem.QueueStateEvent(mouse,new MouseState());
