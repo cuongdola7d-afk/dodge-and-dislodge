@@ -4,6 +4,7 @@ Usage: python make_comparison.py <change folder>
 
 For every angle <goc> found in the folder:
   truoc_<goc>.png + sau_<goc>.png            -> SO-SANH_<goc>.png   (TRUOC | SAU)
+  ... + thamchieu_<goc>.png (reference copy)  -> SO-SANH_<goc>.png   (TRUOC | SAU | THAM CHIẾU)
   A_<goc>.png + B_<goc>.png [+ C_.. D_..]     -> SO-SANH_<goc>.png   (A | B | C ...)
 Optional labels: a file NHAN.txt with lines "A=text" / "truoc=text" replaces the default panel captions.
 Existing SO-SANH files are rebuilt (they are derived files); source images are never modified.
@@ -32,7 +33,7 @@ def font(size):
 
 
 def labels(folder):
-    result = {"truoc": "TRƯỚC", "sau": "SAU"}
+    result = {"truoc": "TRƯỚC", "sau": "SAU", "thamchieu": "THAM CHIẾU"}
     file = folder / "NHAN.txt"
     if file.is_file():
         for line in file.read_text(encoding="utf-8").splitlines():
@@ -70,7 +71,7 @@ def main():
     made = []
     pairs = {}
     for file in folder.glob("*.png"):
-        m = re.match(r"^(truoc|sau|[A-D])_(.+)\.png$", file.name)
+        m = re.match(r"^(truoc|sau|thamchieu|[A-D])_(.+)\.png$", file.name)
         if m:
             pairs.setdefault(m.group(2), {})[m.group(1)] = file
     for angle, found in sorted(pairs.items()):
@@ -78,7 +79,7 @@ def main():
         if len(letters) >= 2:
             keys = letters
         elif "truoc" in found and "sau" in found:
-            keys = ["truoc", "sau"]
+            keys = ["truoc", "sau"] + (["thamchieu"] if "thamchieu" in found else [])
         else:
             continue
         target = folder / ("SO-SANH_%s.png" % angle)
