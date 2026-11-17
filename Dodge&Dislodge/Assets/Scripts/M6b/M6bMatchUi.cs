@@ -375,8 +375,8 @@ namespace DodgeDislodge.M6b
                     double remaining = Math.Max(0, recovery.ResumeAt - now); timer = M6bPresentation.Seconds(remaining).ToString(); caption = "MATCH RESUMES IN";
                     LightDots(remaining, M0cRecoveryRules.ResumeSeconds); break;
                 case M6bScreen.Lost:
-                    title = "CONNECTION LOST"; subtitle = "The connection could not be restored.";
-                    message = "No confirmed match result is available.\nReturn to Play to create or join a room."; a = "BACK TO PLAY"; break;
+                    title = "CONNECTION LOST"; subtitle = "Reconnect time expired.";
+                    message = "Return to Play to create or join a room."; a = "BACK TO PLAY"; break;
                 case M6bScreen.Cleaning:
                     title = "LEAVING ROOM"; subtitle = "Finishing cleanup…";
                     message = c.UiConnectCleanupFailed ? "Cleanup is incomplete. Retry cleanup before another room operation." : "Please wait while the current room is released.";

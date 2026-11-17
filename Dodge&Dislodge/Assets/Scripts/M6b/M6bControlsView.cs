@@ -96,14 +96,14 @@ namespace DodgeDislodge.M6b
         void Draw(MeshGenerationContext context)
         {
             var r = contentRect; if (r.width < 4) return; var p = context.painter2D;
-            Color32 navy = new Color32(16, 37, 82, 255), lit = new Color32(0, 214, 240, 255), line = new Color32(255, 248, 236, 255);
-            float h = Mathf.Min(r.height, 56), w = h * .72f; var body = new Rect(r.center.x - w / 2, r.yMin + (r.height - h) / 2, w, h);
+            Color32 navy = new Color32(16, 37, 82, 255), lit = new Color32(0, 222, 248, 255), line = new Color32(255, 248, 236, 255);
+            float h = r.height, w = Mathf.Min(h * .72f, r.width); var body = new Rect(r.center.x - w / 2, r.yMin, w, h);
             if (mode == "move")
             {
-                // small arrows either side of the mouse body
-                p.fillColor = navy; float a = h * .22f, gap = 9;
-                void Tri(Vector2 tip, Vector2 dir) { var n = new Vector2(-dir.y, dir.x); p.BeginPath(); p.MoveTo(tip); p.LineTo(tip - dir * a + n * a * .8f); p.LineTo(tip - dir * a - n * a * .8f); p.ClosePath(); p.Fill(); }
-                Tri(new Vector2(body.xMin - gap - 1, body.center.y), Vector2.left); Tri(new Vector2(body.xMax + gap + 1, body.center.y), Vector2.right);
+                // Aim: equal arrows either side, centred on the body height, clear of the body.
+                p.fillColor = navy; float a = h * .2f, gap = h * .1f;
+                void Tri(Vector2 tip, Vector2 dir) { var n = new Vector2(-dir.y, dir.x); p.BeginPath(); p.MoveTo(tip); p.LineTo(tip - dir * a + n * a * .85f); p.LineTo(tip - dir * a - n * a * .85f); p.ClosePath(); p.Fill(); }
+                Tri(new Vector2(body.xMin - gap - a, body.center.y), Vector2.left); Tri(new Vector2(body.xMax + gap + a, body.center.y), Vector2.right);
             }
             float radius = w / 2;
             p.fillColor = navy; p.BeginPath();
@@ -111,20 +111,20 @@ namespace DodgeDislodge.M6b
             p.ArcTo(new Vector2(body.xMax, body.yMin), new Vector2(body.xMax, body.yMin + radius), radius);
             p.LineTo(new Vector2(body.xMax, body.yMax - radius)); p.ArcTo(new Vector2(body.xMax, body.yMax), new Vector2(body.center.x, body.yMax), radius);
             p.ArcTo(new Vector2(body.xMin, body.yMax), new Vector2(body.xMin, body.yMax - radius), radius); p.ClosePath(); p.Fill();
-            // lit button (inset quarter of the top half)
+            // lit button: the whole used half of the top (cyan); the other button stays navy
             bool left = mode.StartsWith("left"), right = mode.StartsWith("right");
             if (left || right)
             {
-                float inset = 4, top = body.yMin + inset, mid = body.yMin + h * .45f, cx = body.center.x;
+                float inset = 3.5f, top = body.yMin + inset, mid = body.yMin + h * .5f, cx = body.center.x;
                 p.fillColor = lit; p.BeginPath();
                 if (left) { p.MoveTo(new Vector2(cx - 1.5f, top)); p.LineTo(new Vector2(cx - 1.5f, mid)); p.LineTo(new Vector2(body.xMin + inset, mid)); p.LineTo(new Vector2(body.xMin + inset, top + radius - inset)); p.ArcTo(new Vector2(body.xMin + inset, top), new Vector2(cx - 1.5f, top), radius - inset); }
                 else { p.MoveTo(new Vector2(cx + 1.5f, top)); p.LineTo(new Vector2(cx + 1.5f, mid)); p.LineTo(new Vector2(body.xMax - inset, mid)); p.LineTo(new Vector2(body.xMax - inset, top + radius - inset)); p.ArcTo(new Vector2(body.xMax - inset, top), new Vector2(cx + 1.5f, top), radius - inset); }
                 p.ClosePath(); p.Fill();
             }
             // split line and wheel
-            p.strokeColor = line; p.lineWidth = 2.2f; p.lineCap = LineCap.Round;
-            p.BeginPath(); p.MoveTo(new Vector2(body.center.x, body.yMin + 3)); p.LineTo(new Vector2(body.center.x, body.yMin + h * .45f)); p.Stroke();
-            p.BeginPath(); p.MoveTo(new Vector2(body.xMin + 3, body.yMin + h * .45f)); p.LineTo(new Vector2(body.xMax - 3, body.yMin + h * .45f)); p.Stroke();
+            p.strokeColor = line; p.lineWidth = 2.6f; p.lineCap = LineCap.Round;
+            p.BeginPath(); p.MoveTo(new Vector2(body.center.x, body.yMin + 3)); p.LineTo(new Vector2(body.center.x, body.yMin + h * .5f)); p.Stroke();
+            p.BeginPath(); p.MoveTo(new Vector2(body.xMin + 3, body.yMin + h * .5f)); p.LineTo(new Vector2(body.xMax - 3, body.yMin + h * .5f)); p.Stroke();
             p.fillColor = line; p.BeginPath(); p.Arc(new Vector2(body.center.x, body.yMin + h * .24f), 3.2f, new Angle(0, AngleUnit.Degree), new Angle(360, AngleUnit.Degree)); p.Fill();
         }
     }
