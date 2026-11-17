@@ -9,15 +9,15 @@ Ký hiệu: **[code]** đã đối chiếu source/asset ngày 2026-11-14 · **[d
 
 | | |
 |---|---|
-| Thư mục | `Dodge&Dislodge/Builds/M6bWindows_20261116_MatteCharacter_v001/DodgeDislodge.exe` (build lúc 2026-11-16T17:15:52Z; BuildGUID `fbaee428161244938591fe6b36d59c53`) |
+| Thư mục | `Dodge&Dislodge/Builds/M6bWindows_20261117_HudV004_v001/DodgeDislodge.exe` (build lúc 2026-11-17T05:03:29Z; BuildGUID `af2a04b89ca14ab3ae398d481514abc9`) |
 | Loại | Windows x64 Development, Unity 6000.6.5f1, scene `M6bFrontend` |
 | Protocol | **5** (không đổi từ `AccessorySync_v001`). Không ghép với build protocol 4 trở về trước. Hai peer phải dùng cùng một build. |
-| Revision nguồn | `accb899562e31d26b9cd51e5a50d70ff5dd57daf5f167396dae55e587613004e` (`SessionFlowRevision` trong manifest = `Assets/Resources/SessionFlowRevision.txt`). Revision chỉ băm script runtime, scene và vài asset UI/catalog, không băm vật liệu; build này khác revision vì có đổi script (`M1ToyLook` v.v.). [code] |
+| Revision nguồn | `fd08c3094ba66df202998b04c3fc51a22951e8a1fe36cd1fb0fe139b2a7e3767` (`SessionFlowRevision` trong manifest = `Assets/Resources/SessionFlowRevision.txt`). Revision chỉ băm script runtime, scene và vài asset UI/catalog. [code] |
 | Manifest | `M6b-build.txt` trong thư mục build |
-| Commit nguồn | `11d35627` "look: matte stylized material for hair, trims, outfits, cloth accessories" (sau `3ca8a7a3` "fix: re-resolve cosmetic materials on quality change"); build theo cách A (`Temp/SessionFlowBuild.request`) ngay sau commit đó, working tree sạch. |
-| Trạng thái | **Chưa test exe.** Nội dung mới so với `ArenaColor_v001`: chất liệu mờ B cho toàn nhân vật (lần sửa 007, 008) và sửa lỗi vật liệu tóc/outfit/phụ kiện khi đổi Low/High. Vẫn gồm Look v003, màu sân Arena colour, đèn preview mới, phím F12 (từ build này ghi vào `Previews/Current/F12`). Bằng chứng hình ảnh: ảnh Editor Play Mode; kiểm tra lỗi: Play Mode scripted loopback. |
+| Commit nguồn | `dcdb9e03` "hud: HUD v004 …" (sau `d5e41299` công cụ chụp HUD + chân dung); build theo cách A (`Temp/SessionFlowBuild.request`) ngay sau commit đó, working tree sạch. |
+| Trạng thái | **Chưa test exe.** Nội dung mới so với `MatteCharacter_v001`: HUD v004 (lần sửa 009; [ui.md](ui.md)). Chân dung là 12 ảnh base chưa vẽ đè. Vẫn gồm chất liệu mờ B, Look v003, màu sân, F12. Bằng chứng: ảnh Editor Play Mode có HUD; bộ HUD scripted 645 PASS (bản sao project). |
 
-Build đối chứng còn trên máy (kiểm 2026-11-17): `ArenaColor_v001` (protocol 5, chất liệu URP Lit, có lỗi vật liệu khi đổi Low/High), `LookV003_v001` (protocol 5, tường kem cũ), `AccessorySync_v001` (protocol 5, revision `51e84bf0…`, look v002; đã test tay đồng bộ phụ kiện). Các build cũ hơn (`HairHud_v001`, `SessionFlow_v004`, `SessionFlow_Baseline_v007`, `Accessories_v002`, `Character_v001`, `MainMenu_v001`, `HUD_v003`, `Crowd_v001`, `GraphicsLowHigh_v001`) **không còn** trong `Builds/` lúc kiểm. Cách build/chạy: [build-and-test.md](build-and-test.md).
+Build đối chứng còn trên máy (kiểm 2026-11-17): `MatteCharacter_v001` (protocol 5, HUD v003), `ArenaColor_v001` (protocol 5, chất liệu URP Lit, có lỗi vật liệu khi đổi Low/High), `LookV003_v001` (protocol 5, tường kem cũ), `AccessorySync_v001` (protocol 5, revision `51e84bf0…`, look v002; đã test tay đồng bộ phụ kiện). Các build cũ hơn (`HairHud_v001`, `SessionFlow_v004`, `SessionFlow_Baseline_v007`, `Accessories_v002`, `Character_v001`, `MainMenu_v001`, `HUD_v003`, `Crowd_v001`, `GraphicsLowHigh_v001`) **không còn** trong `Builds/` lúc kiểm. Cách build/chạy: [build-and-test.md](build-and-test.md).
 
 ## Tính năng hiện hành
 
