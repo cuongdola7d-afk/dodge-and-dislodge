@@ -10,13 +10,16 @@ using UnityEngine;
 using UnityEngine.UIElements;
 using DodgeDislodge.M0a;
 using DodgeDislodge.M0b;
+using DodgeDislodge.M0c;
 using DodgeDislodge.M1;
 using DodgeDislodge.M6a;
 using DodgeDislodge.M6b;
 namespace DodgeDislodge.Editor {
  // Before/after stills of the match overlays and the Settings screens.
  // Temp/OverlayCapture.request = "<change folder> <truoc|sau|A..D|nhap_ten> [all|shot,shot,...]" -> Temp/OverlayCapture.result
- //   Shots: menu leave settings round-won victory defeat (in a match), settings-main (main menu).
+ //   Shots: menu leave settings round-won victory defeat get-ready reconnecting lost restored controls (in a match),
+ //   settings-main controls-main (main menu). Recovery screens set the recovery snapshot copy (stage, deadline, missing
+ //   slot); nothing is disconnected. controls/controls-main open CONTROLS through reflection (skipped when absent).
  //   "<shot>-720p" (victory, defeat, round-won, settings, settings-main): the UI panel alone rendered at 1280x720 over a
  //   flat grey (no 3D scene), for the small-window check. Every shot also runs a layout check (text clipped or wrapped,
  //   card/bar outside the screen) that is written to the result file.
@@ -28,7 +31,10 @@ namespace DodgeDislodge.Editor {
  // No asset or scene write; PlayerPrefs (appearance) and Low/High are restored.
  public static partial class M1MaleGameplayChecks {
   const string OverlayPending="dd.overlaycapture.pending",OverlayArgs="dd.overlaycapture.args",OverlayRequest="Temp/OverlayCapture.request",OverlayResult="Temp/OverlayCapture.result";
-  static readonly string[] OverlayShots={"menu","leave","settings","round-won","victory","defeat","settings-main","victory-720p","defeat-720p","round-won-720p","settings-720p","settings-main-720p"};
+  static readonly string[] OverlayShots={"menu","leave","settings","round-won","victory","defeat","settings-main","victory-720p","defeat-720p","round-won-720p","settings-720p","settings-main-720p",
+   "get-ready","reconnecting","lost","restored","controls","controls-main","get-ready-720p","reconnecting-720p","lost-720p","restored-720p","controls-720p","controls-main-720p"};
+  static bool MainShot(string s)=>s.StartsWith("settings-main")||s.StartsWith("controls-main");
+  static bool OpenControls(object settingsView){var m=settingsView?.GetType().GetMethod("OpenControls");if(m==null)return false;m.Invoke(settingsView,null);return true;}
   const int SmallWidth=1280,SmallHeight=720;
   static Color32[] ReadSized(RenderTexture rt){
    var previous=RenderTexture.active;RenderTexture.active=rt;var t=new Texture2D(rt.width,rt.height,TextureFormat.RGBA32,false);t.ReadPixels(new Rect(0,0,rt.width,rt.height),0,0);t.Apply();RenderTexture.active=previous;
@@ -79,19 +85,20 @@ namespace DodgeDislodge.Editor {
     graphics=M6bGraphics.Instance;if(graphics){originalHigh=graphics.High;graphics.SetQuality(true,false);}
     OverlayNote("folder="+task+" phase="+phase+" shots="+args[2]+" quality=High");
     // 1. Main-menu Settings: the real frontend document through a temporary panel copy.
-    foreach(string mainShot in wanted.Where(s=>s.StartsWith("settings-main")).ToArray()){
+    foreach(string mainShot in wanted.Where(MainShot).ToArray()){
      if(Exists(mainShot,out string mainPath))continue;bool small=mainShot.EndsWith("-720p");int w=small?SmallWidth:VisualWidth,h=small?SmallHeight:VisualHeight;
      var doc=frontend.GetComponent<UIDocument>();var original=doc.panelSettings;var copy=UnityEngine.Object.Instantiate(original);
      var rt=new RenderTexture(w,h,24,RenderTextureFormat.ARGB32);rt.Create();copy.targetTexture=rt;copy.clearColor=true;copy.colorClearValue=Color.black;
      try{
       doc.panelSettings=copy;await Delay(.5);
       typeof(M6aFrontend).GetMethod("OpenModal",F).Invoke(frontend,new object[]{"settings"});await Delay(1.2);
+      if(mainShot.StartsWith("controls-main")){if(!OpenControls(typeof(M6aFrontend).GetField("settingsView",F).GetValue(frontend))){OverlayNote("SKIPPED "+mainShot+": this build has no Controls screen");typeof(M6aFrontend).GetMethod("CloseModal",F).Invoke(frontend,null);continue;}await Delay(.8);}
       OverlayNote(LayoutIssues(doc.rootVisualElement,mainShot+" "+w+"x"+h));
       SaveSized(ReadSized(rt),w,h,mainPath);written++;OverlayNote("IMAGE "+mainPath);
       typeof(M6aFrontend).GetMethod("CloseModal",F).Invoke(frontend,null);await Delay(.3);
      }finally{doc.panelSettings=original;rt.Release();UnityEngine.Object.Destroy(rt);UnityEngine.Object.Destroy(copy);await Delay(.5);}
     }
-    var matchShots=wanted.Where(s=>!s.StartsWith("settings-main")).ToArray();
+    var matchShots=wanted.Where(s=>!MainShot(s)).ToArray();
     if(matchShots.Length>0){
      Warmup();await Setup(true);capture.RecordFrames=false;capture.StopCapture();
      foreach(var label in UnityEngine.Object.FindObjectsByType<TextMesh>(FindObjectsInactive.Include,FindObjectsSortMode.None))if(label.name=="TEST_EVIDENCE_HUD")label.gameObject.SetActive(false);
@@ -107,11 +114,23 @@ namespace DodgeDislodge.Editor {
      foreach(string shot in matchShots){
       if(Exists(shot,out string path))continue;
       var s=match.Snapshot;double now=match.ClockNow;var screen=M6bScreen.Hud;
+      object liveBefore=null,recoveryBefore=null;bool swapped=false;
       s.Left.Wins=1;s.Right.Wins=0;s.Round=2;bool small=shot.EndsWith("-720p");
       switch(small?shot.Substring(0,shot.Length-5):shot){
        case "menu":screen=M6bScreen.Menu;break;
        case "leave":screen=M6bScreen.Leave;break;
-       case "settings":screen=M6bScreen.Settings;break;
+       case "settings":case "controls":screen=M6bScreen.Settings;break;
+       case "get-ready":screen=M6bScreen.Preparing;s.Phase=M0bPhase.Preparing;s.PhaseStartedAt=now-.4;s.GameplayPaused=false;
+        // The UI's own match lookup is not Ready in this one-process fixture (room context), so point it at the fixture's real
+        // host match/recovery objects for this shot; restored below.
+        liveBefore=typeof(M6bMatchUi).GetField("live",F).GetValue(ui);recoveryBefore=typeof(M6bMatchUi).GetField("liveRecovery",F).GetValue(ui);
+        Set(ui,"live",match);Set(ui,"liveRecovery",recovery);swapped=true;break;
+       case "lost":screen=M6bScreen.Lost;break;
+       case "reconnecting":case "restored":{
+        var rec=(M0cRecoverySnapshot)typeof(M6bMatchUi).GetField("recovery",F).GetValue(ui);
+        if(shot.StartsWith("reconnecting")){screen=M6bScreen.Reconnecting;rec.Stage=M0cRecoveryStage.Reconnecting;rec.MissingMask=1;rec.Deadline=now+12.4;Set(ui,"recoveryRemaining",12.4);}
+        else{screen=M6bScreen.Resume;rec.Stage=M0cRecoveryStage.ResumeCountdown;rec.MissingMask=0;rec.ResumeAt=now+2.6;}
+        Set(ui,"recovery",rec);break;}
        case "round-won":screen=M6bScreen.RoundEnd;s.Phase=M0bPhase.RoundEnd;s.PhaseStartedAt=now-.2;s.Loop.RoundWinner=0;s.Left.Wins=2;s.Right.Wins=1;s.Round=3;s.GameplayPaused=false;break;
        case "victory":case "defeat":screen=M6bScreen.MatchEnd;s.Phase=M0bPhase.MatchEnd;s.Loop.Reason=DodgeDislodge.M4a.M4aEndReason.Score;s.Loop.ResultMatch=s.Loop.MatchGeneration;
         s.Loop.ResultWinner=shot.StartsWith("victory")?0:1;s.Loop.FinalLeftWins=shot.StartsWith("victory")?3:1;s.Loop.FinalRightWins=shot.StartsWith("victory")?1:3;s.Loop.RematchMask=0;s.Left.Present=s.Right.Present=true;break;
@@ -120,10 +139,14 @@ namespace DodgeDislodge.Editor {
       typeof(M6bMatchUi).GetProperty("ScreenState").SetValue(ui,screen);
       if(screen==M6bScreen.Settings)typeof(M6bMatchUi).GetMethod("PrepareSettings",F)?.Invoke(ui,null);
       typeof(M6bMatchUi).GetMethod("RenderHud",F).Invoke(ui,null);typeof(M6bMatchUi).GetMethod("RenderOverlay",F).Invoke(ui,new object[]{false});
+      if(shot.StartsWith("get-ready")){var lv=(M0bMatchState)typeof(M6bMatchUi).GetField("live",F).GetValue(ui);var lr=(M0cRecoveryState)typeof(M6bMatchUi).GetField("liveRecovery",F).GetValue(ui);
+       OverlayNote("NOTE "+shot+": live.Ready="+(lv?lv.Ready:false)+" recovery.Ready="+(lr?lr.Ready:false)+" recovery.Paused="+(lr?lr.GameplayPaused:true)+" copy.Paused="+s.GameplayPaused+" now-start="+(now-s.PhaseStartedAt).ToString("0.00"));}
+      if(shot.StartsWith("controls")&&!OpenControls(typeof(M6bMatchUi).GetProperty("SettingsView")?.GetValue(ui))){OverlayNote("SKIPPED "+shot+": this build has no Controls screen");continue;}
       // The snapshot copy is not the live sealed match, so CanRematch() is false; a real match end enables PLAY AGAIN.
       if(screen==M6bScreen.MatchEnd){ui.Root.Q<Button>("primary").SetEnabled(true);OverlayNote("NOTE "+shot+": PLAY AGAIN shown enabled (as in a real sealed match end)");}
       ui.Root.Q<Button>("primary")?.Focus();
       await Delay(.6);
+      try{
       if(small){
        var doc=ui.GetComponent<UIDocument>();var original=doc.panelSettings;var copy=UnityEngine.Object.Instantiate(original);
        var rt=new RenderTexture(SmallWidth,SmallHeight,24,RenderTextureFormat.ARGB32);rt.Create();copy.targetTexture=rt;copy.clearColor=true;copy.colorClearValue=new Color(.36f,.36f,.38f,1);
@@ -133,6 +156,7 @@ namespace DodgeDislodge.Editor {
       }
       OverlayNote(LayoutIssues(ui.Root,shot+" "+VisualWidth+"x"+VisualHeight));
       var still=RenderGameplay(camera);Composite(still,target);SavePng(still,path);written++;OverlayNote("IMAGE "+path);
+      }finally{if(swapped){Set(ui,"live",liveBefore);Set(ui,"liveRecovery",recoveryBefore);}}
      }
      typeof(M6bMatchUi).GetProperty("ScreenState").SetValue(ui,M6bScreen.Hud);
     }

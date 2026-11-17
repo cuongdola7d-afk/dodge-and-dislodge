@@ -5,6 +5,7 @@ Usage: python make_comparison.py <change folder>
 For every angle <goc> found in the folder:
   truoc_<goc>.png + sau_<goc>.png            -> SO-SANH_<goc>.png   (TRUOC | SAU)
   ... + thamchieu_<goc>.png (reference copy)  -> SO-SANH_<goc>.png   (TRUOC | SAU | THAM CHIẾU)
+  sau_<goc>.png + thamchieu_<goc>.png only    -> SO-SANH_<goc>.png   (SAU | THAM CHIẾU; a screen that did not exist)
   A_<goc>.png + B_<goc>.png [+ C_.. D_..]     -> SO-SANH_<goc>.png   (A | B | C ...)
 Optional labels: a file NHAN.txt with lines "A=text" / "truoc=text" replaces the default panel captions.
 Existing SO-SANH files are rebuilt (they are derived files); source images are never modified.
@@ -80,6 +81,8 @@ def main():
             keys = letters
         elif "truoc" in found and "sau" in found:
             keys = ["truoc", "sau"] + (["thamchieu"] if "thamchieu" in found else [])
+        elif "sau" in found and "thamchieu" in found:
+            keys = ["sau", "thamchieu"]  # a new screen: nothing to show as TRUOC
         else:
             continue
         target = folder / ("SO-SANH_%s.png" % angle)
