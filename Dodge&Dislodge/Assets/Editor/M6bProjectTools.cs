@@ -52,7 +52,7 @@ namespace DodgeDislodge.Editor
             foreach (string id in new[] { "match-ui", "hud", "left-hp", "right-hp", "scoreboard", "local-kit", "charge", "overlay", "result-score", "match-settings", "recovery-meter", "resume-dots" })
                 Check(tree.Q(id) != null, "element " + id);
             foreach (string id in new[] { "primary", "secondary", "tertiary", "match-menu" }) Check(tree.Q<Button>(id) != null, "button " + id);
-            Check(tree.Q<Slider>("match-volume") != null, "real audio setting");
+            Check(tree.Q("match-settings") != null && Resources.Load<StyleSheet>("UI/SettingsView") != null, "Settings screen host and stylesheet (controls are built by M6bSettingsView)");
             Check(tree.Query<TextField>().ToList().Count == 0, "no in-match text entry focus");
             var scene = EditorSceneManager.GetSceneByPath(ScenePath); bool opened = !scene.isLoaded;
             if (opened) scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Additive);

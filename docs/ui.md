@@ -61,3 +61,36 @@ Giữ nguyên từ v003: ô tỉ số, đồng hồ, pill NEXT SHRINK, vòng sta
 - **Chụp màn hình debug:** **F12** trong Editor/Development build (`Scripts/M6b/M6bDebugCapture.cs`); chi tiết ở [build-and-test.md](build-and-test.md). Phím debug đã dùng: F8 (đo hiệu năng), F9/F10 (tóc), F11 (rig). [code]
 - Ô tỉ số, ô thời gian: người dùng đã duyệt, không đổi khi không được yêu cầu. Chân dung HUD v004: ảnh vẽ sẵn theo kiểu tóc (trên); `Editor/HudArtTools.cs` (sinh `MalePortrait`/`FemalePortrait` cũ) **không chạy** — nó ghi đè `HudStyle`. [code]
 - Kiểm tra: `M6bPresentationChecks`; bộ HUD `-dd-male-check hud` (`HudGameplayChecks` + `HudTextRasterChecks`, chạy batchmode qua `M1MaleGameplayChecks.RunJumpResponseBatch` — **ghi tạm prefab fixture và `DefaultNetworkPrefabs.asset`**, nên chạy trên bản sao project). `Scripts/M6b/M6bHairHudChecks.cs` **không phải** công cụ Editor: nó là partial runtime của `M6bSessionFlowTrial` (chỉ có trong Editor/Development build), chạy trong lượt thử SessionFlow hai tiến trình. [code: file]
+
+## Overlay trong trận và Settings — Overlay v002 (lần sửa 010, 2026-11-17)
+
+Làm theo ảnh tham chiếu trong `F:/Dodge&Dislodge/DodgeDislodge_Art/Preferences`: "Live Match Menu Over Indoor Gym.png", "Leave match confirmation modal.png", "Match complete_ PlayerOne wins 3–1.png", "Warm Gym Settings Interface.png". Không đổi luật chơi, dữ liệu mạng; protocol 5. Khối `/* Overlays v002 */` cuối `M6b/UI/Match.uss`; Settings: `Scripts/M6b/M6bSettingsView.cs` + `Resources/UI/SettingsView.uss`; lưu/áp dụng: `Scripts/M6b/M6bUserSettings.cs`. [code]
+
+| Phần | Thiết kế |
+|---|---|
+| Thẻ chung | Nền kem rgb(255,248,236), viền navy rgb(16,37,82) 6px, bo 44px. Phía sau chỉ **làm tối** (rgba(8,18,40,.5)), không làm mờ. Mọi chữ overlay Baloo 2 ExtraBold. |
+| Nút | Xanh chính rgb(22,166,240), đỏ nguy hiểm rgb(226,64,38), viền navy (LEAVE ROOM), nút chữ (SETTINGS navy, LEAVE MATCH đỏ). Mũi tên ▶ cam (`M6bTriangle`) hiện cạnh nút đang được chọn (focus; rê chuột cũng chọn). |
+| Match Menu | MATCH MENU / The match is still live. / KEEP PLAYING · SETTINGS · LEAVE MATCH / phím **ESC** + Resume |
+| Leave | Icon cảnh báo vẽ vector (`M6bWarning`), LEAVE MATCH? / You will forfeit this match. / Your opponent wins. / KEEP PLAYING + FORFEIT & LEAVE cạnh nhau / **ESC** Keep playing |
+| Victory | Phần nhô trên thẻ chứa cúp (`M6bTrophy`), pill navy chữ trắng, MATCH COMPLETE, ô điểm nền kem đậm (tên + điểm màu đội xanh rgb(30,111,224) / cam rgb(242,106,27)), dòng nhỏ FINAL SCORE (hoặc lý do kết thúc), PLAY AGAIN + LEAVE ROOM, pill REMATCH n/m. **Bỏ** "Both players must choose Play Again." |
+| Defeat / Draw | Như Victory, không cúp, pill xám xanh rgb(91,107,134); Defeat thêm "Good game!" |
+| Round Won / Lost | Pill tiêu đề (navy / xám xanh), "Round N complete", ô điểm số, chip nhỏ "NEXT ROUND IN N" (không giống nút) |
+| Không đổi nội dung | Get Ready, Reconnecting, Connection restored, Connection lost, Leaving room: chỉ nhận kiểu thẻ/font mới |
+
+**Settings** (dùng chung menu chính và trong trận; trong trận không có mục MENU, có dòng "The match is still live.", nút BACK về Match Menu, Esc cũng về Match Menu). Thay đổi áp dụng ngay và lưu PlayerPrefs; không có APPLY, không có CONTROLS (làm sau). [code]
+
+| Mục | Lựa chọn | Lưu ở (PlayerPrefs) |
+|---|---|---|
+| Master Volume | slider 0–100 % | `dd.m6a.volume` (khóa cũ) |
+| Background Slideshow (chỉ menu chính) | ON/OFF | `dd.m6a.slideshow` (khóa cũ) |
+| Window Mode | Fullscreen (FullScreenWindow) / Windowed | `dd.settings.windowed` — chỉ lưu khi bấm KEEP |
+| Resolution | danh sách `Screen.resolutions` (W×H, không trùng) | `dd.settings.width`, `dd.settings.height` — chỉ lưu khi KEEP |
+| Quality | Low / High | `dd.m6b.graphics` (khóa của `M6bGraphics`) |
+| VSync | On / Off | `dd.settings.vsync` |
+| FPS Limit | 30 / 60 / 120 / Unlimited | `dd.settings.fps` (0 = không giới hạn) |
+
+- Đổi Window Mode/Resolution: áp dụng ngay, hỏi **KEEP THESE SETTINGS?** đếm ngược 10 s (KEEP / REVERT); hết giờ hoặc rời màn Settings thì tự quay về. Khởi động Player: nếu đã lưu và khác hiện tại thì áp dụng lại (`M6bUserSettings.ApplyStartup`, gọi trong `M6aPerformance.Awake`).
+- VSync On = đồng bộ màn hình (ước số khi FPS chia hết tần số, nếu không thì mỗi khung); Off = `vSyncCount 0` + giới hạn FPS. Khi chưa chọn gì, chính sách cũ của theme vẫn giữ (60 FPS, VSync chỉ khi chia hết). Tham số `-dd-fps`/`-dd-vsync` (kiểm tra) được ưu tiên.
+- RESET: âm lượng 100 %, slideshow ON, Low, VSync/FPS theo theme, Fullscreen ở độ phân giải gốc (đổi màn hình thì vẫn hỏi KEEP).
+- Control tự vẽ (không dùng dropdown xám của Unity): `M6bSettingSlider`, `M6bSettingToggle`, `M6bSettingChoice` (danh sách bật lên trong lớp `dd-popup-layer`); phím ←/→ chỉnh slider/lựa chọn, Enter/Space mở danh sách/bật tắt.
+- Ảnh: `F:/Dodge&Dislodge/DodgeDislodge_Art/Previews/Current/010_2026-11-17_overlay-moi` (`SO-SANH_overlay-*`; Match Menu, Leave, Victory, Settings có cột THAM CHIẾU). Kiểm tra: `Temp/SettingsCheck.request`, ảnh: `Temp/OverlayCapture.request` ([build-and-test.md](build-and-test.md)).

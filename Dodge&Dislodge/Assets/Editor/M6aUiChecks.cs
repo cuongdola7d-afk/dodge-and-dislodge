@@ -49,10 +49,10 @@ namespace DodgeDislodge.Editor
                     ui.Show(M6aFrontend.View.Main); step++; next = EditorApplication.timeSinceStartup + 1;
                 } else if (step == 4) {
                     Press(ui, "settings");
-                    M6aProjectTools.Check(ui.Root.Q("modal").style.display == DisplayStyle.Flex && !ui.Root.Q("main").enabledInHierarchy, "modal traps underlying navigation");
-                    M6aProjectTools.Check(ui.Root.Q("settings-controls").style.display == DisplayStyle.Flex, "real settings controls");
-                    Press(ui, "modal-close");
-                    M6aProjectTools.Check(ui.Root.Q("main").enabledInHierarchy && ui.Root.Q("modal").style.display == DisplayStyle.None, "settings close restores controls");
+                    M6aProjectTools.Check(ui.Root.Q("settings-view").style.display == DisplayStyle.Flex && !ui.Root.Q("main").enabledInHierarchy, "Settings screen traps underlying navigation");
+                    M6aProjectTools.Check(ui.Root.Q("volume") is DodgeDislodge.M6b.M6bSettingSlider && ui.Root.Q("slideshow") is DodgeDislodge.M6b.M6bSettingToggle && ui.Root.Q("graphics-quality") is DodgeDislodge.M6b.M6bSettingChoice, "real settings controls");
+                    Press(ui, "settings-back");
+                    M6aProjectTools.Check(ui.Root.Q("main").enabledInHierarchy && ui.Root.Q("settings-view").style.display == DisplayStyle.None, "settings close restores controls");
                     Press(ui, "help");
                     M6aProjectTools.Check(ui.Root.Q<Label>("modal-title").text == "HOW TO PLAY", "info modal");
                     Press(ui, "modal-close");

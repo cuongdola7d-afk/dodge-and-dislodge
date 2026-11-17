@@ -219,3 +219,73 @@ Button:disabled { opacity: 0.55; }
 .match-ui .menu-button:hover, .match-ui .menu-button:focus { border-width: 2px; border-color: rgb(255,255,255); }
 .match-ui .menu-button .gear { position: absolute; left: 17px; top: 17px; width: 38px; height: 38px; }
 .match-ui .esc-key { position: absolute; left: -12px; top: -12px; height: 23px; min-width: 0; padding: 0 6px; font-size: 13px; border-radius: 6px; border-bottom-width: 3px; }
+
+/* Overlays v002 (lần sửa 010, 2026-11-17). References: Preferences/Live Match Menu Over Indoor Gym.png,
+   Leave match confirmation modal.png, Match complete_ PlayerOne wins 3-1.png. Navy rgb(16,37,82), cream rgb(255,248,236).
+   Scene behind: darkened only (no blur). Get Ready / reconnect / lost screens keep their content in the new card. */
+.match-ui .overlay { background-color: rgba(8,18,40,0.5); }
+.match-ui .overlay.settings { background-color: rgba(0,0,0,0); }
+.match-ui .overlay.settings .overlay-card { display: none; }
+.match-ui .match-settings { position: absolute; left: 0; right: 0; top: 0; bottom: 0; margin: 0; }
+.match-ui .overlay-card { width: 780px; max-width: 92%; background-color: rgb(255,248,236); border-width: 6px; border-color: rgb(16,37,82); border-radius: 44px; padding: 44px 52px 36px 52px; overflow: visible; align-items: stretch; }
+.match-ui .overlay-title { white-space: nowrap; font-size: 76px; color: rgb(16,37,82); margin: 0 0 4px 0; padding: 0; -unity-text-align: middle-center; white-space: normal; }
+.match-ui .overlay-subtitle { font-size: 32px; color: rgb(91,107,134); margin: 0; -unity-text-align: middle-center; }
+.match-ui .overlay-message { font-size: 32px; color: rgb(91,107,134); margin: 2px 0 0 0; -unity-text-align: middle-center; }
+.match-ui .overlay-icon { font-size: 68px; color: rgb(30,111,224); }
+
+/* Buttons: blue primary, red destructive, navy outline, plain text; an orange ▶ marks the focused (selected) one. */
+.match-ui .overlay-actions { flex-direction: row; justify-content: center; flex-wrap: nowrap; margin-top: 30px; overflow: visible; }
+.match-ui .overlay-actions Button { white-space: nowrap; flex-grow: 0; flex-shrink: 0; flex-basis: auto; min-height: 0; height: 80px; margin: 8px 12px; padding: 0 24px 4px 24px; border-width: 0; border-radius: 30px; font-size: 38px; overflow: visible; background-color: rgba(0,0,0,0); color: rgb(16,37,82); }
+.match-ui .overlay-actions Button:hover, .match-ui .overlay-actions Button:focus { border-width: 0; }
+.match-ui .overlay-actions .primary { background-color: rgb(22,166,240); color: rgb(255,255,255); }
+.match-ui .overlay-actions .primary:hover, .match-ui .overlay-actions .primary:focus { background-color: rgb(46,178,245); }
+.match-ui .overlay-actions .secondary { background-color: rgb(255,248,236); border-width: 5px; border-color: rgb(16,37,82); color: rgb(16,37,82); }
+.match-ui .overlay-actions .secondary:hover, .match-ui .overlay-actions .secondary:focus { border-width: 5px; border-color: rgb(16,37,82); background-color: rgb(250,240,222); }
+.match-ui .overlay-actions .secondary.destructive { background-color: rgb(226,64,38); border-width: 0; color: rgb(255,255,255); }
+.match-ui .overlay-actions .secondary.destructive:hover, .match-ui .overlay-actions .secondary.destructive:focus { border-width: 0; background-color: rgb(236,84,58); }
+.match-ui .overlay-actions .tertiary { background-color: rgba(0,0,0,0); color: rgb(205,50,24); }
+.match-ui .sel-arrow { display: none; position: absolute; left: -58px; top: 24px; width: 30px; height: 34px; }
+.match-ui .overlay-actions Button:focus > .sel-arrow { display: flex; }
+.match-ui .footer-row { flex-direction: row; justify-content: center; align-items: center; margin-top: 26px; }
+.match-ui .footer-key { background-color: rgb(16,37,82); color: rgb(255,255,255); border-radius: 9px; border-bottom-width: 4px; border-bottom-color: rgb(8,20,46); padding: 0 12px; height: 44px; font-size: 26px; -unity-text-align: middle-center; margin-right: 16px; }
+.match-ui .overlay-card .footer { font-size: 30px; color: rgb(16,37,82); margin: 0; -unity-text-align: middle-left; }
+
+/* Match menu: narrow card, vertical actions; SETTINGS navy text, LEAVE MATCH red text. */
+.match-ui .overlay.menu .overlay-card { width: 640px; padding: 48px 40px 34px 40px; }
+.match-ui .overlay.menu .overlay-actions { flex-direction: column; align-items: center; margin-top: 30px; }
+.match-ui .overlay.menu .overlay-actions Button { width: 360px; margin: 6px 0; }
+.match-ui .overlay.menu .overlay-actions .secondary { background-color: rgba(0,0,0,0); border-width: 0; }
+
+/* Leave: warning icon, side-by-side KEEP PLAYING / FORFEIT & LEAVE. */
+.match-ui .warn-icon { display: none; align-self: center; width: 200px; height: 100px; margin-bottom: 6px; }
+.match-ui .warn-icon .warning { width: 100%; height: 100%; }
+.match-ui .overlay.leave .warn-icon { display: flex; }
+.match-ui .overlay.leave .overlay-icon { display: none; }
+.match-ui .overlay.leave .overlay-card { width: 900px; }
+.match-ui .overlay.leave .overlay-subtitle { color: rgb(16,37,82); font-size: 36px; }
+.match-ui .overlay.leave .overlay-actions Button { width: 340px; }
+
+/* Results (round and match): title pill (navy = won/victory, slate #5B6B86 = lost/defeat/draw), score box, chips. */
+.match-ui .overlay.result .overlay-card { width: 800px; padding-top: 32px; padding-bottom: 28px; }
+.match-ui .overlay.result .overlay-icon { display: none; }
+.match-ui .overlay.result .overlay-title { background-color: rgb(16,37,82); color: rgb(255,255,255); border-radius: 64px; padding: 0 48px 8px 48px; font-size: 84px; margin: 0 0 8px 0; }
+.match-ui .overlay.result.loss .overlay-title { background-color: rgb(91,107,134); }
+.match-ui .overlay.result .overlay-subtitle { color: rgb(16,37,82); font-size: 36px; }
+.match-ui .overlay.result .overlay-message { color: rgb(16,37,82); font-size: 30px; }
+.match-ui .result-score { flex-direction: column; background-color: rgb(243,233,216); border-radius: 30px; padding: 12px 20px 10px 20px; margin: 14px 0 0 0; align-items: stretch; }
+.match-ui .result-row { flex-direction: row; align-items: center; justify-content: center; }
+.match-ui .result-player { width: 42%; align-items: center; }
+.match-ui .overlay .player-name { font-size: 34px; height: auto; margin: 0; -unity-text-align: middle-center; }
+.match-ui .result-number { font-size: 128px; margin: -18px 0 -24px 0; -unity-text-align: middle-center; }
+.match-ui .result-divider { font-size: 96px; color: rgb(16,37,82); }
+.match-ui .result-caption { font-size: 24px; color: rgb(110,122,140); -unity-text-align: middle-center; margin-top: 2px; }
+.match-ui .overlay.result .overlay-timer { align-self: center; background-color: rgba(16,37,82,0.10); color: rgb(16,37,82); border-radius: 22px; font-size: 26px; padding: 6px 22px 8px 22px; margin: 14px 0 0 0; min-width: 0; }
+.match-ui .overlay.match-end .overlay-actions Button { width: 320px; }
+.match-ui .overlay.match-end .overlay-actions { margin-top: 20px; }
+.match-ui .overlay.match-end .footer-row { align-self: center; background-color: rgb(232,224,211); border-radius: 24px; padding: 4px 28px 6px 28px; margin-top: 18px; }
+.match-ui .overlay.match-end .footer { font-size: 26px; color: rgb(91,107,134); }
+/* Victory: a tab rises from the card top (same outline) and holds the trophy. */
+.match-ui .trophy-tab { display: none; position: absolute; top: -132px; left: 50%; width: 330px; height: 168px; margin-left: -165px; background-color: rgb(255,248,236); border-width: 6px; border-bottom-width: 0; border-color: rgb(16,37,82); border-top-left-radius: 90px; border-top-right-radius: 90px; }
+.match-ui .trophy-tab .trophy { position: absolute; left: 20px; right: 20px; top: 8px; height: 128px; }
+.match-ui .overlay.victory .trophy-tab { display: flex; }
+.match-ui .overlay.victory .overlay-card { margin-top: 120px; }

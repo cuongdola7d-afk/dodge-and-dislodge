@@ -33,27 +33,34 @@
             <ui:Button name="match-menu" class="menu-button"><ui:Label text="ESC" class="keycap esc-key" /></ui:Button>
         </ui:VisualElement>
         <ui:VisualElement name="overlay" class="overlay">
-            <ui:VisualElement name="overlay-card" class="overlay-card paper">
+            <!-- Overlay v002 (lần sửa 010): cream card, heavy navy outline; trophy tab (victory), warning icon (leave),
+                 score box with caption, ESC key-cap footer. The Settings screen fills the overlay (match-settings). -->
+            <ui:VisualElement name="overlay-card" class="overlay-card">
+                <ui:VisualElement name="trophy-tab" class="trophy-tab" picking-mode="Ignore" />
+                <ui:VisualElement name="warn-icon" class="warn-icon" picking-mode="Ignore" />
                 <ui:Label name="overlay-icon" class="overlay-icon" />
                 <ui:Label name="overlay-title" class="overlay-title" />
                 <ui:Label name="overlay-subtitle" class="overlay-subtitle" />
                 <ui:Label name="overlay-message" class="overlay-message" />
                 <ui:VisualElement name="result-score" class="result-score">
-                    <ui:VisualElement class="result-player"><ui:Label name="result-left-name" class="player-name" /><ui:Label name="result-left-score" class="result-number blue" /></ui:VisualElement>
-                    <ui:Label text="–" class="result-divider" />
-                    <ui:VisualElement class="result-player"><ui:Label name="result-right-name" class="player-name" /><ui:Label name="result-right-score" class="result-number orange" /></ui:VisualElement>
+                    <ui:VisualElement class="result-row">
+                        <ui:VisualElement class="result-player"><ui:Label name="result-left-name" class="player-name" /><ui:Label name="result-left-score" class="result-number blue" /></ui:VisualElement>
+                        <ui:Label text="–" class="result-divider" />
+                        <ui:VisualElement class="result-player"><ui:Label name="result-right-name" class="player-name" /><ui:Label name="result-right-score" class="result-number orange" /></ui:VisualElement>
+                    </ui:VisualElement>
+                    <ui:Label name="result-caption" class="result-caption" />
                 </ui:VisualElement>
                 <ui:Label name="overlay-timer" class="overlay-timer pill" />
                 <ui:VisualElement name="recovery-meter" class="meter recovery-meter"><ui:VisualElement name="recovery-fill" class="fill" /></ui:VisualElement>
                 <ui:VisualElement name="resume-dots" class="resume-dots"><ui:VisualElement name="dot-0" class="dot" /><ui:VisualElement name="dot-1" class="dot" /><ui:VisualElement name="dot-2" class="dot" /></ui:VisualElement>
-                <ui:VisualElement name="match-settings" class="match-settings"><ui:Slider name="match-volume" label="Master volume" low-value="0" high-value="1" /><ui:Label text="Local settings. The match is still live." class="muted" /></ui:VisualElement>
                 <ui:VisualElement name="overlay-actions" class="overlay-actions">
                     <ui:Button name="primary" class="primary" />
                     <ui:Button name="secondary" class="secondary" />
                     <ui:Button name="tertiary" class="tertiary" />
                 </ui:VisualElement>
-                <ui:Label name="overlay-footer" class="muted footer" />
+                <ui:VisualElement name="footer-row" class="footer-row"><ui:Label name="footer-key" text="ESC" class="footer-key" /><ui:Label name="overlay-footer" class="muted footer" /></ui:VisualElement>
             </ui:VisualElement>
+            <ui:VisualElement name="match-settings" class="match-settings" />
         </ui:VisualElement>
     </ui:VisualElement>
 </ui:UXML>

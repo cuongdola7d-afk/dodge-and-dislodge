@@ -35,7 +35,7 @@ namespace DodgeDislodge.M6b
         M6aFrontend frontend;
         VisualElement documentRoot, tree, root, hud, overlay, card;
         Button primary, secondary, tertiary, menuButton;
-        Slider volume;
+        M6bSettingsView settingsView;
         readonly Dictionary<string, Label> labels = new Dictionary<string, Label>();
         readonly Dictionary<string, VisualElement> elements = new Dictionary<string, VisualElement>();
         readonly M6bInputFence inputFence = new M6bInputFence();
@@ -51,7 +51,6 @@ namespace DodgeDislodge.M6b
         M1MovementSnapshot motion;
         bool hadGameplay, dismissed, menu, settings, confirm, leaving, active, alive;
         bool subscribed, rematchPending;
-        DropdownField graphicsQuality;
         string room = "", scope = "", actionMessage = "";
         int localSlot = -1, lifetime;
         double now, game, roundClock, recoveryRemaining;
@@ -80,11 +79,14 @@ namespace DodgeDislodge.M6b
             // Gameplay uses WASD/Space. HUD buttons accept pointer clicks; Esc opens the menu.
             hud.Query<VisualElement>().ForEach(x => { x.focusable = false; x.tabIndex = -1; });
             primary = root.Q<Button>("primary"); secondary = root.Q<Button>("secondary"); tertiary = root.Q<Button>("tertiary");
-            volume = root.Q<Slider>("match-volume"); volume.SetValueWithoutNotify(AudioListener.volume);
-            if (M6bGraphics.Instance != null)
+            // Overlay v002: shared Settings screen (in-match variant: no MENU section, "The match is still live.").
+            settingsView = new M6bSettingsView(true, "match-");
+            settingsView.Back += () => { if (CanAct() && ScreenState == M6bScreen.Settings) { settings = false; menu = true; PlayerPrefs.Save(); FenceActions(); nextRefresh = 0; } };
+            E("match-settings").Add(settingsView.Root);
+            foreach (var b in new[] { primary, secondary, tertiary })
             {
-                graphicsQuality = new DropdownField("Graphics", new List<string> { "Low", "High" }, M6bGraphics.Instance.High ? 1 : 0) { name = "match-graphics-quality" };
-                E("match-settings").Add(graphicsQuality);
+                var arrow = new M6bTriangle(M6bTriangle.Direction.Right) { name = b.name + "-arrow" }; arrow.AddToClassList("sel-arrow"); b.Add(arrow);
+                var button = b; button.RegisterCallback<PointerEnterEvent>(_ => { if (button.enabledInHierarchy && ScreenState != M6bScreen.Hud) button.Focus(); });
             }
             for (int side = 0; side < 2; side++)
             {
@@ -101,8 +103,6 @@ namespace DodgeDislodge.M6b
         {
             if (subscribed) return;
             primary.clicked += Primary; secondary.clicked += Secondary; tertiary.clicked += Tertiary; menuButton.clicked += OpenMenu;
-            volume.RegisterValueChangedCallback(VolumeChanged);
-            graphicsQuality?.RegisterValueChangedCallback(GraphicsChanged);
             root.RegisterCallback<PointerDownEvent>(PointerDown, TrickleDown.TrickleDown);
             documentRoot.RegisterCallback<NavigationSubmitEvent>(Submit, TrickleDown.TrickleDown);
             documentRoot.RegisterCallback<NavigationMoveEvent>(Navigate, TrickleDown.TrickleDown);
@@ -112,19 +112,13 @@ namespace DodgeDislodge.M6b
         {
             if (!subscribed) return;
             primary.clicked -= Primary; secondary.clicked -= Secondary; tertiary.clicked -= Tertiary; menuButton.clicked -= OpenMenu;
-            volume.UnregisterValueChangedCallback(VolumeChanged);
-            graphicsQuality?.UnregisterValueChangedCallback(GraphicsChanged);
             root.UnregisterCallback<PointerDownEvent>(PointerDown, TrickleDown.TrickleDown);
             documentRoot.UnregisterCallback<NavigationSubmitEvent>(Submit, TrickleDown.TrickleDown);
             documentRoot.UnregisterCallback<NavigationMoveEvent>(Navigate, TrickleDown.TrickleDown);
             subscribed = false;
         }
-        void VolumeChanged(ChangeEvent<float> e)
-        {
-            AudioListener.volume = e.newValue;
-            PlayerPrefs.SetFloat("dd.m6a.volume", e.newValue); // Same local setting as M6a.
-        }
-        void GraphicsChanged(ChangeEvent<string> e) => M6bGraphics.Instance?.SetQuality(e.newValue == "High");
+        internal void PrepareSettings() => settingsView?.Refresh();
+        public M6bSettingsView SettingsView => settingsView;
         void PointerDown(PointerDownEvent e) => FenceActions();
         void Submit(NavigationSubmitEvent e)
         {
@@ -324,32 +318,42 @@ namespace DodgeDislodge.M6b
             hud.SetEnabled(state == M6bScreen.Hud); // Tab/Enter cannot reach a button behind a modal.
             overlay.EnableInClassList("match-end", state == M6bScreen.MatchEnd);
             foreach (string cls in new[] { "menu", "result", "resume", "lost", "leave", "preparing" }) overlay.EnableInClassList(cls,
-                cls == "menu" ? state == M6bScreen.Menu || state == M6bScreen.Settings : cls == "result" ? result : cls == "resume" ? state == M6bScreen.Resume : cls == "lost" ? state == M6bScreen.Lost : cls == "leave" ? state == M6bScreen.Leave : state == M6bScreen.Preparing);
+                cls == "menu" ? state == M6bScreen.Menu : cls == "result" ? result : cls == "resume" ? state == M6bScreen.Resume : cls == "lost" ? state == M6bScreen.Lost : cls == "leave" ? state == M6bScreen.Leave : state == M6bScreen.Preparing);
+            // Overlay v002 result looks: navy title pill (won / victory) or slate (lost, defeat, draw); trophy only on victory.
+            int winner = state == M6bScreen.MatchEnd ? snapshot.Loop.ResultWinner : snapshot.Loop.RoundWinner;
+            bool won = result && localSlot >= 0 && winner == localSlot && (state != M6bScreen.MatchEnd || snapshot.Loop.Sealed);
+            overlay.EnableInClassList("settings", state == M6bScreen.Settings);
+            overlay.EnableInClassList("win", result && won); overlay.EnableInClassList("loss", result && !won);
+            overlay.EnableInClassList("victory", state == M6bScreen.MatchEnd && won);
+            overlay.EnableInClassList("round-end", state == M6bScreen.RoundEnd);
             Show("result-score", result); Show("match-settings", state == M6bScreen.Settings);
+            if (state == M6bScreen.Settings && !settingsView.Visible) settingsView.Show(true);
+            else if (state != M6bScreen.Settings && settingsView.Root.style.display != DisplayStyle.None) settingsView.Show(false);
             Show("recovery-meter", state == M6bScreen.Reconnecting); Show("resume-dots", state == M6bScreen.Resume);
             string title = "", subtitle = "", message = "", icon = "", timer = "", footer = "", a = "", b = "", d = "";
             switch (state)
             {
                 case M6bScreen.Menu:
-                    title = "MATCH MENU"; subtitle = "The match is still live."; a = "KEEP PLAYING"; b = "SETTINGS"; d = "LEAVE MATCH"; footer = "ESC  Resume"; break;
+                    title = "MATCH MENU"; subtitle = "The match is still live."; a = "KEEP PLAYING"; b = "SETTINGS"; d = "LEAVE MATCH"; footer = "ESC|Resume"; break;
                 case M6bScreen.Settings:
-                    title = "SETTINGS"; a = "BACK"; break;
+                    break; // the shared Settings screen (M6bSettingsView) replaces the card
                 case M6bScreen.Leave:
-                    icon = "!"; title = "LEAVE MATCH?"; subtitle = "You will forfeit this match.";
-                    message = "Leaving stops automatic recovery."; a = "KEEP PLAYING"; b = "FORFEIT & LEAVE"; footer = "ESC  Go back"; break;
+                    title = "LEAVE MATCH?"; subtitle = "You will forfeit this match.";
+                    message = "Your opponent wins."; a = "KEEP PLAYING"; b = "FORFEIT & LEAVE"; footer = "ESC|Keep playing"; break;
                 case M6bScreen.Preparing:
                     bool countdownSynchronized=live?.Ready==true&&liveRecovery?.Ready==true&&!snapshot.GameplayPaused&&!liveRecovery.GameplayPaused&&now>=snapshot.PhaseStartedAt-.1;
                     title=countdownSynchronized?"GET READY":"SYNCHRONIZING COURT";subtitle="Round "+snapshot.Round;
                     timer=countdownSynchronized?M6bPresentation.Seconds(snapshot.PhaseRemaining(now)).ToString():"";
                     message=countdownSynchronized?"":"Waiting for the court and both player snapshots...";footer=countdownSynchronized?"Round starts in":"Please wait";break;
                 case M6bScreen.RoundEnd:
-                    icon = "★"; title = M6bPresentation.Result(snapshot.Loop.RoundWinner, localSlot, true, true);
-                    subtitle = "Round " + snapshot.Round + " complete"; timer = "NEXT ROUND IN " + M6bPresentation.Seconds(snapshot.PhaseRemaining(now)); footer = "Get ready!"; break;
+                    title = M6bPresentation.Result(snapshot.Loop.RoundWinner, localSlot, true, true);
+                    subtitle = "Round " + snapshot.Round + " complete"; timer = "NEXT ROUND IN " + M6bPresentation.Seconds(snapshot.PhaseRemaining(now)); break;
                 case M6bScreen.MatchEnd:
-                    icon = "★"; title = M6bPresentation.Result(snapshot.Loop.ResultWinner, localSlot, snapshot.Loop.Sealed);
+                    title = M6bPresentation.Result(snapshot.Loop.ResultWinner, localSlot, snapshot.Loop.Sealed);
                     subtitle = snapshot.Loop.Reason == M4aEndReason.BothDisconnectedCancelled ? "MATCH CANCELLED" : "MATCH COMPLETE";
-                    message = ResultReason(snapshot.Loop.Reason); a = rematchPending ? "REQUEST SENT" : M6bPresentation.RematchChosen(snapshot, localSlot) ? "WAITING FOR OPPONENT" : "PLAY AGAIN";
-                    b = "LEAVE ROOM"; footer = "REMATCH " + M6bPresentation.RematchCount(snapshot.Loop.RematchMask) + "/" + ((snapshot.Left.Present ? 1 : 0) + (snapshot.Right.Present ? 1 : 0)) + " • Present players must confirm to return to Lobby."; break;
+                    if (title == "DEFEAT") message = "Good game!";
+                    a = rematchPending ? "REQUEST SENT" : M6bPresentation.RematchChosen(snapshot, localSlot) ? "WAITING FOR OPPONENT" : "PLAY AGAIN";
+                    b = "LEAVE ROOM"; footer = "REMATCH " + M6bPresentation.RematchCount(snapshot.Loop.RematchMask) + "/" + ((snapshot.Left.Present ? 1 : 0) + (snapshot.Right.Present ? 1 : 0)); break;
                 case M6bScreen.Reconnecting:
                     bool localLoss = c.Recovery.IsRecovering || !c.Netcode.IsConnectedClient || localSlot >= 0 && (recovery.MissingMask & (1 << localSlot)) != 0;
                     bool hasDeadline = c.Recovery.IsRecovering || recovery.Stage == M0cRecoveryStage.Reconnecting;
@@ -374,7 +378,11 @@ namespace DodgeDislodge.M6b
             if (actionMessage.Length > 0) message = actionMessage;
             Text("overlay-icon", icon); Show("overlay-icon", icon.Length > 0);
             Text("overlay-title", title); Text("overlay-subtitle", subtitle); Text("overlay-message", message);
-            Show("overlay-message", message.Length > 0); Text("overlay-footer", footer);
+            Show("overlay-message", message.Length > 0);
+            // "KEY|text" footers show the key as a key cap (ESC). The match-end footer is the REMATCH n/m pill.
+            int bar = footer.IndexOf('|'); Show("footer-key", bar > 0); if (bar > 0) Text("footer-key", footer.Substring(0, bar));
+            Text("overlay-footer", bar > 0 ? footer.Substring(bar + 1) : footer); Show("footer-row", footer.Length > 0);
+            Text("result-caption", state == M6bScreen.MatchEnd ? ResultReason(snapshot.Loop.Reason) : ""); Show("result-caption", state == M6bScreen.MatchEnd);
             Text("overlay-timer", timer); Show("overlay-timer", timer.Length > 0);
             for (int side = 0; side < 2; side++)
             {
@@ -423,7 +431,7 @@ namespace DodgeDislodge.M6b
         void Secondary()
         {
             if (!CanAct()) return; FenceActions();
-            if (ScreenState == M6bScreen.Menu) { settings = true; volume.SetValueWithoutNotify(AudioListener.volume); graphicsQuality?.SetValueWithoutNotify(M6bGraphics.Instance?.High == true ? "High" : "Low"); }
+            if (ScreenState == M6bScreen.Menu) { settings = true; settingsView.Refresh(); }
             else if (ScreenState == M6bScreen.Leave || ScreenState == M6bScreen.MatchEnd) _ = Leave();
             nextRefresh = 0;
         }

@@ -161,10 +161,6 @@ Share your code and hit the court!" class="play-description" picking-mode="Ignor
             <ui:VisualElement class="card modal-card">
                 <ui:Label name="modal-title" class="card-heading" />
                 <ui:Label name="modal-message" class="modal-message" />
-                <ui:VisualElement name="settings-controls">
-                    <ui:Slider name="volume" label="MASTER VOLUME" low-value="0" high-value="1" />
-                    <ui:Toggle name="slideshow" label="Background slideshow" />
-                </ui:VisualElement>
                 <ui:Instance template="ActionButton" name="modal-confirm" />
                 <ui:Button name="modal-close" text="BACK" class="secondary" />
             </ui:VisualElement>

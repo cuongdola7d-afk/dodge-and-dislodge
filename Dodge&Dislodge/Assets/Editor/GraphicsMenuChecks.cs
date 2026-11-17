@@ -34,13 +34,13 @@ namespace DodgeDislodge.Editor
             {
                 double until=Time.realtimeSinceStartupAsDouble+.3;while(Time.realtimeSinceStartupAsDouble<until)await Task.Yield();
                 var g=M6bGraphics.Instance;var f=UnityEngine.Object.FindFirstObjectByType<M6aFrontend>();var ui=UnityEngine.Object.FindFirstObjectByType<M6bMatchUi>();
-                var main=f.Root.Q<DropdownField>("graphics-quality");var inMatch=ui.Root.Q<DropdownField>("match-graphics-quality");
+                var main=f.Root.Q<M6bSettingChoice>("graphics-quality");var inMatch=ui.Root.Q<M6bSettingChoice>("match-graphics-quality");main.SetChoices(new[]{"Low","High"},g.High?1:0);inMatch.SetChoices(new[]{"Low","High"},g.High?1:0);
                 int fps=Application.targetFrameRate,sync=QualitySettings.vSyncCount;
-                main.value="High";if(!g.High||PlayerPrefs.GetInt(M6bGraphics.PreferenceKey)!=1)throw new Exception("Main quality event failed");
-                inMatch.value="High";inMatch.value="Low";if(g.High||PlayerPrefs.GetInt(M6bGraphics.PreferenceKey)!=0)throw new Exception("Match quality event failed");
+                main.Select(1);if(!g.High||PlayerPrefs.GetInt(M6bGraphics.PreferenceKey)!=1)throw new Exception("Main quality event failed");
+                inMatch.Select(1);inMatch.Select(0);if(g.High||PlayerPrefs.GetInt(M6bGraphics.PreferenceKey)!=0)throw new Exception("Match quality event failed");
                 if(fps!=Application.targetFrameRate||sync!=QualitySettings.vSyncCount)throw new Exception("Quality changed frame pacing override");
                 typeof(M6aFrontend).GetMethod("OpenModal",System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic).Invoke(f,new object[]{"settings"});
-                if(main.value!="Low")throw new Exception("Menu choice stale after change in match settings");
+                if(main.Value!="Low")throw new Exception("Menu choice stale after change in match settings");
                 if(had)PlayerPrefs.SetInt(M6bGraphics.PreferenceKey,saved);else PlayerPrefs.DeleteKey(M6bGraphics.PreferenceKey);PlayerPrefs.Save();
                 SessionState.SetBool("graphics.menu.exit",true);EditorApplication.ExitPlaymode();
             }

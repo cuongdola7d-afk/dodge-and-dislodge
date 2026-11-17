@@ -22,6 +22,7 @@ namespace DodgeDislodge.M6a
         Button selectedMain, focusedMain;
         Button createAction, joinAction, backAction, readyAction, leaveAction, copyAction;
         string localMessage = "", modalKind = "";
+        M6b.M6bSettingsView settingsView; // Overlay v002: shared Settings screen (main-menu variant with the MENU section)
         string lastStatus = "";
         bool navigating, cancelling, returnToMainAfterCancel, hadRoom, slideshow = true, initialized;
         double slideAnchor, copiedUntil;
@@ -82,19 +83,12 @@ namespace DodgeDislodge.M6a
                 button.RegisterCallback<FocusInEvent>(_ => { focusedMain = button; SelectMain(button); });
                 button.RegisterCallback<FocusOutEvent>(_ => { if (focusedMain == button) focusedMain = null; });
             }
-            var volume = root.Q<Slider>("volume");
-            volume.SetValueWithoutNotify(PlayerPrefs.GetFloat("dd.m6a.volume", 1));
-            AudioListener.volume = volume.value;
-            volume.RegisterValueChangedCallback(e => AudioListener.volume = e.newValue);
-            slideshow = PlayerPrefs.GetInt("dd.m6a.slideshow", 1) != 0;
-            root.Q<Toggle>("slideshow").SetValueWithoutNotify(slideshow);
-            root.Q<Toggle>("slideshow").RegisterValueChangedCallback(e => slideshow = e.newValue);
-            if (M6b.M6bGraphics.Instance != null)
-            {
-                var graphics = new DropdownField("GRAPHICS", new System.Collections.Generic.List<string> { "Low", "High" }, M6b.M6bGraphics.Instance.High ? 1 : 0) { name = "graphics-quality" };
-                graphics.RegisterValueChangedCallback(e => M6b.M6bGraphics.Instance?.SetQuality(e.newValue == "High"));
-                root.Q("settings-controls").Add(graphics);
-            }
+            AudioListener.volume = M6b.M6bUserSettings.Volume;
+            slideshow = M6b.M6bUserSettings.Slideshow;
+            settingsView = new M6b.M6bSettingsView(false, "");
+            settingsView.Back += CloseModal;
+            settingsView.SlideshowChanged += () => slideshow = M6b.M6bUserSettings.Slideshow;
+            root.Add(settingsView.Root);
             InitializeLobby();
             InitializePlay();
             InitializeMainMenu();
@@ -117,7 +111,7 @@ namespace DodgeDislodge.M6a
             if (root == null) return;
             (root.panel?.focusController?.focusedElement as VisualElement)?.Blur();
             GUIUtility.keyboardControl = 0;
-            modal.style.display = DisplayStyle.None; modalKind = "";
+            modal.style.display = DisplayStyle.None; modalKind = ""; settingsView?.Show(false);
             foreach (string id in new[] { "main", "play-screen", "lobby", "character-screen" }) root.Q(id).SetEnabled(true);
             PreparePlayView(view);
             Current = view; nextStatusRefresh = 0;
@@ -183,11 +177,13 @@ namespace DodgeDislodge.M6a
             modalKind = kind;
             B("character-discard").style.display = kind == "character-dirty" ? DisplayStyle.Flex : DisplayStyle.None;
             if (Current == View.Main) mainPreview?.SetVisible(false);
-            if (kind == "settings") root.Q<DropdownField>("graphics-quality")?.SetValueWithoutNotify(M6b.M6bGraphics.Instance?.High == true ? "High" : "Low");
-            root.Q("settings-controls").style.display = kind == "settings" ? DisplayStyle.Flex : DisplayStyle.None;
+            if (kind == "settings")
+            {
+                foreach (string id in new[] { "main", "play-screen", "lobby", "character-screen" }) root.Q(id).SetEnabled(false);
+                settingsView.Show(true); return;
+            }
             string title, message;
-            if (kind == "settings") { root.Q<Slider>("volume").SetValueWithoutNotify(AudioListener.volume); title = "SETTINGS"; message = "Presentation settings are local to this device."; }
-            else if (kind == "help") { title = "HOW TO PLAY"; message = "Private online 1v1. Create a room and share its code. Both players Ready to begin.\n\nWASD camera-relative move / Shift sprint / Ctrl crouch / Space jump / C dash\nMove to face; mouse aim while charging.\nF pickup / hold/release left/right mouse to throw / R cancel\nQ/E use utility / hold G + Q/E to drop / Esc room controls\n\nPrototype visuals. Phone hotspot Join reliability remains under investigation."; }
+            if (kind == "help") { title = "HOW TO PLAY"; message = "Private online 1v1. Create a room and share its code. Both players Ready to begin.\n\nWASD camera-relative move / Shift sprint / Ctrl crouch / Space jump / C dash\nMove to face; mouse aim while charging.\nF pickup / hold/release left/right mouse to throw / R cancel\nQ/E use utility / hold G + Q/E to drop / Esc room controls\n\nPrototype visuals. Phone hotspot Join reliability remains under investigation."; }
             else if (kind == "leave") { title = "LEAVE ROOM?"; message = "The creator closes this waiting room. A guest can leave without closing it."; }
             else if (kind == "character-dirty") { title = "SAVE YOUR LOOK?"; message = "Apply your changes, discard them, or stay here to keep customizing."; }
             else { title = "QUIT GAME?"; message = "Close Dodge & Dislodge?"; }
@@ -205,6 +201,7 @@ namespace DodgeDislodge.M6a
             PlayerPrefs.SetFloat("dd.m6a.volume", AudioListener.volume);
             PlayerPrefs.SetInt("dd.m6a.slideshow", slideshow ? 1 : 0);
             PlayerPrefs.Save();
+            settingsView?.Show(false);
             modal.style.display = DisplayStyle.None; modalKind = "";
             foreach (string id in new[] { "main", "play-screen", "lobby", "character-screen" }) root.Q(id).SetEnabled(true);
             if (Current == View.Main) { mainPreview?.SetVisible(true); B(mainModalReturn).Focus(); } else if (Current == View.Lobby) B("ready-action").Focus(); else if (Current == View.Character) B("character-back").Focus();

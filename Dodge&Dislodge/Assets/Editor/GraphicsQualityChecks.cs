@@ -25,8 +25,8 @@ namespace DodgeDislodge.Editor
             Check(graphics && !graphics.High, "default/low command selects original scene appearance");
             Check(!M6bGraphics.ChooseHigh("low", true) && M6bGraphics.ChooseHigh("HIGH", false) && M6bGraphics.ChooseHigh("", true), "CLI overrides local preference only when specified");
             var front = UnityEngine.Object.FindFirstObjectByType<M6a.M6aFrontend>(FindObjectsInactive.Include);
-            Check(front.Root.Q<DropdownField>("graphics-quality") != null, "existing Settings modal has Low/High selector");
-            Check(UnityEngine.Object.FindFirstObjectByType<M6bMatchUi>(FindObjectsInactive.Include).Root.Q<DropdownField>("match-graphics-quality")!=null,"in-match Settings exposes the same local quality choice");
+            Check(front.Root.Q<M6bSettingChoice>("graphics-quality") != null, "main Settings screen has the Low/High selector");
+            Check(UnityEngine.Object.FindFirstObjectByType<M6bMatchUi>(FindObjectsInactive.Include).Root.Q<M6bSettingChoice>("match-graphics-quality")!=null,"in-match Settings exposes the same local quality choice");
             foreach (var v in UnityEngine.Object.FindObjectsByType<M1CharacterVisual>()) v.ShowCapsuleWire = false;
             capture.Width = 1280; capture.Height = 720; capture.Side = false; capture.FastJpeg = true;
             capture.AuditMeshes = false; capture.MatchPipelineAA = true; capture.CompactArenaLabel = true; capture.RecordFrames = false;

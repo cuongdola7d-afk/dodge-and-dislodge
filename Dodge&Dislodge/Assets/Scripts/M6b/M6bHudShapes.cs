@@ -107,4 +107,48 @@ namespace DodgeDislodge.M6b
             }
         }
     }
+
+    // Overlay v002: gold trophy with blue/orange rays (victory card tab). Drawn in a 100x80 design box.
+    public sealed class M6bTrophy : VisualElement
+    {
+        public M6bTrophy() { pickingMode = PickingMode.Ignore; focusable = false; AddToClassList("trophy"); generateVisualContent += Draw; }
+        void Draw(MeshGenerationContext context)
+        {
+            var r = contentRect; if (r.width < 4) return; var p = context.painter2D;
+            float s = Mathf.Min(r.width / 100f, r.height / 80f); var o = new Vector2(r.center.x - 50 * s, r.center.y - 40 * s);
+            Vector2 P(float x, float y) => o + new Vector2(x, y) * s;
+            void Ray(float x0, float y0, float x1, float y1, Color c) { p.strokeColor = c; p.lineWidth = 6 * s; p.lineCap = LineCap.Round; p.BeginPath(); p.MoveTo(P(x0, y0)); p.LineTo(P(x1, y1)); p.Stroke(); }
+            var blue = new Color32(56, 160, 245, 255); var orange = new Color32(248, 150, 40, 255);
+            Ray(14, 14, 22, 24, blue); Ray(6, 34, 18, 38, orange); Ray(86, 14, 78, 24, blue); Ray(94, 34, 82, 38, orange);
+            var gold = new Color32(250, 186, 40, 255); var dark = new Color32(214, 136, 20, 255);
+            // handles
+            p.strokeColor = dark; p.lineWidth = 6 * s; p.BeginPath(); p.Arc(P(32, 24), 9 * s, new Angle(90, AngleUnit.Degree), new Angle(270, AngleUnit.Degree)); p.Stroke();
+            p.BeginPath(); p.Arc(P(68, 24), 9 * s, new Angle(-90, AngleUnit.Degree), new Angle(90, AngleUnit.Degree)); p.Stroke();
+            // cup
+            p.fillGradient = FillGradient.MakeLinearGradient(new Color32(255, 214, 80, 255), gold, P(30, 8), P(70, 52), AddressMode.Clamp);
+            p.BeginPath(); p.MoveTo(P(28, 10)); p.LineTo(P(72, 10)); p.BezierCurveTo(P(72, 36), P(62, 48), P(50, 48)); p.BezierCurveTo(P(38, 48), P(28, 36), P(28, 10)); p.ClosePath(); p.Fill();
+            p.fillColor = dark; p.BeginPath(); p.MoveTo(P(45, 47)); p.LineTo(P(55, 47)); p.LineTo(P(56, 60)); p.LineTo(P(44, 60)); p.ClosePath(); p.Fill();
+            p.fillColor = gold; p.BeginPath(); p.MoveTo(P(36, 60)); p.LineTo(P(64, 60)); p.LineTo(P(66, 70)); p.LineTo(P(34, 70)); p.ClosePath(); p.Fill();
+            p.fillColor = new Color32(120, 70, 30, 255); p.BeginPath(); p.MoveTo(P(32, 70)); p.LineTo(P(68, 70)); p.LineTo(P(68, 75)); p.LineTo(P(32, 75)); p.ClosePath(); p.Fill();
+        }
+    }
+
+    // Overlay v002: orange warning triangle with a white "!" and four small burst lines (Leave match).
+    public sealed class M6bWarning : VisualElement
+    {
+        public M6bWarning() { pickingMode = PickingMode.Ignore; focusable = false; AddToClassList("warning"); generateVisualContent += Draw; }
+        void Draw(MeshGenerationContext context)
+        {
+            var r = contentRect; if (r.width < 4) return; var p = context.painter2D;
+            float s = Mathf.Min(r.width / 160f, r.height / 80f); var o = new Vector2(r.center.x - 80 * s, r.center.y - 40 * s);
+            Vector2 P(float x, float y) => o + new Vector2(x, y) * s;
+            var orange = new Color32(242, 92, 30, 255);
+            p.strokeColor = orange; p.lineWidth = 5 * s; p.lineCap = LineCap.Round;
+            foreach (var l in new[] { (34f, 20f, 44f, 28f), (30f, 40f, 42f, 40f), (126f, 20f, 116f, 28f), (130f, 40f, 118f, 40f) }) { p.BeginPath(); p.MoveTo(P(l.Item1, l.Item2)); p.LineTo(P(l.Item3, l.Item4)); p.Stroke(); }
+            p.fillColor = orange; p.lineJoin = LineJoin.Round; p.strokeColor = orange; p.lineWidth = 8 * s;
+            p.BeginPath(); p.MoveTo(P(80, 6)); p.LineTo(P(112, 72)); p.LineTo(P(48, 72)); p.ClosePath(); p.Fill(); p.Stroke();
+            p.fillColor = Color.white; p.BeginPath(); p.MoveTo(P(76, 26)); p.LineTo(P(84, 26)); p.LineTo(P(82.5f, 52)); p.LineTo(P(77.5f, 52)); p.ClosePath(); p.Fill();
+            p.BeginPath(); p.Arc(P(80, 62), 4.5f * s, new Angle(0, AngleUnit.Degree), new Angle(360, AngleUnit.Degree)); p.Fill();
+        }
+    }
 }

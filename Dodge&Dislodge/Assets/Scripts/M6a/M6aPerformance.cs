@@ -57,6 +57,11 @@ namespace DodgeDislodge.M6a
             if (syncOption == "0" || syncOption == "1") sync = syncOption == "1";
             QualitySettings.vSyncCount = sync ? ChooseVSync(Screen.currentResolution.refreshRateRatio.value, target) : 0;
             Application.targetFrameRate = target;
+            // Settings screen (M6bUserSettings): theme values are the defaults; a saved choice wins unless a test argument forced the frame policy.
+            M6b.M6bUserSettings.DefaultFps = theme != null ? theme.TargetFramesPerSecond : 60;
+            M6b.M6bUserSettings.DefaultVSync = theme != null && theme.VSyncWhenExactMultiple;
+            M6b.M6bUserSettings.FrameOverriddenByArguments = M0a.M0aLocalSettings.Argument(args, "-dd-fps", "").Length > 0 || syncOption.Length > 0;
+            M6b.M6bUserSettings.ApplyStartup();
             if (M0a.M0aLocalSettings.Argument(args, "-dd-perf", "0") == "1") SetMeasurement(true);
         }
         public void SetMeasurement(bool enable)

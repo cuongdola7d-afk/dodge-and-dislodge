@@ -1,0 +1,59 @@
+/* Settings screen (M6bSettingsView). 1920x1080 reference px. Reference: Preferences/Warm Gym Settings Interface.png.
+   Navy #102552, cream #FFF8EC, blue #1C8CF0, orange #F26A1B. The scene behind is only darkened (no blur). */
+.dd-settings { position: absolute; left: 0; right: 0; top: 0; bottom: 0; background-color: rgba(8,18,40,0.55); align-items: center; padding-top: 44px; color: rgb(16,37,82); -unity-font-style: normal; }
+.dd-settings Label { color: rgb(16,37,82); -unity-font-style: normal; }
+.dd-settings-title { background-color: rgb(255,248,236); border-width: 6px; border-color: rgb(16,37,82); border-radius: 52px; padding: 2px 76px 6px 76px; border-bottom-width: 9px; }
+.dd-settings-title-text { font-size: 92px; -unity-text-align: middle-center; padding: 0; margin: 0; }
+.dd-settings .dd-settings-live { font-size: 26px; color: rgb(214,226,244); margin-top: 10px; }
+.dd-settings-cards { flex-direction: row; justify-content: center; margin-top: 28px; }
+.dd-card { width: 720px; background-color: rgb(255,248,236); border-width: 5px; border-color: rgb(16,37,82); border-radius: 36px; padding: 30px 40px 36px 42px; margin: 0 20px; border-bottom-width: 8px; }
+.dd-settings .dd-section { font-size: 52px; margin: 0 0 12px 0; padding: 0; }
+.dd-row { flex-direction: row; align-items: center; height: 72px; }
+.dd-settings .dd-row-label { font-size: 31px; width: 250px; flex-shrink: 0; }
+.dd-settings .dd-value { font-size: 30px; width: 86px; -unity-text-align: middle-right; }
+.dd-divider { height: 3px; background-color: rgba(16,37,82,0.14); margin: 18px 0 18px 0; border-radius: 2px; }
+
+.dd-slider { flex-grow: 1; height: 48px; justify-content: center; margin-right: 10px; }
+.dd-slider-track { position: absolute; left: 20px; right: 20px; top: 13px; height: 22px; border-radius: 11px; background-color: rgb(218,226,238); overflow: hidden; }
+.dd-slider-fill { height: 100%; width: 0; background-color: rgb(28,140,240); border-radius: 11px; }
+.dd-slider-knob { position: absolute; top: 2px; width: 44px; height: 44px; margin-left: -2px; border-radius: 22px; background-color: rgb(255,255,255); border-width: 5px; border-color: rgb(28,140,240); }
+.dd-slider:focus .dd-slider-knob { border-color: rgb(242,106,27); }
+
+.dd-toggle { width: 156px; flex-shrink: 0; height: 60px; border-radius: 30px; background-color: rgb(196,205,219); flex-direction: row; align-items: center; }
+.dd-toggle.on { background-color: rgb(28,140,240); }
+.dd-settings .dd-toggle-text { position: absolute; left: 0; right: 0; top: 0; bottom: 0; font-size: 28px; color: rgb(255,255,255); -unity-text-align: middle-left; padding-left: 82px; }
+.dd-settings .dd-toggle.on .dd-toggle-text { padding-left: 30px; }
+.dd-toggle-knob { position: absolute; left: 7px; top: 7px; width: 46px; height: 46px; border-radius: 23px; background-color: rgb(255,255,255); }
+.dd-toggle.on .dd-toggle-knob { left: 103px; }
+.dd-toggle:focus { border-width: 3px; border-color: rgb(242,106,27); }
+
+.dd-choice { flex-grow: 1; height: 60px; border-width: 4px; border-color: rgb(16,37,82); border-radius: 16px; background-color: rgb(255,253,248); flex-direction: row; align-items: center; padding: 0 22px 0 26px; border-bottom-width: 6px; }
+.dd-choice:hover, .dd-choice:focus { border-color: rgb(242,106,27); }
+.dd-settings .dd-choice-text { font-size: 30px; flex-grow: 1; margin: -6px 0 0 0; padding: 0; }
+.dd-choice-arrow { width: 24px; height: 16px; }
+.dd-popup-layer { position: absolute; left: 0; right: 0; top: 0; bottom: 0; }
+.dd-choice-list { position: absolute; background-color: rgb(255,253,248); border-width: 4px; border-color: rgb(16,37,82); border-radius: 16px; padding: 6px; }
+.dd-choice-item { background-color: rgba(0,0,0,0); border-width: 0; border-radius: 10px; margin: 0; padding: 8px 18px; font-size: 28px; color: rgb(16,37,82); -unity-text-align: middle-left; }
+.dd-choice-item:hover, .dd-choice-item:focus { background-color: rgb(225,238,253); }
+.dd-choice-item.selected { color: rgb(28,140,240); }
+
+.dd-settings-bar { position: absolute; left: 56px; right: 56px; bottom: 40px; flex-direction: row; align-items: center; }
+.dd-settings .dd-back { background-color: rgb(255,248,236); border-width: 5px; border-color: rgb(16,37,82); border-radius: 30px; padding: 6px 34px 8px 70px; font-size: 38px; color: rgb(16,37,82); -unity-text-align: middle-center; }
+.dd-back-arrow { position: absolute; left: 26px; top: 20px; width: 28px; height: 32px; }
+.dd-settings .dd-outline { background-color: rgb(255,248,236); border-width: 5px; border-color: rgb(16,37,82); border-radius: 30px; padding: 6px 48px 8px 48px; font-size: 36px; color: rgb(16,37,82); border-bottom-width: 8px; }
+.dd-settings .dd-primary { background-color: rgb(28,140,240); border-width: 0; border-radius: 30px; padding: 8px 54px 10px 54px; font-size: 36px; color: rgb(255,255,255); border-bottom-width: 6px; border-bottom-color: rgb(18,100,190); }
+.dd-settings Button:hover, .dd-settings Button:focus { border-color: rgb(242,106,27); }
+.dd-settings .dd-primary:hover, .dd-settings .dd-primary:focus { background-color: rgb(52,158,246); }
+
+.dd-keep-shade { position: absolute; left: 0; right: 0; top: 0; bottom: 0; background-color: rgba(8,18,40,0.45); align-items: center; justify-content: center; }
+.dd-keep-card { background-color: rgb(255,248,236); border-width: 5px; border-color: rgb(16,37,82); border-radius: 36px; padding: 34px 54px; align-items: center; border-bottom-width: 8px; }
+.dd-settings .dd-keep-title { font-size: 52px; }
+.dd-settings .dd-keep-message { font-size: 30px; color: rgb(91,107,134); margin: 8px 0 22px 0; }
+.dd-keep-actions { flex-direction: row; }
+.dd-keep-actions Button { margin: 0 12px; }
+/* Buttons hold child elements (the BACK arrow), so they get explicit sizes; text never wraps. */
+.dd-settings Button { white-space: nowrap; flex-shrink: 0; -unity-text-align: middle-center; }
+.dd-settings .dd-back { width: 236px; height: 80px; padding: 0 0 4px 52px; }
+.dd-settings .dd-outline, .dd-settings .dd-primary { height: 80px; min-width: 220px; padding-top: 0; padding-bottom: 4px; }
+.dd-settings #volume, .dd-settings #slideshow, .dd-settings #match-volume { margin: 0 10px 0 0; font-size: 24px; }
+.dd-settings #slideshow { margin: 0; }

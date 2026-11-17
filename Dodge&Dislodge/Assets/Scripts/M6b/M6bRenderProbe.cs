@@ -39,7 +39,7 @@ namespace DodgeDislodge.M6b {
  if(!nonBlack)throw new Exception("Black backbuffer capture is not render evidence");
  File.WriteAllBytes(Path.Combine(output,Screen.width+"x"+Screen.height+"-"+states[index]+".png"),texture.EncodeToPNG());Destroy(texture);
  File.AppendAllText(Path.Combine(output,"render.txt"),$"{states[index]} actual={Screen.width}x{Screen.height} panel={bounds} card={card.worldBound} camera={Camera.main.cullingMask}\n");
- if(states[index]==M6bScreen.Settings){ui.Root.Q<Slider>("match-volume").value=.37f;if(Mathf.Abs(AudioListener.volume-.37f)>.001f)throw new Exception("Volume not bound");ui.Root.Q<Slider>("match-volume").value=volumeBefore;}
+ if(states[index]==M6bScreen.Settings){ui.Root.Q<M6bSettingSlider>("match-volume").SetValue(.37f);if(Mathf.Abs(AudioListener.volume-.37f)>.001f)throw new Exception("Volume not bound");ui.Root.Q<M6bSettingSlider>("match-volume").SetValue(volumeBefore);}
  }catch(Exception e){Debug.LogException(e);File.AppendAllText(Path.Combine(output,"render.txt"),"FAIL "+e);Application.Quit(1);yield break;}
  }
  drawing=false;Debug.Log("[M6b render] PASS real rendered views, viewport bounds, camera restoration and volume binding. Snapshot fixture; NOT physical GUI/Cloud acceptance.");Application.Quit(0);

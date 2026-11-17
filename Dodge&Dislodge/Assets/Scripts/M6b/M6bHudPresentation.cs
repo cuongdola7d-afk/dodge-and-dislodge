@@ -46,6 +46,17 @@ namespace DodgeDislodge.M6b
             }
             foreach (string prefix in new[] { "q", "e" }) E(prefix + "-icon").parent.Add(new M6bDashedRing { name = prefix + "-empty" });
             E("match-menu").Add(new M6bGear());
+            // Overlay v002: trophy (victory tab), warning (leave), Baloo 2 for every overlay label/button, team colours on results.
+            E("trophy-tab").Add(new M6bTrophy()); E("warn-icon").Add(new M6bWarning());
+            if (hudStyle.HeadingFont)
+            {
+                overlay.style.unityFont = hudStyle.HeadingFont; overlay.style.unityFontDefinition = FontDefinition.FromFont(hudStyle.HeadingFont);
+                overlay.Query<Label>().ForEach(l => M6bHudTypography.Apply(l, hudStyle.HeadingFont));
+                overlay.Query<Button>().ForEach(b => M6bHudTypography.Apply(b, hudStyle.HeadingFont));
+            }
+            var teamBlue = new Color32(30, 111, 224, 255); var teamOrange = new Color32(242, 106, 27, 255);
+            foreach (string id in new[] { "result-left-name", "result-left-score" }) E(id).style.color = (Color)teamBlue;
+            foreach (string id in new[] { "result-right-name", "result-right-score" }) E(id).style.color = (Color)teamOrange;
             staminaRing = new M6bStaminaRing { Style = hudStyle };
             hud.Add(staminaRing);
             var follower = GetComponent<M6bHudFollower>() ?? gameObject.AddComponent<M6bHudFollower>();
