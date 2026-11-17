@@ -20,6 +20,11 @@ namespace DodgeDislodge.Editor {
  // "hud" (any position after the phase): the production match HUD (M6bMatchUi, real snapshots of the host view) is rendered
  // into its own 1920x1080 panel target and composited over the gameplay still; images are named <phase>_hud-<state>.png.
  // Defaults: high and the three states 1start,3highflight,5items. States: 1start 2holdrun 3highflight 4ragdoll 5items.
+ // Ball survey states (2026-11-18): b1floor b1edge b1far (free ball resting: centre honey floor / red border corner / far side),
+ // b2held, b3charge (real charge via the M2 charge state, aim line shown), b4low (real LOW in flight), b5high (real HIGH
+ // at the centre line), b6highfall (HIGH falling after its first wall), b7dead (Free after a floor contact: no damage,
+ // still moving), b8fire (glove fixture grant, real fire throw), b9pickup (thrown ball at rest, PICKUP window running).
+ // Every ball still also writes "BALLPX <state> x y r" (1920x1080 image pixels, y down) for contrast measurement.
  // Images: <Previews root>/<change folder>/<phase>_tran-<state>.png (tran-low-<state> for Low); existing names are skipped,
  // never overwritten. SO-SANH sheets are rebuilt afterwards (PreviewFolders.BuildSheets).
  // No Prepare, no asset or scene write, saved appearance (PlayerPrefs) and Low/High choice restored.
@@ -27,7 +32,7 @@ namespace DodgeDislodge.Editor {
  // one-process host+client loopback fixture (simulated Auth/Lobby). Not the Player exe and not a cloud room.
  public static partial class M1MaleGameplayChecks {
   const string VisualPending="dd.visualcapture.pending",VisualArgs="dd.visualcapture.args",VisualRequest="Temp/VisualCapture.request",VisualResult="Temp/VisualCapture.result";
-  const int VisualWidth=1920,VisualHeight=1080;const string DefaultStates="1start,3highflight,5items";static readonly string[] AllStates={"1start","2holdrun","3highflight","4ragdoll","5items"};
+  const int VisualWidth=1920,VisualHeight=1080;const string DefaultStates="1start,3highflight,5items";static readonly string[] AllStates={"1start","2holdrun","3highflight","4ragdoll","5items","b1floor","b1edge","b1far","b2held","b3charge","b4low","b5high","b6highfall","b7dead","b8fire","b9pickup"};
   // Fixed look so before/after pairs match. Left = host owner (slot 0), right = loopback client (slot 1).
   const string LeftHair="hair.soft_mullet.brown.v1",LeftOutfit="outfit.navy_tracksuit.male.v1",LeftAccessory="accessory.headphones.v1";
   const string RightHair="hair.double_bubble_braids.brown.v1",RightOutfit="outfit.coral_hoodie.female.v1",RightAccessory="accessory.gold_chain.v1";
@@ -111,6 +116,40 @@ namespace DodgeDislodge.Editor {
      void Shot(string state){string angle=(withHud?(high?"hud-":"hud-low-"):(high?"tran-":"tran-low-"))+state,path=PreviewFolders.ImagePath(folder,phase,angle);if(File.Exists(path)){skipped++;Note("SKIPPED "+angle+": "+Path.GetFileName(path)+" already exists (never overwritten)");return;}var still=RenderGameplay(camera);if(hudTarget)Composite(still,hudTarget);SavePng(still,path);written++;Note("IMAGE "+path);}
      void Skip(string state,string why){skipped++;Note("SKIPPED "+quality+"-"+state+": "+why);}
      async Task Reset(){drive.Input=default;opponent.Input=default;drive.Input.Aim=Vector3.right;match.TryDebug(M0bDebugOperation.Hp,0,3);Seed(left,0,new Vector3(-spawn,0,0));Seed(right,1,new Vector3(spawn,0,0));left.SetAcceptedChargeFacing(Vector3.right);await Delay(.3);}
+     // Ball survey: the rendered ball's screen position and radius (camera aspect is 16:9 after RenderGameplay).
+     void BallPx(string state){
+      if(!M0dArena.Instance.TryRenderedBall(out var pos)){Note("BALLPX "+state+" hidden");return;}
+      var a=camera.WorldToViewportPoint(pos);var b=camera.WorldToViewportPoint(pos+camera.transform.right*radius);
+      float x=a.x*VisualWidth,y=(1-a.y)*VisualHeight,r=Mathf.Abs(b.x-a.x)*VisualWidth;var s=match.Snapshot.Ball;
+      Note("BALLPX "+state+" "+x.ToString("0")+" "+y.ToString("0")+" "+r.ToString("0.0")+" world="+pos.ToString("F2")+" mode="+s.Mode+" kind="+s.Kind+" canDamage="+s.CanDamage+" fire="+s.FireActive+" speed="+s.Velocity.magnitude.ToString("0.0")+" pickupWindow="+s.Loop.PickupWindowStarted);
+     }
+     async Task FloorBall(string state,Vector3 at){await Reset();await Receiver(0);var next=match.Snapshot;var ball=next.Ball;ball.Position=new Vector3(at.x,radius,at.z);ball.Velocity=Vector3.zero;next.Ball=ball;Check(match.TryCommitBall(next,match.Snapshot.Revision),"fixture ball on the floor");await Delay(.6);Shot(state);BallPx(state);}
+     if(wanted.Contains("b1floor"))try{await FloorBall("b1floor",new Vector3(2.5f,0,-2.5f));}catch(Exception e){Skip("b1floor",e.Message);}
+     if(wanted.Contains("b1edge"))try{await FloorBall("b1edge",new Vector3(11.2f,0,-7.2f));}catch(Exception e){Skip("b1edge",e.Message);}
+     if(wanted.Contains("b1far"))try{await FloorBall("b1far",new Vector3(-3f,0,7.2f));}catch(Exception e){Skip("b1far",e.Message);}
+     if(wanted.Contains("b2held"))try{await Reset();await Pickup(0);await Delay(.5);Shot("b2held");BallPx("b2held");}catch(Exception e){Skip("b2held",e.Message);}
+     if(wanted.Contains("b3charge"))try{await Reset();await Pickup(0);Seed(right,1,new Vector3(spawn,0,4));left.SetAcceptedChargeFacing(Vector3.right);await Delay(.3);AimStart(false);await AimHold(false,.55f);Shot("b3charge");BallPx("b3charge");
+      Note("CHARGE b3charge: indicator visible="+(left.GetComponent<DodgeDislodge.M2.M2ChargeAimIndicator>()?.Visible??false));DodgeDislodge.M2.M2Prototype.Instance.Charge.Cancel("capture done");await Delay(.2);
+     }catch(Exception e){DodgeDislodge.M2.M2Prototype.Instance?.Charge.Cancel("capture failed");Skip("b3charge",e.Message);}
+     async Task<bool> Throw(M0dShotKind kind){await Reset();await Pickup(0);Seed(left,0,new Vector3(-spawn,0,0));Seed(right,1,new Vector3(spawn,0,4));await Delay(.3);left.SetAcceptedChargeFacing(Vector3.right);ulong id=match.Snapshot.Ball.ShotId;
+      ballState.RequestThrow(Vector3.right,kind,1);await Wait(()=>match.Snapshot.Ball.ShotId>id,"actual "+kind+" throw accepted",3);return true;}
+     if(wanted.Contains("b4low"))try{await Throw(M0dShotKind.Low);await Wait(()=>match.Snapshot.Ball.Position.x>=-spawn*.45f||match.Snapshot.Ball.Mode!=M0dBallMode.Attack,"LOW ball travelled",3);
+      Shot("b4low");BallPx("b4low");await Delay(1.2);}catch(Exception e){Skip("b4low",e.Message);}
+     if(wanted.Contains("b5high"))try{await Throw(M0dShotKind.High);await Wait(()=>match.Snapshot.Ball.Position.x>=0||match.Snapshot.Ball.Mode!=M0dBallMode.Attack,"HIGH ball reached centre",3);
+      Shot("b5high");BallPx("b5high");
+      if(wanted.Contains("b6highfall")){await Wait(()=>match.Snapshot.Ball.WallBounces>0&&match.Snapshot.Ball.Position.y<1.0f||match.Snapshot.Ball.HasTouchedFloor,"HIGH falling after the wall",4);Shot("b6highfall");BallPx("b6highfall");}
+      await Delay(1.2);}catch(Exception e){Skip("b5high",e.Message);}
+     if(wanted.Contains("b7dead")||wanted.Contains("b9pickup"))try{await Throw(M0dShotKind.Low);
+      if(wanted.Contains("b7dead")){await Wait(()=>match.Snapshot.Ball.Mode==M0dBallMode.Free&&!match.Snapshot.Ball.CanDamage,"ball dead (Free) after floor contact",4);Shot("b7dead");BallPx("b7dead");}
+      if(wanted.Contains("b9pickup")){await Wait(()=>match.Snapshot.Ball.Mode==M0dBallMode.Free&&match.Snapshot.Ball.Velocity.magnitude<.05f&&match.Snapshot.Ball.Loop.PickupWindowStarted,"ball at rest with PICKUP window",8);await Delay(.4);Shot("b9pickup");BallPx("b9pickup");}
+     }catch(Exception e){Skip("b7dead/b9pickup",e.Message);}
+     if(wanted.Contains("b8fire"))try{await Reset();await Pickup(0);Seed(left,0,new Vector3(-spawn,0,0));Seed(right,1,new Vector3(spawn,0,4));await Delay(.3);bool granted=true;try{await Wear(0);}catch(Exception e){granted=false;Note("NOTE b8fire: glove grant unavailable in this fixture ("+e.GetType().Name+"); FireActive is set on the fixture snapshot after a real HIGH throw");}
+      left.SetAcceptedChargeFacing(Vector3.right);ulong id=match.Snapshot.Ball.ShotId;
+      ballState.RequestThrow(Vector3.right,M0dShotKind.High,1);await Wait(()=>match.Snapshot.Ball.ShotId>id,"HIGH throw accepted",3);
+      if(!granted&&!match.Snapshot.Ball.FireActive){var lit=match.Snapshot;var fb=lit.Ball;fb.FireActive=true;lit.Ball=fb;Check(match.TryCommitBall(lit,match.Snapshot.Revision),"fixture lights the accepted shot");}
+      if(!match.Snapshot.Ball.FireActive)Skip("b8fire","throw accepted but not lit (launch speed "+match.Snapshot.Ball.LaunchSpeed.ToString("0.0")+")");
+      else{await Wait(()=>match.Snapshot.Ball.Position.x>=-1||!match.Snapshot.Ball.FireActive,"fireball travelled",3);Shot("b8fire");BallPx("b8fire");}await Delay(1.2);
+     }catch(Exception e){Skip("b8fire",e.Message);}
      // 1. start: both at the initial spawn, free ball at centre court.
      if(wanted.Contains("1start"))try{await Reset();await Receiver(0);var next=match.Snapshot;var ball=next.Ball;ball.Position=new Vector3(0,radius,0);ball.Velocity=Vector3.zero;next.Ball=ball;Check(match.TryCommitBall(next,match.Snapshot.Revision),"fixture ball at centre court");await Delay(.6);Shot("1start");
       // Post-processing proof on this still frame: same render with the grading Volume off, then with camera post-processing off.
@@ -145,6 +184,7 @@ namespace DodgeDislodge.Editor {
       if(placed!=6)throw new Exception("production spawn rule accepted only "+placed+"/6 drops");
       if(!match.TryCommitLoop(next,match.Snapshot.Revision))throw new Exception("authority rejected the snapshot with drops");
       await Wait(()=>items.VisualsMatch(match.Snapshot),"M4bPrototype rendered the drops",4);await Delay(1.2);Shot("5items");
+      foreach(int side in new[]{0,1})foreach(var kind in new[]{M4bKind.Heal,M4bKind.Glove,M4bKind.Glue}){float x=(side==0?-1:1)*(6.4f-((int)kind-1)*1.6f);var w=new Vector3(x,0,-4);var a=camera.WorldToViewportPoint(w);Note("ITEMPX "+kind+" side"+side+" "+(a.x*VisualWidth).ToString("0")+" "+((1-a.y)*VisualHeight).ToString("0")+" world="+w.ToString("F1"));}
       next=match.Snapshot;for(int i=0;i<M4bSnapshot.DropCapacity;i++)next.Utilities.SetDrop(i,default);match.TryCommitLoop(next,match.Snapshot.Revision);await Delay(.5);
      }catch(Exception e){Skip("5items",e.Message);}
     }
