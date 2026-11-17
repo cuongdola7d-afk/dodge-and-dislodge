@@ -25,6 +25,9 @@ namespace DodgeDislodge.Editor {
  // at the centre line), b6highfall (HIGH falling after its first wall), b7dead (Free after a floor contact: no damage,
  // still moving), b8fire (glove fixture grant, real fire throw), b9pickup (thrown ball at rest, PICKUP window running).
  // Every ball still also writes "BALLPX <state> x y r" (1920x1080 image pixels, y down) for contrast measurement.
+ // b1line (2026-11-18, lần sửa 015): free ball resting ON the red three-point arc (floor point under image pixel 1312,700).
+ // Phase A / B / C: the ball visual uses Art/Props/DodgeballVariants_v001/DD_Dodgeball_Variant<phase>.mat for the run
+ // (renderer materials only, the BallSettings asset is not written). LANDPX notes the HIGH landing ring when it is shown.
  // Images: <Previews root>/<change folder>/<phase>_tran-<state>.png (tran-low-<state> for Low); existing names are skipped,
  // never overwritten. SO-SANH sheets are rebuilt afterwards (PreviewFolders.BuildSheets).
  // No Prepare, no asset or scene write, saved appearance (PlayerPrefs) and Low/High choice restored.
@@ -32,7 +35,7 @@ namespace DodgeDislodge.Editor {
  // one-process host+client loopback fixture (simulated Auth/Lobby). Not the Player exe and not a cloud room.
  public static partial class M1MaleGameplayChecks {
   const string VisualPending="dd.visualcapture.pending",VisualArgs="dd.visualcapture.args",VisualRequest="Temp/VisualCapture.request",VisualResult="Temp/VisualCapture.result";
-  const int VisualWidth=1920,VisualHeight=1080;const string DefaultStates="1start,3highflight,5items";static readonly string[] AllStates={"1start","2holdrun","3highflight","4ragdoll","5items","b1floor","b1edge","b1far","b2held","b3charge","b4low","b5high","b6highfall","b7dead","b8fire","b9pickup"};
+  const int VisualWidth=1920,VisualHeight=1080;const string DefaultStates="1start,3highflight,5items";static readonly string[] AllStates={"1start","2holdrun","3highflight","4ragdoll","5items","b1floor","b1edge","b1far","b2held","b3charge","b4low","b5high","b6highfall","b7dead","b8fire","b9pickup","b1line"};
   // Fixed look so before/after pairs match. Left = host owner (slot 0), right = loopback client (slot 1).
   const string LeftHair="hair.soft_mullet.brown.v1",LeftOutfit="outfit.navy_tracksuit.male.v1",LeftAccessory="accessory.headphones.v1";
   const string RightHair="hair.double_bubble_braids.brown.v1",RightOutfit="outfit.coral_hoodie.female.v1",RightAccessory="accessory.gold_chain.v1";
@@ -72,6 +75,17 @@ namespace DodgeDislodge.Editor {
   }
   static void SavePng(Color32[] pixels,string path){var texture=new Texture2D(VisualWidth,VisualHeight,TextureFormat.RGB24,false);texture.SetPixels32(pixels);texture.Apply();using(var stream=new FileStream(path,FileMode.CreateNew)){var bytes=texture.EncodeToPNG();stream.Write(bytes,0,bytes.Length);}UnityEngine.Object.DestroyImmediate(texture);}
   static double MeanDifference(Color32[] a,Color32[] b){double sum=0;for(int i=0;i<a.Length;i+=7)sum+=(Math.Abs(a[i].r-b[i].r)+Math.Abs(a[i].g-b[i].g)+Math.Abs(a[i].b-b[i].b))/765.0;return sum/((a.Length+6)/7);}
+  // Prediction check (lần sửa 015): predicted point (now, from the authority snapshot) vs the authority's real first floor
+  // contact, solved inside the last snapshot interval before HasTouchedFloor turned true. Kept out of VisualRun (stack size).
+  static async Task<string> LandingCheck(){
+   if(!M0dBallRules.PredictFloorContact(match.Snapshot,M0dArena.Instance.Settings,out var predicted))return "LANDCHECK no prediction at capture time";
+   var last=match.Snapshot.Ball;double end=Time.realtimeSinceStartupAsDouble+4;
+   while(!match.Snapshot.Ball.HasTouchedFloor&&match.Snapshot.Ball.Mode==M0dBallMode.Attack&&Time.realtimeSinceStartupAsDouble<end){last=match.Snapshot.Ball;await Task.Yield();}
+   var hit=match.Snapshot.Ball;if(!hit.HasTouchedFloor)return "LANDCHECK ball never touched the floor (mode "+hit.Mode+")";
+   float g=last.Gravity,h=last.Position.y-M0dArena.Instance.Settings.Radius,vy=last.Velocity.y,s=(vy+Mathf.Sqrt(Mathf.Max(0,vy*vy+2*g*h)))/g;
+   var real=last.Position+new Vector3(last.Velocity.x,0,last.Velocity.z)*s;real.y=0;
+   return "LANDCHECK predicted="+predicted.ToString("F2")+" actual="+real.ToString("F2")+" error="+Vector3.Distance(predicted,real).ToString("F3")+" m (last pre-contact "+last.Position.ToString("F2")+" v="+last.Velocity.ToString("F1")+"; first contact snapshot "+hit.Position.ToString("F2")+")";
+  }
   static async void VisualRun(string[] args){
    string task=args[0],phase=args[1],which=args[2],outcome;var wanted=args[3].Split(',');bool withHud=args.Length>4&&args[4]=="hud";RenderTexture hudTarget=null;visualLog.Clear();results.Clear();
    string saved=PlayerPrefs.GetString(M1AppearanceStore.Key,"");bool existed=PlayerPrefs.HasKey(M1AppearanceStore.Key);
@@ -88,6 +102,8 @@ namespace DodgeDislodge.Editor {
     capture.StopCapture();foreach(var label in UnityEngine.Object.FindObjectsByType<TextMesh>(FindObjectsInactive.Include,FindObjectsSortMode.None))if(label.name=="TEST_EVIDENCE_HUD")label.gameObject.SetActive(false);
     foreach(var v in UnityEngine.Object.FindObjectsByType<M1CharacterVisual>())v.ShowCapsuleWire=false;
     var camera=capture.GameplayCamera;framing=M1Prototype.Instance;framing.enabled=false;
+    Material variant=null;if(phase=="A"||phase=="B"||phase=="C"){variant=AssetDatabase.LoadAssetAtPath<Material>("Assets/Art/Props/DodgeballVariants_v001/DD_Dodgeball_Variant"+phase+".mat");if(!variant)throw new Exception("ball variant material "+phase+" missing");Note("BALL VARIANT "+phase+": "+AssetDatabase.GetAssetPath(variant)+" (renderer materials for this run only)");}
+    void ApplyVariant(){if(!variant||!M0dArena.Instance.RenderedBall)return;foreach(var r in M0dArena.Instance.RenderedBall.GetComponentsInChildren<Renderer>(true)){var list=r.sharedMaterials;for(int i=0;i<list.Length;i++)list[i]=variant;r.sharedMaterials=list;}}
     if(withHud){
      // Same route as the HUD suites: the HUD tree moves to a panel copy that renders into a 1920x1080 target, then the
      // production Update/LateUpdate drive it from the real match (no synthetic snapshots).
@@ -113,7 +129,7 @@ namespace DodgeDislodge.Editor {
     foreach(bool high in which=="both"?new[]{false,true}:new[]{which=="high"}){
      string quality=high?"high":"low";graphics.SetQuality(high,false);await Delay(.6);for(int i=0;i<4;i++){RenderGameplay(camera);await Task.Yield();}
      var data=camera.GetUniversalAdditionalCameraData();var pipeline=GraphicsSettings.currentRenderPipeline;
-     void Shot(string state){string angle=(withHud?(high?"hud-":"hud-low-"):(high?"tran-":"tran-low-"))+state,path=PreviewFolders.ImagePath(folder,phase,angle);if(File.Exists(path)){skipped++;Note("SKIPPED "+angle+": "+Path.GetFileName(path)+" already exists (never overwritten)");return;}var still=RenderGameplay(camera);if(hudTarget)Composite(still,hudTarget);SavePng(still,path);written++;Note("IMAGE "+path);}
+     void Shot(string state){ApplyVariant();string angle=(withHud?(high?"hud-":"hud-low-"):(high?"tran-":"tran-low-"))+state,path=PreviewFolders.ImagePath(folder,phase,angle);if(File.Exists(path)){skipped++;Note("SKIPPED "+angle+": "+Path.GetFileName(path)+" already exists (never overwritten)");return;}var still=RenderGameplay(camera);if(hudTarget)Composite(still,hudTarget);SavePng(still,path);written++;Note("IMAGE "+path);}
      void Skip(string state,string why){skipped++;Note("SKIPPED "+quality+"-"+state+": "+why);}
      async Task Reset(){drive.Input=default;opponent.Input=default;drive.Input.Aim=Vector3.right;match.TryDebug(M0bDebugOperation.Hp,0,3);Seed(left,0,new Vector3(-spawn,0,0));Seed(right,1,new Vector3(spawn,0,0));left.SetAcceptedChargeFacing(Vector3.right);await Delay(.3);}
      // Ball survey: the rendered ball's screen position and radius (camera aspect is 16:9 after RenderGameplay).
@@ -121,11 +137,13 @@ namespace DodgeDislodge.Editor {
       if(!M0dArena.Instance.TryRenderedBall(out var pos)){Note("BALLPX "+state+" hidden");return;}
       var a=camera.WorldToViewportPoint(pos);var b=camera.WorldToViewportPoint(pos+camera.transform.right*radius);
       float x=a.x*VisualWidth,y=(1-a.y)*VisualHeight,r=Mathf.Abs(b.x-a.x)*VisualWidth;var s=match.Snapshot.Ball;
+      if(M0dArena.Instance.LandingVisible){var l=camera.WorldToViewportPoint(M0dArena.Instance.LandingPoint);Note("LANDPX "+state+" "+(l.x*VisualWidth).ToString("0")+" "+((1-l.y)*VisualHeight).ToString("0")+" world="+M0dArena.Instance.LandingPoint.ToString("F2"));}
       Note("BALLPX "+state+" "+x.ToString("0")+" "+y.ToString("0")+" "+r.ToString("0.0")+" world="+pos.ToString("F2")+" mode="+s.Mode+" kind="+s.Kind+" canDamage="+s.CanDamage+" fire="+s.FireActive+" speed="+s.Velocity.magnitude.ToString("0.0")+" pickupWindow="+s.Loop.PickupWindowStarted);
      }
      async Task FloorBall(string state,Vector3 at){await Reset();await Receiver(0);var next=match.Snapshot;var ball=next.Ball;ball.Position=new Vector3(at.x,radius,at.z);ball.Velocity=Vector3.zero;next.Ball=ball;Check(match.TryCommitBall(next,match.Snapshot.Revision),"fixture ball on the floor");await Delay(.6);Shot(state);BallPx(state);}
      if(wanted.Contains("b1floor"))try{await FloorBall("b1floor",new Vector3(2.5f,0,-2.5f));}catch(Exception e){Skip("b1floor",e.Message);}
      if(wanted.Contains("b1edge"))try{await FloorBall("b1edge",new Vector3(11.2f,0,-7.2f));}catch(Exception e){Skip("b1edge",e.Message);}
+     if(wanted.Contains("b1line"))try{var ray=camera.ViewportPointToRay(new Vector3(1312f/VisualWidth,1-700f/VisualHeight,0));new Plane(Vector3.up,Vector3.zero).Raycast(ray,out float hit);var onLine=ray.GetPoint(hit);await FloorBall("b1line",onLine);}catch(Exception e){Skip("b1line",e.Message);}
      if(wanted.Contains("b1far"))try{await FloorBall("b1far",new Vector3(-3f,0,7.2f));}catch(Exception e){Skip("b1far",e.Message);}
      if(wanted.Contains("b2held"))try{await Reset();await Pickup(0);await Delay(.5);Shot("b2held");BallPx("b2held");}catch(Exception e){Skip("b2held",e.Message);}
      if(wanted.Contains("b3charge"))try{await Reset();await Pickup(0);Seed(right,1,new Vector3(spawn,0,4));left.SetAcceptedChargeFacing(Vector3.right);await Delay(.3);AimStart(false);await AimHold(false,.55f);Shot("b3charge");BallPx("b3charge");
@@ -137,7 +155,8 @@ namespace DodgeDislodge.Editor {
       Shot("b4low");BallPx("b4low");await Delay(1.2);}catch(Exception e){Skip("b4low",e.Message);}
      if(wanted.Contains("b5high"))try{await Throw(M0dShotKind.High);await Wait(()=>match.Snapshot.Ball.Position.x>=0||match.Snapshot.Ball.Mode!=M0dBallMode.Attack,"HIGH ball reached centre",3);
       Shot("b5high");BallPx("b5high");
-      if(wanted.Contains("b6highfall")){await Wait(()=>match.Snapshot.Ball.WallBounces>0&&match.Snapshot.Ball.Position.y<1.0f||match.Snapshot.Ball.HasTouchedFloor,"HIGH falling after the wall",4);Shot("b6highfall");BallPx("b6highfall");}
+      if(wanted.Contains("b6highfall")){await Wait(()=>match.Snapshot.Ball.WallBounces>0&&match.Snapshot.Ball.Position.y<1.0f||match.Snapshot.Ball.HasTouchedFloor,"HIGH falling after the wall",4);Shot("b6highfall");BallPx("b6highfall");
+       Note(await LandingCheck());}
       await Delay(1.2);}catch(Exception e){Skip("b5high",e.Message);}
      if(wanted.Contains("b7dead")||wanted.Contains("b9pickup"))try{await Throw(M0dShotKind.Low);
       if(wanted.Contains("b7dead")){await Wait(()=>match.Snapshot.Ball.Mode==M0dBallMode.Free&&!match.Snapshot.Ball.CanDamage,"ball dead (Free) after floor contact",4);Shot("b7dead");BallPx("b7dead");}
