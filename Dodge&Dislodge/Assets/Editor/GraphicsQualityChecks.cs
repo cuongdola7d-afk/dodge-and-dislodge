@@ -112,9 +112,17 @@ namespace DodgeDislodge.Editor
             Check(left.Snapshot.Feet==feet&&recovery.GameplayPaused,"switch during pause retains frozen simulation");
             peerRecovery.TestMuteHeartbeat=false; await Wait(()=>!recovery.GameplayPaused&&!peerRecovery.GameplayPaused,"graphics resume",15);
             await HitShot(M0dShotKind.Low,false);
-            Check(left.GetComponent<M1CharacterVisual>().Character.GetComponentsInChildren<Renderer>().SelectMany(r=>r.sharedMaterials).Any(m=>graphics.Profile.Materials.Any(p=>p.High==m)), "recovered body gets current High materials");
+            // Current material chain (lần 007/008): with GraphicsRefinement enabled, bodies resolve through Refinement.Surfaces
+            // (M6bGraphics.Resolve); Profile.Materials is only the fallback when refinement is off (-dd-look previous).
+            var highOnly=new HashSet<Material>(graphics.RefinementEnabled?graphics.Refinement.Surfaces.Select(s=>s.High):graphics.Profile.Materials.Select(p=>p.High));
+            highOnly.ExceptWith(graphics.RefinementEnabled?graphics.Refinement.Surfaces.Select(s=>s.Low):graphics.Profile.Materials.Select(p=>p.Low));highOnly.Remove(null);
+            Material[] Body()=>left.GetComponent<M1CharacterVisual>().Character.GetComponentsInChildren<Renderer>().SelectMany(r=>r.sharedMaterials).Where(m=>m).ToArray();
+            bool Current(Material[] body)=>body.All(m=>m==M6bGraphics.Resolve(M6bGraphics.Unresolve(m)));
+            var bodyHigh=Body();
+            Check(bodyHigh.Any(highOnly.Contains)&&Current(bodyHigh), "recovered body gets current High materials ("+(graphics.RefinementEnabled?"GraphicsRefinement":"Profile")+", "+bodyHigh.Count(highOnly.Contains)+"/"+bodyHigh.Length+" High-only)");
             graphics.SetQuality(false,false);
-            Check(!left.GetComponent<M1CharacterVisual>().Character.GetComponentsInChildren<Renderer>().SelectMany(r=>r.sharedMaterials).Any(m=>graphics.Profile.Materials.Any(p=>p.High==m)),"recovered body returns to approved Low materials");
+            var bodyLow=Body();
+            Check(!bodyLow.Any(highOnly.Contains)&&Current(bodyLow),"recovered body returns to approved Low materials ("+(graphics.RefinementEnabled?"GraphicsRefinement":"Profile")+")");
             File.WriteAllLines(Path.Combine(M1MaleIntegrationTools.Evidence,"graphics_results.txt"),results);
             Debug.Log("GRAPHICS_NATIVE_PASS "+results.Count);
         }
