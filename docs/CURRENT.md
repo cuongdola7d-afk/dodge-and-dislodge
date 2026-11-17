@@ -9,15 +9,15 @@ Ký hiệu: **[code]** đã đối chiếu source/asset ngày 2026-11-14 · **[d
 
 | | |
 |---|---|
-| Thư mục | `Dodge&Dislodge/Builds/M6bWindows_20261117_Overlay_v001/DodgeDislodge.exe` (build lúc 2026-11-17T06:08:39Z; BuildGUID `029515e239f24ca3a6765485d9bb5efc`) |
+| Thư mục | `Dodge&Dislodge/Builds/M6bWindows_20261117_Overlay_v002/DodgeDislodge.exe` (build lúc 2026-11-17T09:45:29Z; BuildGUID `d89eb3e07e7e4ca98b57baa101b0b199`) |
 | Loại | Windows x64 Development, Unity 6000.6.5f1, scene `M6bFrontend` |
 | Protocol | **5** (không đổi từ `AccessorySync_v001`). Không ghép với build protocol 4 trở về trước. Hai peer phải dùng cùng một build. |
 | Revision nguồn | `ce3472ebaa82aad3a0583c2838fcd495700ea96a72ff91b896fee83015e3c85c` (`SessionFlowRevision` trong manifest = `Assets/Resources/SessionFlowRevision.txt`). [code] |
 | Manifest | `M6b-build.txt` trong thư mục build |
-| Commit nguồn | `45fa99f0` "ui: match overlays v002 and shared Settings screen" (sau `757cff3e` công cụ chụp overlay); build cách A ngay sau commit đó, working tree sạch. |
-| Trạng thái | **Chưa test exe.** Nội dung mới so với `HudV004_v001`: overlay trận v002 + màn Settings dùng chung (lần sửa 010; [ui.md](ui.md)). Đổi Window Mode/Resolution thật chỉ kiểm được trên exe. Bằng chứng: ảnh Editor Play Mode; SettingsCheck 28 PASS; bộ HUD, menu chính, GraphicsMenu PASS (bản sao project). |
+| Commit nguồn | `66eec9bc` "ui: bigger result scores, trophy rays, Settings bottom strip" (sau `fca96a5d` sửa kiểm tra vật liệu graphics, `6dcd17b7` shot 720p); build cách A ngay sau commit đó, working tree sạch. `SessionFlowRevision` là file lưu sẵn, không tính lại, nên trùng Overlay_v001. |
+| Trạng thái | **Chưa test exe.** Nội dung mới so với `Overlay_v001` (người dùng đã test, Settings và overlay hoạt động tốt): chỉ hình ảnh lần sửa 011, gồm số điểm to/đậm, thanh gạch navy, tia cúp, dải đáy Settings, tiêu đề mục to ([ui.md](ui.md)). Bằng chứng: ảnh Editor Play Mode 1920×1080 và 1280×720; SettingsCheck 28 PASS; bộ HUD, graphics (75), menu chính, GraphicsMenu PASS (bản sao project). |
 
-Build đối chứng còn trên máy (kiểm 2026-11-17): `HudV004_v001` (HUD v004, overlay cũ), `MatteCharacter_v001` (protocol 5, HUD v003), `ArenaColor_v001` (protocol 5, chất liệu URP Lit, có lỗi vật liệu khi đổi Low/High), `LookV003_v001` (protocol 5, tường kem cũ), `AccessorySync_v001` (protocol 5, revision `51e84bf0…`, look v002; đã test tay đồng bộ phụ kiện). Các build cũ hơn (`HairHud_v001`, `SessionFlow_v004`, `SessionFlow_Baseline_v007`, `Accessories_v002`, `Character_v001`, `MainMenu_v001`, `HUD_v003`, `Crowd_v001`, `GraphicsLowHigh_v001`) **không còn** trong `Builds/` lúc kiểm. Cách build/chạy: [build-and-test.md](build-and-test.md).
+Build đối chứng còn trên máy (kiểm 2026-11-17): `Overlay_v001` (overlay v002 lần 010), `HudV004_v001` (HUD v004, overlay cũ), `MatteCharacter_v001` (protocol 5, HUD v003), `ArenaColor_v001` (protocol 5, chất liệu URP Lit, có lỗi vật liệu khi đổi Low/High), `LookV003_v001` (protocol 5, tường kem cũ), `AccessorySync_v001` (protocol 5, revision `51e84bf0…`, look v002; đã test tay đồng bộ phụ kiện). Các build cũ hơn (`HairHud_v001`, `SessionFlow_v004`, `SessionFlow_Baseline_v007`, `Accessories_v002`, `Character_v001`, `MainMenu_v001`, `HUD_v003`, `Crowd_v001`, `GraphicsLowHigh_v001`) **không còn** trong `Builds/` lúc kiểm. Cách build/chạy: [build-and-test.md](build-and-test.md).
 
 ## Tính năng hiện hành
 
