@@ -43,7 +43,7 @@ namespace DodgeDislodge.Editor {
    foreach(var item in new[]{(v,"Owner",before),(r,"Reader",remoteBefore)}){
     var x=item.Item1;float a=Vector3.Distance(Bone(x,"UpperArm.R").position,Bone(x,"ForeArm.R").position),b=Vector3.Distance(Bone(x,"ForeArm.R").position,Bone(x,"Hand.R").position);
     gripMeasurements.Add(new GripMeasurement{kind=kind.ToString(),state=state,view=item.Item2,charge=fraction,before=item.Item3,after=x.GripSurfaceGapAfter,reach=x.GripReachError,gameplayGap=x.GripGameplaySurfaceGap,upperLength=a,foreLength=b});
-    Check(x.GripActive&&Mathf.Abs(x.GripSurfaceGapAfter)<.025f&&x.GripReachError<.025f,"grip surface/reach "+item.Item2+" "+kind+"/"+fraction+"/"+state+" gap="+x.GripSurfaceGapAfter+" reach="+x.GripReachError);
+    Check(x.GripActive&&Mathf.Abs(x.GripSurfaceGapAfter)<.025f&&x.GripReachError<.025f,"grip surface/reach "+item.Item2+" "+kind+"/"+fraction+"/"+state+" gap="+x.GripSurfaceGapAfter+" reach="+x.GripReachError+" shoulderToHand="+Vector3.Distance(Bone(x,"UpperArm.R").position,Bone(x,"Hand.R").position).ToString("F4")+" armLength="+(a+b).ToString("F4")+" shoulderToBall="+Vector3.Distance(Bone(x,"UpperArm.R").position,M0dArena.Instance.RenderedBall.transform.position).ToString("F4"));
     Check(Mathf.Abs(a-.271158f)<.001f&&Mathf.Abs(b-.255705f)<.001f,"arm lengths unchanged "+item.Item2);
    }
    if(drive.Input.Direction.sqrMagnitude>0)Check(Mathf.Abs(left.Snapshot.Velocity.magnitude-left.Settings.CrouchSpeed)<.03f&&!left.Snapshot.Sprinting,"charge movement crouch speed without Shift sprint");

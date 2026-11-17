@@ -192,7 +192,9 @@ namespace DodgeDislodge.Editor
         }
         static async Task FocusedSuite(){
             capture.Side=true;Mark("Focused_ValidBody_Crouch");drive.Input.Crouch=true;await Delay(.25);await ExpectPose();
-            Check(left.GetComponent<M1CharacterVisual>().ModelVisible&&left.AimVisual.GetComponent<Renderer>().enabled,"valid scoped body and team marker remain visible");
+            // The legacy capsule direction bar (AimVisual) was retired on purpose (M1CharacterVisual: "Retire the legacy capsule
+            // direction bar; charge aiming has its own local renderer", commit c1ca789a). The body must stay visible; the bar stays off.
+            Check(left.GetComponent<M1CharacterVisual>().ModelVisible&&!left.AimVisual.GetComponent<Renderer>().enabled,"valid scoped body remains visible; retired capsule direction bar stays hidden");
             drive.Input.Crouch=false;await Delay(.2);await Pickup(0);
             var next=match.Snapshot;DodgeDislodge.M4b.M4bRules.Reset(ref next.Utilities,next.Round,next.Loop.MatchGeneration,next.MatchElapsed(match.ClockNow),DodgeDislodge.M4b.M4bPrototype.Instance.Settings.Capture(left.Settings.CourtHalfWidth,left.Settings.CourtHalfDepth));next.Utilities.Left.Charging=true;
             Check(match.TryCommitLoop(next,match.Snapshot.Revision),"seed replicated Charging presentation flag (not a charge RPC test)");capture.RemoteView=true;Mark("Remote_ChargingFlag_ApproximateEntry");

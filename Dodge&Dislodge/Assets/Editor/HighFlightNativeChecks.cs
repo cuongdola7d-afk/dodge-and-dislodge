@@ -47,13 +47,21 @@ namespace DodgeDislodge.Editor
         }
         static async Task HighPause(bool postWall){
             Mark(postWall?"HIGH_PostWall_Pause_LateJoin_Takeover":"HIGH_Level_Pause_Resume");
-            await HighReady(true,new Vector3(-3,0,3),new Vector3(11,0,0));capture.TestCharge=1;
+            // The court is widened at runtime by M1ArenaLayout (CourtHalfWidth = Profile.Width/2, no longer the asset's 12), so
+            // the shooter stands 1.2 m from the actual right wall instead of at the old fixed x=11.
+            float shooterX=M0dArena.Instance.Settings.CourtHalfWidth-1.2f;
+            await HighReady(true,new Vector3(-3,0,3),new Vector3(shooterX,0,0));results.Add("HIGH pause shooter x="+shooterX.ToString("F2")+" (CourtHalfWidth "+M0dArena.Instance.Settings.CourtHalfWidth.ToString("F2")+")");capture.TestCharge=1;
             peerRecovery.TestMuteHeartbeat=true;
-            await Wait(()=>recovery.Snapshot.Right.SeenAt+M0cRecoveryRules.LeaseSeconds-match.ClockNow<.09,"lease near expiry");
+            // The throw must be accepted, and (post-wall) reach the right wall, before the lease pause. The old 0.09 s margin raced
+            // both ways: paused at x=11.58 with walls=0 (post-wall), and paused while still Held (level). Release 0.25 s before
+            // expiry: post-wall hits the wall (~15 ms) and is still falling at the pause; level travels ~5.5 m of its ~1 s to the
+            // far wall, so it still holds HIGH height.
+            const double margin=.25;
+            await Wait(()=>recovery.Snapshot.Right.SeenAt+M0cRecoveryRules.LeaseSeconds-match.ClockNow<margin,"lease near expiry");
             peer.GetComponent<M0dBallState>().RequestThrow(postWall?Vector3.right:Vector3.left,M0dShotKind.High,1);
             await Wait(()=>recovery.GameplayPaused&&peerRecovery.GameplayPaused,"actual recovery pause");
             var held=match.Snapshot.Ball;
-            Check(held.HoldsHighHeight==!postWall&&(postWall?held.WallBounces>0:held.WallBounces==0),"paused expected phase "+postWall);
+            Check(held.HoldsHighHeight==!postWall&&(postWall?held.WallBounces>0:held.WallBounces==0),"paused expected phase "+postWall+" (walls="+held.WallBounces+" holdsHigh="+held.HoldsHighHeight+" mode="+held.Mode+" pos="+held.Position.ToString("F2")+" vel="+held.Velocity.ToString("F1")+" floor="+held.HasTouchedFloor+")");
             await Delay(.25);Check(match.Snapshot.Ball.Equals(held)&&peer.Snapshot.Ball.Equals(held),"both peers freeze phase and velocity");
             if(postWall){
                 var observer=new GameObject("HIGH late-join observer",typeof(NetworkManager),typeof(UnityTransport)).GetComponent<NetworkManager>();
