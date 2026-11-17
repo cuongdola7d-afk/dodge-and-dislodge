@@ -21,6 +21,9 @@ namespace DodgeDislodge.M6b
         readonly M6bSettingSlider volume; readonly Label volumeValue; readonly M6bSettingToggle slideshow;
         readonly M6bSettingChoice window, resolution, quality, vsync, fps;
         readonly VisualElement keepShade, popupLayer; readonly Label keepMessage; readonly Button keepButton, revertButton;
+        // Lần sửa 012: Settings content lives in a page; CONTROLS swaps it for the Controls screen (BACK / Esc returns).
+        readonly VisualElement page; readonly M6bControlsView controls; readonly Button controlsButton;
+        public bool ControlsOpen => controls.Visible;
         List<M6bUserSettings.Display> resolutions = new List<M6bUserSettings.Display>();
         M6bUserSettings.Display? pending; M6bUserSettings.Display previous; double keepDeadline; IVisualElementScheduledItem keepTick;
 
@@ -30,9 +33,10 @@ namespace DodgeDislodge.M6b
             Root = new VisualElement { name = prefix + "settings-view" }; Root.AddToClassList("dd-settings");
             var sheet = Resources.Load<StyleSheet>("UI/SettingsView"); if (sheet) Root.styleSheets.Add(sheet); else Debug.LogError("[Settings] Missing Resources/UI/SettingsView.uss");
             Root.style.display = DisplayStyle.None;
-            var title = new VisualElement(); title.AddToClassList("dd-settings-title"); title.Add(Text("SETTINGS", "dd-settings-title-text")); Root.Add(title);
-            if (inMatch) Root.Add(Text("The match is still live.", "dd-settings-live"));
-            var cards = new VisualElement(); cards.AddToClassList("dd-settings-cards"); Root.Add(cards);
+            page = new VisualElement { name = prefix + "settings-page" }; page.AddToClassList("dd-settings-page"); Root.Add(page);
+            var title = new VisualElement(); title.AddToClassList("dd-settings-title"); title.Add(Text("SETTINGS", "dd-settings-title-text")); page.Add(title);
+            if (inMatch) page.Add(Text("The match is still live.", "dd-settings-live"));
+            var cards = new VisualElement(); cards.AddToClassList("dd-settings-cards"); page.Add(cards);
 
             var audio = Card(cards); audio.Add(Text("AUDIO", "dd-section"));
             volume = new M6bSettingSlider { name = prefix + "volume" }; volumeValue = Text("", "dd-value");
@@ -53,6 +57,8 @@ namespace DodgeDislodge.M6b
             quality = Choice(display, "Quality", "graphics-quality");
             vsync = Choice(display, "VSync", "vsync");
             fps = Choice(display, "FPS Limit", "fps-limit");
+            controlsButton = new Button(OpenControls) { name = prefix + "controls", text = "CONTROLS" }; controlsButton.AddToClassList("dd-controls-button");
+            controlsButton.Add(new M6bGamepad()); controlsButton.Add(new M6bChevron()); display.Add(controlsButton);
             window.Changed += i => RequestDisplay(new M6bUserSettings.Display { Width = Screen.width, Height = Screen.height, Windowed = i == 1 });
             resolution.Changed += i => { if (i >= 0 && i < resolutions.Count) { var d = resolutions[i]; d.Windowed = M6bUserSettings.Windowed; RequestDisplay(d); } };
             quality.Changed += i => M6bUserSettings.SetQuality(i == 1);
@@ -60,13 +66,14 @@ namespace DodgeDislodge.M6b
             fps.Changed += i => M6bUserSettings.SetFps(M6bUserSettings.FpsChoices[i]);
 
             // Lần sửa 011: full-width cream strip along the bottom (gently curved top edge, navy line), as the reference.
-            var strip = new M6bSettingsStrip(); Root.Add(strip);
+            var strip = new M6bSettingsStrip(); page.Add(strip);
             var bar = new VisualElement(); bar.AddToClassList("dd-settings-bar"); strip.Add(bar);
             var back = new Button(() => { RevertPending(); Back?.Invoke(); }) { name = prefix + "settings-back", text = "BACK" }; back.AddToClassList("dd-back");
             var arrow = new M6bTriangle(true); arrow.AddToClassList("dd-back-arrow"); back.Insert(0, arrow); bar.Add(back);
             var spacer = new VisualElement(); spacer.style.flexGrow = 1; bar.Add(spacer);
             var reset = new Button(Reset) { name = prefix + "settings-reset", text = "RESET" }; reset.AddToClassList("dd-outline"); bar.Add(reset);
 
+            controls = new M6bControlsView(prefix); controls.Back += CloseControls; Root.Add(controls.Root);
             popupLayer = new VisualElement { name = prefix + "settings-popups", pickingMode = PickingMode.Ignore }; popupLayer.AddToClassList("dd-popup-layer"); Root.Add(popupLayer);
             foreach (var c in new[] { window, resolution, quality, vsync, fps }) c.PopupLayer = popupLayer;
 
@@ -111,8 +118,18 @@ namespace DodgeDislodge.M6b
         public void Show(bool show)
         {
             if (show) Refresh(); else { M6bSettingChoice.CloseAll(popupLayer); RevertPending(); }
+            controls.Show(false); page.style.display = DisplayStyle.Flex;
             Root.style.display = show ? DisplayStyle.Flex : DisplayStyle.None;
             if (show) Root.Q<Button>(prefix + "settings-back")?.Focus();
+        }
+        public void OpenControls()
+        {
+            M6bSettingChoice.CloseAll(popupLayer); page.style.display = DisplayStyle.None; controls.Show(true);
+        }
+        public void CloseControls()
+        {
+            if (!controls.Visible) return;
+            controls.Show(false); page.style.display = DisplayStyle.Flex; controlsButton.Focus();
         }
         void Reset()
         {

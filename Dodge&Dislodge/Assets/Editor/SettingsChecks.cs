@@ -8,6 +8,8 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.UIElements;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
 using DodgeDislodge.M6a;
 using DodgeDislodge.M6b;
 namespace DodgeDislodge.Editor {
@@ -50,6 +52,14 @@ namespace DodgeDislodge.Editor {
   }
   static void Note(string s){SessionState.SetString(Log,SessionState.GetString(Log,"")+s+"\n");File.WriteAllText(Result,"RUNNING\n"+SessionState.GetString(Log,""));}
   static void Check(bool ok,string what){Note((ok?"PASS ":"FAIL ")+what);}
+  // Real Button path: a NavigationSubmitEvent sent to the button runs its clickable (same as Enter / a click).
+  static void Submit(Button b){using(var e=NavigationSubmitEvent.GetPooled()){e.target=b;b.SendEvent(e);}}
+  // Escape through a virtual Input System keyboard (Keyboard.current), read by M6aFrontend.Update; device removed after.
+  static async Task Escape(){
+   var kb=InputSystem.AddDevice<Keyboard>("SettingsCheck virtual keyboard");
+   try{kb.MakeCurrent();InputSystem.QueueStateEvent(kb,new KeyboardState(Key.Escape));await Delay(.15);InputSystem.QueueStateEvent(kb,new KeyboardState());await Delay(.15);}
+   finally{InputSystem.RemoveDevice(kb);}
+  }
   static async Task Delay(double s){double end=Time.realtimeSinceStartupAsDouble+s;while(Time.realtimeSinceStartupAsDouble<end)await Task.Yield();}
   static async Task<M6aFrontend> Main(){double end=Time.realtimeSinceStartupAsDouble+20;while(true){var f=UnityEngine.Object.FindAnyObjectByType<M6aFrontend>();if(f&&f.Current==M6aFrontend.View.Main)return f;if(Time.realtimeSinceStartupAsDouble>end)throw new Exception("Main not shown");await Task.Yield();}}
   static void Open(M6aFrontend f)=>typeof(M6aFrontend).GetMethod("OpenModal",BindingFlags.Instance|BindingFlags.NonPublic).Invoke(f,new object[]{"settings"});
@@ -60,7 +70,27 @@ namespace DodgeDislodge.Editor {
     var f=await Main();await Delay(1);Open(f);await Delay(.3);var root=f.Root;var view=View(f);
     Check(root.Q("settings-view").resolvedStyle.display==DisplayStyle.Flex&&!root.Q("main").enabledInHierarchy,"main-menu Settings screen open, menu behind disabled");
     Check(root.Q<Label>(className:"dd-settings-title-text")?.resolvedStyle.unityFontDefinition.font==Resources.Load<M6bHudStyle>("HudStyle").HeadingFont,"Settings text uses Baloo 2 ExtraBold");
-    Check(root.Q("settings-reset")!=null&&root.Q("settings-back")!=null&&root.Q("settings-view").Query<Button>().ToList().All(b=>b.text!="APPLY"&&b.text!="CONTROLS"),"RESET and BACK present; no APPLY, no CONTROLS");
+    Check(root.Q("settings-reset")!=null&&root.Q("settings-back")!=null&&root.Q("settings-view").Query<Button>().ToList().All(b=>b.text!="APPLY"),"RESET and BACK present; no APPLY");
+    // Lần sửa 012: CONTROLS (DISPLAY card) opens the view-only Controls screen; BACK and Esc return to Settings.
+    var controlsButton=root.Q<Button>("controls");
+    Check(controlsButton!=null&&controlsButton.text=="CONTROLS"&&controlsButton.Q<M6bGamepad>()!=null&&controlsButton.GetFirstAncestorOfType<VisualElement>()?.Q<Label>(className:"dd-section")?.text=="DISPLAY","CONTROLS button in the DISPLAY card, with gamepad icon");
+    Submit(controlsButton);await Delay(.3);
+    var cv=root.Q("controls-view");
+    Check(view.ControlsOpen&&cv.resolvedStyle.display==DisplayStyle.Flex&&root.Q("settings-page").resolvedStyle.display==DisplayStyle.None,"CONTROLS opens the Controls screen (Settings page hidden)");
+    var labels=cv.Query<Label>().ToList().Select(l=>l.text).ToList();
+    Check(labels.Contains("CONTROLS")&&labels.Contains("KEYBOARD & MOUSE")&&labels.Contains("MOVEMENT")&&labels.Contains("ACTIONS"),"Controls title, KEYBOARD & MOUSE pill, MOVEMENT and ACTIONS cards");
+    var rows=cv.Query(className:"dd-control-row").ToList();
+    string RowKeys(string action){var r=rows.FirstOrDefault(x=>x.Q<Label>(className:"dd-control-action")?.text==action);return r==null?null:string.Join(" ",r.Q(className:"dd-control-keys").Children().Select(c=>c is Label l?l.text:c is M6bMouseIcon?"mouse":"?"));}
+    Check(rows.Count==M6bControlsView.Movement.Length+M6bControlsView.Actions.Length&&rows.Count==14,"14 rows (6 movement, 8 actions): "+rows.Count);
+    Check(RowKeys("Move")=="W A S D"&&RowKeys("Sprint")=="SHIFT"&&RowKeys("Crouch")=="CTRL"&&RowKeys("Jump")=="SPACE"&&RowKeys("Dash")=="C","movement keys are the game's (Dash = C): "+RowKeys("Dash"));
+    Check(RowKeys("Pick up")=="F"&&RowKeys("Cancel charge")=="R"&&RowKeys("Use item")=="Q / E"&&RowKeys("Drop item")=="G + Q / E"&&RowKeys("Match menu")=="ESC","action keys are the game's (F, R, Q/E, G+Q/E, ESC)");
+    Check(!labels.Contains("ALT")&&!labels.Contains("LMB")&&!labels.Contains("RMB")&&labels.All(l=>!l.StartsWith("Hold mouse")),"no ALT, no LMB/RMB text keys, no 'Hold mouse to charge' sentence");
+    Check(cv.Query<M6bMouseIcon>().ToList().Count==5&&cv.Query<Label>(className:"dd-hold").ToList().Count==2&&RowKeys("Ground throw")=="mouse"&&RowKeys("Lob throw")=="mouse"&&RowKeys("Place / cancel glue")=="mouse / mouse"&&RowKeys("Aim")=="mouse","mouse icons: Aim, Ground/Lob throw (with HOLD tags), glue place/cancel");
+    Check(cv.Query<Button>().ToList().Count==1&&cv.Q<Button>("controls-back")?.focusController?.focusedElement==cv.Q<Button>("controls-back"),"view only: BACK is the only button and has focus");
+    await Escape();await Delay(.2);
+    Check(!view.ControlsOpen&&cv.resolvedStyle.display==DisplayStyle.None&&root.Q("settings-page").resolvedStyle.display==DisplayStyle.Flex&&root.Q("settings-view").resolvedStyle.display==DisplayStyle.Flex,"Esc on Controls returns to Settings (Settings stays open)");
+    Submit(controlsButton);await Delay(.2);Submit(cv.Q<Button>("controls-back"));await Delay(.2);
+    Check(!view.ControlsOpen&&root.Q("settings-page").resolvedStyle.display==DisplayStyle.Flex&&controlsButton.focusController?.focusedElement==controlsButton,"BACK on Controls returns to Settings, focus on CONTROLS");
     Check(root.Q(className:"dd-settings").Query<Label>().ToList().All(l=>l.text!="UI Animations"&&l.text!="Music"&&l.text!="Sound Effects"),"only Master Volume and Background Slideshow on the left");
     var volume=root.Q<M6bSettingSlider>("volume");volume.SetValue(.37f);
     Check(Mathf.Abs(AudioListener.volume-.37f)<.001f&&Mathf.Abs(PlayerPrefs.GetFloat(M6bUserSettings.VolumeKey)-.37f)<.001f,"Master Volume applies at once and is saved (dd.m6a.volume)");
@@ -91,6 +121,9 @@ namespace DodgeDislodge.Editor {
     if(resolution.Choices.Length>1){resolution.Select(resolution.Index==0?1:0);await Delay(.1);Check(view.KeepPending,"changing Resolution asks for confirmation too");view.RevertPending();Check(!view.KeepPending,"REVERT closes the question");}
     // In-match Settings shares the values.
     var ui=UnityEngine.Object.FindAnyObjectByType<M6bMatchUi>(FindObjectsInactive.Include);ui.SettingsView.Refresh();
+    ui.SettingsView.OpenControls();
+    Check(ui.SettingsView.ControlsOpen&&ui.Root.Q("match-controls-view")!=null&&ui.Root.Q<Button>("match-controls")!=null&&ui.Root.Q("match-controls-view").Query(className:"dd-control-row").ToList().Count==14,"in-match Settings has CONTROLS and the same Controls screen");
+    ui.SettingsView.CloseControls();Check(!ui.SettingsView.ControlsOpen,"in-match Controls closes back to Settings");
     Check(Mathf.Abs(ui.Root.Q<M6bSettingSlider>("match-volume").Value-.37f)<.001f&&ui.Root.Q<M6bSettingChoice>("match-fps-limit").Value=="120"&&ui.Root.Q("match-slideshow")==null&&ui.Root.Q<Label>(className:"dd-settings-live")?.text=="The match is still live.","in-match Settings: same values, no MENU section, 'The match is still live.'");
     Close(f);await Delay(.2);Check(root.Q("settings-view").resolvedStyle.display==DisplayStyle.None&&root.Q("main").enabledInHierarchy,"BACK closes Settings and restores the menu");
    }catch(Exception e){Note("FAIL "+e.GetType().Name+": "+e.Message);Debug.LogException(e);}

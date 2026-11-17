@@ -86,6 +86,7 @@ namespace DodgeDislodge.M6b
             foreach (var b in new[] { primary, secondary, tertiary })
             {
                 var arrow = new M6bTriangle(M6bTriangle.Direction.Right) { name = b.name + "-arrow" }; arrow.AddToClassList("sel-arrow"); b.Add(arrow);
+                if (b == primary) { var back = new M6bTriangle(true) { name = "primary-back-arrow" }; back.AddToClassList("btn-back-arrow"); b.Add(back); } // BACK TO PLAY
                 var button = b; button.RegisterCallback<PointerEnterEvent>(_ => { if (button.enabledInHierarchy && ScreenState != M6bScreen.Hud) button.Focus(); });
             }
             for (int side = 0; side < 2; side++)
@@ -220,6 +221,7 @@ namespace DodgeDislodge.M6b
             if (Keyboard.current?.escapeKey.wasPressedThisFrame == true && !leaving && !c.UiBusy)
             {
                 if (next == M6bScreen.Leave) { confirm = menu = settings = false; c.CancelUiQuitConfirmation(); }
+                else if (next == M6bScreen.Settings && settingsView.ControlsOpen) settingsView.CloseControls(); // Controls -> Settings
                 else if (next == M6bScreen.Settings) { settings = false; menu = true; PlayerPrefs.Save(); }
                 else if (next == M6bScreen.Menu) menu = false;
                 else if (next == M6bScreen.Hud || next == M6bScreen.Preparing || next == M6bScreen.RoundEnd)
@@ -326,11 +328,13 @@ namespace DodgeDislodge.M6b
             overlay.EnableInClassList("win", result && won); overlay.EnableInClassList("loss", result && !won);
             overlay.EnableInClassList("victory", state == M6bScreen.MatchEnd && won);
             overlay.EnableInClassList("round-end", state == M6bScreen.RoundEnd);
+            overlay.EnableInClassList("reconnecting", state == M6bScreen.Reconnecting);
+            var wifi = root.Q<M6bWifi>(); if (wifi != null) wifi.Mode = state == M6bScreen.Lost ? M6bWifi.Kind.Lost : state == M6bScreen.Resume ? M6bWifi.Kind.Ok : M6bWifi.Kind.Warn;
             Show("result-score", result); Show("match-settings", state == M6bScreen.Settings);
             if (state == M6bScreen.Settings && !settingsView.Visible) settingsView.Show(true);
             else if (state != M6bScreen.Settings && settingsView.Root.style.display != DisplayStyle.None) settingsView.Show(false);
             Show("recovery-meter", state == M6bScreen.Reconnecting); Show("resume-dots", state == M6bScreen.Resume);
-            string title = "", subtitle = "", message = "", icon = "", timer = "", footer = "", a = "", b = "", d = "";
+            string title = "", subtitle = "", message = "", icon = "", timer = "", caption = "", footer = "", a = "", b = "", d = "";
             switch (state)
             {
                 case M6bScreen.Menu:
@@ -344,7 +348,10 @@ namespace DodgeDislodge.M6b
                     bool countdownSynchronized=live?.Ready==true&&liveRecovery?.Ready==true&&!snapshot.GameplayPaused&&!liveRecovery.GameplayPaused&&now>=snapshot.PhaseStartedAt-.1;
                     title=countdownSynchronized?"GET READY":"SYNCHRONIZING COURT";subtitle="Round "+snapshot.Round;
                     timer=countdownSynchronized?M6bPresentation.Seconds(snapshot.PhaseRemaining(now)).ToString():"";
-                    message=countdownSynchronized?"":"Waiting for the court and both player snapshots...";footer=countdownSynchronized?"Round starts in":"Please wait";break;
+                    message=countdownSynchronized?"":"Waiting for the court and both player snapshots...";footer=countdownSynchronized?"":"Please wait";
+                    // Overlay v003: navy countdown circle, ROUND STARTS IN, three progress dots (as Connection restored).
+                    caption=countdownSynchronized?"ROUND STARTS IN":"";Show("resume-dots",countdownSynchronized);
+                    if(countdownSynchronized)LightDots(snapshot.PhaseRemaining(now),snapshot.PhaseDuration);break;
                 case M6bScreen.RoundEnd:
                     title = M6bPresentation.Result(snapshot.Loop.RoundWinner, localSlot, true, true);
                     subtitle = "Round " + snapshot.Round + " complete"; timer = "NEXT ROUND IN " + M6bPresentation.Seconds(snapshot.PhaseRemaining(now)); break;
@@ -357,18 +364,18 @@ namespace DodgeDislodge.M6b
                 case M6bScreen.Reconnecting:
                     bool localLoss = c.Recovery.IsRecovering || !c.Netcode.IsConnectedClient || localSlot >= 0 && (recovery.MissingMask & (1 << localSlot)) != 0;
                     bool hasDeadline = c.Recovery.IsRecovering || recovery.Stage == M0cRecoveryStage.Reconnecting;
-                    icon = "!"; title = localLoss ? "RECONNECTING" : "WAITING FOR OPPONENT";
+                    title = localLoss ? "RECONNECTING" : "WAITING FOR OPPONENT";
                     subtitle = "The match is paused."; message = localLoss ? "Trying to restore your connection…" : "Waiting for the other player to reconnect…";
-                    timer = M6bPresentation.Seconds(recoveryRemaining) + "s"; a = "CANCEL & LEAVE"; footer = "TIME REMAINING • Leaving forfeits the match.";
-                    if (!hasDeadline) { timer = ""; message = "Synchronizing match state…"; footer = "Leaving forfeits the match."; }
+                    timer = M6bPresentation.Seconds(recoveryRemaining) + "s"; caption = "TIME REMAINING"; a = "CANCEL & LEAVE"; footer = "Leaving forfeits the match.";
+                    if (!hasDeadline) { timer = caption = ""; message = "Synchronizing match state…"; }
                     Show("recovery-meter", hasDeadline);
                     Fill("recovery-fill", recoveryRemaining / M0cRecoveryRules.ReconnectSeconds); break;
                 case M6bScreen.Resume:
-                    icon = "✓"; title = "CONNECTION RESTORED"; subtitle = "Get ready to continue.";
-                    double remaining = Math.Max(0, recovery.ResumeAt - now); timer = M6bPresentation.Seconds(remaining).ToString(); footer = "MATCH RESUMES IN";
-                    for (int i = 0; i < 3; i++) E("dot-" + i).EnableInClassList("lit", i < Math.Max(1, M0cRecoveryRules.ResumeSeconds - remaining + 1)); break;
+                    title = "CONNECTION RESTORED"; subtitle = "Get ready to continue.";
+                    double remaining = Math.Max(0, recovery.ResumeAt - now); timer = M6bPresentation.Seconds(remaining).ToString(); caption = "MATCH RESUMES IN";
+                    LightDots(remaining, M0cRecoveryRules.ResumeSeconds); break;
                 case M6bScreen.Lost:
-                    icon = "×"; title = "CONNECTION LOST"; subtitle = "The connection could not be restored.";
+                    title = "CONNECTION LOST"; subtitle = "The connection could not be restored.";
                     message = "No confirmed match result is available.\nReturn to Play to create or join a room."; a = "BACK TO PLAY"; break;
                 case M6bScreen.Cleaning:
                     title = "LEAVING ROOM"; subtitle = "Finishing cleanup…";
@@ -384,6 +391,8 @@ namespace DodgeDislodge.M6b
             Text("overlay-footer", bar > 0 ? footer.Substring(bar + 1) : footer); Show("footer-row", footer.Length > 0);
             Text("result-caption", state == M6bScreen.MatchEnd ? ResultReason(snapshot.Loop.Reason) : ""); Show("result-caption", state == M6bScreen.MatchEnd);
             Text("overlay-timer", timer); Show("overlay-timer", timer.Length > 0);
+            Text("timer-caption", caption); Show("timer-caption", caption.Length > 0); Show("timer-box", timer.Length > 0 || caption.Length > 0);
+            overlay.EnableInClassList("long-title", title.Length > 16);
             for (int side = 0; side < 2; side++)
             {
                 string prefix = side == 0 ? "result-left" : "result-right";
@@ -397,6 +406,12 @@ namespace DodgeDislodge.M6b
             primary.SetEnabled(state == M6bScreen.Cleaning ? c.UiConnectCleanupFailed && !leaving && !c.UiConnectPending : idle && (state != M6bScreen.MatchEnd || CanRematch()));
             secondary.SetEnabled(idle); tertiary.SetEnabled(idle); menuButton.SetEnabled(idle);
             if (focus && primary.enabledSelf && a.Length > 0 && Application.isFocused) primary.Focus();
+        }
+        // Progress dots of a 3-step countdown: the first lights at once, one more each elapsed third.
+        void LightDots(double remaining, double total)
+        {
+            int lit = total <= 0 ? 3 : Math.Max(1, Math.Min(3, (int)Math.Floor(3 * (1 - remaining / total)) + 1));
+            for (int i = 0; i < 3; i++) E("dot-" + i).EnableInClassList("lit", i < lit);
         }
         static string ResultReason(M4aEndReason reason) => reason == M4aEndReason.VoluntaryLeave ? "Match ended by forfeit."
             : reason == M4aEndReason.ReconnectTimeout ? "The reconnect window expired."

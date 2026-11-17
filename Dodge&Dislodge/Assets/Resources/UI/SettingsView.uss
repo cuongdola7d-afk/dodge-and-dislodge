@@ -1,6 +1,8 @@
 /* Settings screen (M6bSettingsView). 1920x1080 reference px. Reference: Preferences/Warm Gym Settings Interface.png.
    Navy #102552, cream #FFF8EC, blue #1C8CF0, orange #F26A1B. The scene behind is only darkened (no blur). */
-.dd-settings { position: absolute; left: 0; right: 0; top: 0; bottom: 0; background-color: rgba(8,18,40,0.55); align-items: center; padding-top: 44px; color: rgb(16,37,82); -unity-font-style: normal; }
+.dd-settings { position: absolute; left: 0; right: 0; top: 0; bottom: 0; background-color: rgba(8,18,40,0.55); color: rgb(16,37,82); -unity-font-style: normal; }
+/* Lần sửa 012: the Settings content (page) and the Controls screen are swapped inside the same darkened root. */
+.dd-settings-page, .dd-controls { position: absolute; left: 0; right: 0; top: 0; bottom: 0; align-items: center; padding-top: 44px; }
 .dd-settings Label { color: rgb(16,37,82); -unity-font-style: normal; }
 .dd-settings-title { background-color: rgb(255,248,236); border-width: 6px; border-color: rgb(16,37,82); border-radius: 52px; padding: 2px 76px 6px 76px; border-bottom-width: 9px; }
 .dd-settings-title-text { font-size: 92px; -unity-text-align: middle-center; padding: 0; margin: 0; }
@@ -61,3 +63,25 @@
 .dd-settings .dd-outline, .dd-settings .dd-primary { height: 80px; min-width: 220px; padding-top: 0; padding-bottom: 4px; }
 .dd-settings #volume, .dd-settings #slideshow, .dd-settings #match-volume { margin: 0 10px 0 0; font-size: 24px; }
 .dd-settings #slideshow { margin: 0; }
+
+/* CONTROLS button (DISPLAY card) and Controls screen, lần sửa 012. Reference: Keyboard and mouse controls guide.png. */
+.dd-settings .dd-controls-button { margin: 16px 0 0 0; height: 80px; background-color: rgb(255,248,236); border-width: 5px; border-bottom-width: 8px; border-color: rgb(16,37,82); border-radius: 28px; font-size: 38px; color: rgb(16,37,82); padding: 0 0 4px 64px; -unity-text-outline-width: 1px; -unity-text-outline-color: rgb(16,37,82); }
+.dd-settings .dd-controls-button:hover, .dd-settings .dd-controls-button:focus { border-color: rgb(242,106,27); }
+.dd-gamepad { position: absolute; left: 132px; top: 15px; width: 70px; height: 44px; }
+.dd-chevron { position: absolute; right: 46px; top: 20px; width: 18px; height: 30px; }
+.dd-subpill { background-color: rgb(255,248,236); border-width: 5px; border-color: rgb(16,37,82); border-radius: 30px; padding: 0 44px 4px 44px; margin-top: -14px; }
+.dd-settings .dd-subpill-text { font-size: 32px; margin: 0; padding: 0; -unity-text-align: middle-center; }
+.dd-controls-cards { margin-top: 14px; }
+.dd-controls-card { width: 790px; padding: 22px 40px 22px 42px; }
+.dd-control-row { flex-direction: row; align-items: center; height: 62px; border-bottom-width: 3px; border-color: rgba(16,37,82,0.12); }
+.dd-control-row.last { border-bottom-width: 0; }
+.dd-control-keys { width: 340px; flex-shrink: 0; flex-direction: row; align-items: center; }
+.dd-settings .dd-key { background-color: rgb(16,37,82); color: rgb(255,255,255); font-size: 26px; height: 50px; min-width: 52px; border-radius: 11px; border-bottom-width: 5px; border-color: rgb(6,18,44); padding: 0 12px 2px 12px; margin: 0 8px 0 0; -unity-text-align: middle-center; }
+.dd-settings .dd-key.wide { padding: 0 22px 2px 22px; }
+.dd-settings .dd-key.space { width: 190px; }
+.dd-settings .dd-joiner { font-size: 32px; margin: 0 8px 0 0; padding: 0; color: rgb(16,37,82); }
+.dd-mouse { width: 46px; height: 54px; margin: 0 8px 0 0; flex-shrink: 0; }
+.dd-mouse.move { width: 104px; }
+.dd-settings .dd-hold { position: absolute; left: -6px; right: -6px; bottom: 2px; height: 20px; background-color: rgb(242,106,27); color: rgb(255,255,255); border-radius: 8px; font-size: 15px; -unity-text-align: middle-center; padding: 0 0 1px 0; margin: 0; }
+.dd-mouse.hold { margin-right: 14px; }
+.dd-settings .dd-control-action { font-size: 32px; margin: 0; padding: 0; }

@@ -264,7 +264,8 @@ namespace DodgeDislodge.M6a
                 }
                 if (Keyboard.current?.escapeKey.wasPressedThisFrame == true)
                 {
-                    if (modalKind.Length != 0) CloseModal();
+                    if (modalKind == "settings" && settingsView.ControlsOpen) settingsView.CloseControls(); // Controls -> Settings
+                    else if (modalKind.Length != 0) CloseModal();
                     else if (Current == View.Play) { if (controller.UiConnectPending || controller.UiConnectCleanupFailed) _ = CancelAndBack(); else if (!rooms.Busy) Show(View.Main); }
                     else if (Current == View.Character) RequestCharacterBack();
                     else if (Current == View.Lobby) OpenModal("leave");

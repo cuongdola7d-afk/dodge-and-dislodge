@@ -38,6 +38,8 @@
             <ui:VisualElement name="overlay-card" class="overlay-card">
                 <ui:VisualElement name="trophy-tab" class="trophy-tab" picking-mode="Ignore" />
                 <ui:VisualElement name="warn-icon" class="warn-icon" picking-mode="Ignore" />
+                <!-- Overlay v003 (lần sửa 012): wifi status icon for Reconnecting / Connection lost / Connection restored. -->
+                <ui:VisualElement name="conn-icon" class="conn-icon" picking-mode="Ignore" />
                 <ui:Label name="overlay-icon" class="overlay-icon" />
                 <ui:Label name="overlay-title" class="overlay-title" />
                 <ui:Label name="overlay-subtitle" class="overlay-subtitle" />
@@ -50,7 +52,7 @@
                     </ui:VisualElement>
                     <ui:Label name="result-caption" class="result-caption" />
                 </ui:VisualElement>
-                <ui:Label name="overlay-timer" class="overlay-timer pill" />
+                <ui:VisualElement name="timer-box" class="timer-box"><ui:Label name="overlay-timer" class="overlay-timer pill" /><ui:Label name="timer-caption" class="timer-caption" /></ui:VisualElement>
                 <ui:VisualElement name="recovery-meter" class="meter recovery-meter"><ui:VisualElement name="recovery-fill" class="fill" /></ui:VisualElement>
                 <ui:VisualElement name="resume-dots" class="resume-dots"><ui:VisualElement name="dot-0" class="dot" /><ui:VisualElement name="dot-1" class="dot" /><ui:VisualElement name="dot-2" class="dot" /></ui:VisualElement>
                 <ui:VisualElement name="overlay-actions" class="overlay-actions">

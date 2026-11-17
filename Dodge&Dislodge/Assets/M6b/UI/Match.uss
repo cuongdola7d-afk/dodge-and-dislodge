@@ -293,3 +293,48 @@ Button:disabled { opacity: 0.55; }
 .match-ui .trophy-tab .trophy { position: absolute; left: -70px; right: -70px; top: 2px; height: 140px; }
 .match-ui .overlay.victory .trophy-tab { display: flex; }
 .match-ui .overlay.victory .overlay-card { margin-top: 120px; }
+
+/* Overlays v003 (lần sửa 012). References: Preferences/Reconnecting match pause overlay.png, Connection lost recovery
+   dialog.png, Connection restored three-second countdown.png; Get Ready borrows the restored countdown look.
+   Wifi icon (M6bWifi), big navy title, bold subtitle, navy seconds box + cyan bar, navy countdown circle + 3 dots. */
+/* Overlay buttons hold child elements (selection arrow), so they need a width; without one they measured 0 wide
+   (CANCEL & LEAVE, BACK TO PLAY, RETRY CLEANUP were collapsed in Overlay v002). */
+.match-ui .overlay-actions Button { min-width: 300px; }
+.match-ui .conn-icon { display: none; align-self: center; width: 210px; height: 144px; margin: -10px 0 0 0; }
+.match-ui .conn-icon .wifi { width: 100%; height: 100%; }
+.match-ui .overlay.reconnecting .conn-icon, .match-ui .overlay.resume .conn-icon, .match-ui .overlay.lost .conn-icon { display: flex; }
+.match-ui .overlay.reconnecting .overlay-icon, .match-ui .overlay.resume .overlay-icon, .match-ui .overlay.lost .overlay-icon, .match-ui .overlay.preparing .overlay-icon { display: none; }
+.match-ui .overlay.reconnecting .overlay-card, .match-ui .overlay.resume .overlay-card, .match-ui .overlay.lost .overlay-card { width: 800px; padding: 30px 48px 34px 48px; align-items: center; }
+.match-ui .overlay.reconnecting .overlay-title, .match-ui .overlay.resume .overlay-title, .match-ui .overlay.lost .overlay-title, .match-ui .overlay.preparing .overlay-title { font-size: 74px; color: rgb(16,37,82); white-space: nowrap; margin: 0; -unity-text-outline-width: 1.5px; -unity-text-outline-color: rgb(16,37,82); }
+.match-ui .overlay.long-title .overlay-title { font-size: 60px; }
+.match-ui .overlay.reconnecting .overlay-subtitle, .match-ui .overlay.resume .overlay-subtitle, .match-ui .overlay.lost .overlay-subtitle { font-size: 38px; color: rgb(16,37,82); margin: -4px 0 0 0; }
+.match-ui .overlay.reconnecting .overlay-message, .match-ui .overlay.lost .overlay-message { font-size: 30px; color: rgb(40,62,104); margin: 4px 0 0 0; white-space: normal; }
+.match-ui .timer-box { align-items: center; align-self: center; }
+.match-ui .timer-caption { display: none; font-size: 34px; color: rgb(16,37,82); -unity-text-align: middle-center; margin: 0; padding: 0; }
+/* Reconnecting: navy box with cyan seconds and TIME REMAINING, bordered cyan progress bar, cream CANCEL & LEAVE, red note. */
+.match-ui .overlay.reconnecting .timer-box { background-color: rgb(16,37,82); border-radius: 34px; width: 440px; padding: 4px 0 14px 0; margin-top: 20px; }
+.match-ui .overlay.reconnecting .overlay-timer { font-size: 104px; color: rgb(0,222,240); background-color: rgba(0,0,0,0); margin: -20px 0 -24px 0; padding: 0; min-width: 0; }
+.match-ui .overlay.reconnecting .timer-caption { color: rgb(255,255,255); font-size: 30px; }
+.match-ui .overlay.reconnecting .recovery-meter { align-self: stretch; height: 38px; margin: 24px 40px 0 40px; border-radius: 19px; border-width: 5px; border-color: rgb(16,37,82); background-color: rgb(218,226,238); overflow: hidden; }
+.match-ui .overlay.reconnecting .recovery-meter .fill { background-color: rgb(0,222,240); border-radius: 0; }
+.match-ui .overlay.reconnecting .overlay-actions { margin-top: 24px; }
+.match-ui .overlay.reconnecting .overlay-actions .primary, .match-ui .overlay.reconnecting .overlay-actions .primary:hover, .match-ui .overlay.reconnecting .overlay-actions .primary:focus { width: 440px; background-color: rgb(255,248,236); border-width: 5px; border-color: rgb(16,37,82); color: rgb(16,37,82); }
+.match-ui .overlay.reconnecting .footer-row { margin-top: 4px; }
+.match-ui .overlay.reconnecting .overlay-card .footer { color: rgb(214,58,30); font-size: 28px; }
+/* Countdowns (Connection restored, Get Ready): navy circle with cyan number, caption, three dots. */
+.match-ui .overlay.resume .timer-box, .match-ui .overlay.preparing .timer-box { margin-top: 22px; }
+.match-ui .overlay.resume .overlay-timer, .match-ui .overlay.preparing .overlay-timer { width: 210px; height: 210px; border-radius: 105px; background-color: rgb(16,37,82); color: rgb(0,222,240); font-size: 160px; padding: 0 0 14px 0; margin: 0; -unity-text-align: middle-center; min-width: 0; }
+.match-ui .overlay.resume .timer-caption, .match-ui .overlay.preparing .timer-caption { margin-top: 14px; }
+.match-ui .overlay.resume .resume-dots, .match-ui .overlay.preparing .resume-dots { margin: 6px 0 0 0; }
+.match-ui .overlay.resume .dot, .match-ui .overlay.preparing .dot { width: 30px; height: 30px; border-radius: 15px; margin: 6px 12px; background-color: rgb(196,205,219); }
+.match-ui .overlay.resume .dot.lit, .match-ui .overlay.preparing .dot.lit { background-color: rgb(0,222,240); }
+/* Get Ready: no pill, big navy title, "Round N". */
+.match-ui .overlay.preparing .overlay-card { width: 640px; padding: 34px 48px 32px 48px; align-items: center; }
+.match-ui .overlay.preparing .overlay-title { font-size: 96px; }
+.match-ui .overlay.preparing .overlay-subtitle { font-size: 40px; color: rgb(16,37,82); margin: -10px 0 0 0; }
+.match-ui .overlay.preparing .overlay-message { font-size: 28px; color: rgb(40,62,104); }
+/* Connection lost: big blue BACK TO PLAY with an orange back triangle. */
+.match-ui .btn-back-arrow { display: none; position: absolute; left: 58px; top: 29px; width: 28px; height: 36px; }
+.match-ui .overlay.lost .btn-back-arrow { display: flex; }
+.match-ui .overlay.lost .overlay-actions { margin-top: 28px; }
+.match-ui .overlay.lost .overlay-actions .primary { width: 470px; height: 96px; border-radius: 48px; font-size: 46px; padding: 0 0 4px 50px; }

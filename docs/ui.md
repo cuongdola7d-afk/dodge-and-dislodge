@@ -105,3 +105,35 @@ Chỉ đổi hình; không đổi logic, dữ liệu mạng (protocol 5). [code]
 - 1280×720: panel scale theo 1920×1080 (match 0,5), cùng tỉ lệ 16:9 nên bố cục chỉ thu nhỏ; công cụ chụp có thêm shot `<shot>-720p` và kiểm tra bố cục tự động (chữ không vừa một dòng, thẻ ra ngoài màn hình).
 - Còn khác tham chiếu: chỉ làm tối (không làm mờ), không tua rua, không APPLY/CONTROLS, Music/SFX, UI Animations; bỏ dòng "Both players…" (quyết định lần 010). Mép trên của dải đáy là đường cong vẽ vector đơn giản. Chữ số dùng Baloo 2 ExtraBold làm đậm thêm bằng viền, không phải mặt chữ Black như trong tranh. Cúp vẽ vector, không có độ bóng.
 - Ảnh: `F:/Dodge&Dislodge/DodgeDislodge_Art/Previews/Current/011_2026-11-17_overlay-sat-tham-chieu` (Victory và Settings có cột THAM CHIẾU; thêm bản `-720p`).
+
+### Lần sửa 012 (2026-11-17): Controls, các màn kết nối, Get Ready — Overlay v003
+
+Chỉ hình ảnh và một màn chỉ-xem; không đổi luật chơi, dữ liệu mạng (protocol 5), hành vi nút. Tham chiếu: "Keyboard and mouse controls guide.png", "Reconnecting match pause overlay.png", "Connection lost recovery dialog.png", "Connection restored three-second countdown.png". Khối `/* Overlays v003 */` cuối `M6b/UI/Match.uss`; Controls: `Scripts/M6b/M6bControlsView.cs` + `Resources/UI/SettingsView.uss`. [code]
+
+- **Controls**: nút CONTROLS (icon tay cầm + mũi tên) cuối thẻ DISPLAY của Settings, cả menu chính và trong trận. Mở màn Controls trong cùng lớp Settings (trang Settings ẩn đi); BACK hoặc Esc quay về Settings, focus về nút CONTROLS. Tiêu đề pill CONTROLS (không tua rua) + pill phụ KEYBOARD & MOUSE, thẻ MOVEMENT và ACTIONS, dải kem đáy có BACK. Chỉ để xem, chưa đổi phím.
+- Phím trên màn Controls (nguồn là code, cũng là bảng "Phím" ở [gameplay.md](gameplay.md)):
+
+| Thẻ | Hành động | Phím | Nguồn [code] |
+|---|---|---|---|
+| MOVEMENT | Move | W A S D | `Scripts/M1/M1Movement.cs:22` |
+| | Aim | icon chuột có mũi tên | `Scripts/M2/M2Prototype.cs:71` (`M1Prototype.TryAim`), `Scripts/M4b/M4bPrototype.cs:53,68` |
+| | Sprint | SHIFT | `M1Movement.cs:22` |
+| | Crouch | CTRL | `M1Movement.cs:153` |
+| | Jump | SPACE | `M1Movement.cs:154` |
+| | Dash | C | `Scripts/M1/M1CameraControls.cs:5` |
+| ACTIONS | Pick up | F | `M2Prototype.cs:78` |
+| | Ground throw | chuột trái sáng + nhãn HOLD | `M2Prototype.cs:40-41`; giữ để gồng, thả để ném: `Scripts/M2/M2ChargeState.cs:21-35` |
+| | Lob throw | chuột phải sáng + nhãn HOLD | như trên |
+| | Cancel charge | R | `M2Prototype.cs:62` |
+| | Use item | Q / E | `M4bPrototype.cs:65` |
+| | Drop item | G + Q / E | `M4bPrototype.cs:51` |
+| | Place / cancel glue | chuột trái / chuột phải | `M4bPrototype.cs:70-71` |
+| | Match menu | ESC | `Scripts/M6b/M6bMatchUi.cs:220` |
+
+  So với ảnh: bỏ ALT (Dash là C), bỏ chữ LMB/RMB (thay bằng icon chuột), bỏ câu "Hold mouse to charge. Release to throw." (thay bằng nhãn HOLD), thêm dòng đặt/hủy keo.
+- **Reconnecting**: icon wifi xanh có "!" cam (`M6bWifi`), RECONNECTING (hoặc WAITING FOR OPPONENT khi đối thủ mất kết nối), The match is paused., ô navy số giây cyan + TIME REMAINING, thanh tiến trình cyan viền navy (15 s, `M0cRecoveryRules.ReconnectSeconds`), nút CANCEL & LEAVE viền navy, dòng đỏ "Leaving forfeits the match.".
+- **Connection lost**: wifi cam có "x", CONNECTION LOST, câu chữ của game ("The connection could not be restored." / "No confirmed match result is available." / "Return to Play to create or join a room."), nút xanh BACK TO PLAY có tam giác cam (về màn Play như trước).
+- **Connection restored**: wifi xanh lá có dấu tích, Get ready to continue., vòng tròn navy số cyan (3 s, `ResumeSeconds`), MATCH RESUMES IN, 3 chấm (chấm thứ n sáng sau mỗi 1/3 thời gian).
+- **Get Ready**: GET READY chữ navy 96 px (không pill), Round N, vòng tròn navy số cyan, ROUND STARTS IN, 3 chấm. Khi chưa đồng bộ vẫn là SYNCHRONIZING COURT / Please wait (tiêu đề dài tự nhỏ lại, không xuống dòng).
+- Sửa kèm: các nút overlay có `min-width: 300px`. Trước đây CANCEL & LEAVE, BACK TO PLAY, RETRY CLEANUP bị co về rộng 0 (Button có phần tử con nên tự đo bằng 0).
+- Ảnh: `F:/Dodge&Dislodge/DodgeDislodge_Art/Previews/Current/012_2026-11-17_controls-ketnoi-getready`.

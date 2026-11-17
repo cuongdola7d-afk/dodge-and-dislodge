@@ -135,6 +135,44 @@ namespace DodgeDislodge.M6b
         }
     }
 
+    // Overlay v003 (lần sửa 012): wifi signal with a status badge and two burst lines, for the connection screens.
+    // Warn = blue signal + orange "!" (reconnecting), Lost = orange signal + orange "x", Ok = green signal + green tick.
+    // Drawn in a 160x110 design box.
+    public sealed class M6bWifi : VisualElement
+    {
+        public enum Kind { Warn, Lost, Ok }
+        Kind kind;
+        public Kind Mode { get => kind; set { if (kind == value) return; kind = value; MarkDirtyRepaint(); } }
+        public M6bWifi() { pickingMode = PickingMode.Ignore; focusable = false; AddToClassList("wifi"); generateVisualContent += Draw; }
+        void Draw(MeshGenerationContext context)
+        {
+            var r = contentRect; if (r.width < 4) return; var p = context.painter2D;
+            float s = Mathf.Min(r.width / 160f, r.height / 110f); var o = new Vector2(r.center.x - 80 * s, r.center.y - 55 * s);
+            Vector2 P(float x, float y) => o + new Vector2(x, y) * s;
+            Color32 blue = new Color32(24, 128, 238, 255), orange = new Color32(244, 90, 32, 255), green = new Color32(46, 184, 92, 255);
+            Color32 signal = kind == Kind.Warn ? blue : kind == Kind.Lost ? orange : green, badge = kind == Kind.Ok ? green : orange;
+            var c = P(68, 92);
+            p.strokeColor = signal; p.lineCap = LineCap.Round;
+            foreach (var (radius, width) in new[] { (30f, 15f), (58f, 15f) })
+            { p.lineWidth = width * s; p.BeginPath(); p.Arc(c, radius * s, new Angle(-138, AngleUnit.Degree), new Angle(-42, AngleUnit.Degree)); p.Stroke(); }
+            p.fillColor = signal; p.BeginPath(); p.Arc(c, 12 * s, new Angle(0, AngleUnit.Degree), new Angle(360, AngleUnit.Degree)); p.Fill();
+            // burst lines (upper right)
+            p.strokeColor = badge; p.lineWidth = 6 * s;
+            p.BeginPath(); p.MoveTo(P(126, 30)); p.LineTo(P(133, 14)); p.Stroke();
+            p.BeginPath(); p.MoveTo(P(136, 42)); p.LineTo(P(152, 34)); p.Stroke();
+            // badge: white ring, coloured disc, white symbol
+            var b = P(110, 76);
+            p.fillColor = Color.white; p.BeginPath(); p.Arc(b, 25 * s, new Angle(0, AngleUnit.Degree), new Angle(360, AngleUnit.Degree)); p.Fill();
+            p.fillColor = badge; p.BeginPath(); p.Arc(b, 20 * s, new Angle(0, AngleUnit.Degree), new Angle(360, AngleUnit.Degree)); p.Fill();
+            p.strokeColor = Color.white; p.fillColor = Color.white; p.lineWidth = 5.5f * s; p.lineCap = LineCap.Round; p.lineJoin = LineJoin.Round;
+            if (kind == Kind.Warn)
+            { p.BeginPath(); p.MoveTo(P(110, 64)); p.LineTo(P(110, 79)); p.Stroke(); p.BeginPath(); p.Arc(P(110, 87.5f), 3.4f * s, new Angle(0, AngleUnit.Degree), new Angle(360, AngleUnit.Degree)); p.Fill(); }
+            else if (kind == Kind.Lost)
+            { p.BeginPath(); p.MoveTo(P(102, 68)); p.LineTo(P(118, 84)); p.Stroke(); p.BeginPath(); p.MoveTo(P(118, 68)); p.LineTo(P(102, 84)); p.Stroke(); }
+            else { p.BeginPath(); p.MoveTo(P(100, 76)); p.LineTo(P(107, 83)); p.LineTo(P(120, 69)); p.Stroke(); }
+        }
+    }
+
     // Overlay v002: orange warning triangle with a white "!" and four small burst lines (Leave match).
     public sealed class M6bWarning : VisualElement
     {

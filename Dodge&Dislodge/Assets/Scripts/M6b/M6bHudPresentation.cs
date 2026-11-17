@@ -47,7 +47,7 @@ namespace DodgeDislodge.M6b
             foreach (string prefix in new[] { "q", "e" }) E(prefix + "-icon").parent.Add(new M6bDashedRing { name = prefix + "-empty" });
             E("match-menu").Add(new M6bGear());
             // Overlay v002: trophy (victory tab), warning (leave), Baloo 2 for every overlay label/button, team colours on results.
-            E("trophy-tab").Add(new M6bTrophy()); E("warn-icon").Add(new M6bWarning());
+            E("trophy-tab").Add(new M6bTrophy()); E("warn-icon").Add(new M6bWarning()); E("conn-icon").Add(new M6bWifi());
             if (hudStyle.HeadingFont)
             {
                 overlay.style.unityFont = hudStyle.HeadingFont; overlay.style.unityFontDefinition = FontDefinition.FromFont(hudStyle.HeadingFont);
