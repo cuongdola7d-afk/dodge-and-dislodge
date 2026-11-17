@@ -191,6 +191,33 @@ namespace DodgeDislodge.M0d
         }
         private static void ExpireDamage(ref M0dBallSnapshot b)
             => SpendAtSpeed(ref b, b.Velocity.magnitude);
+        // Presentation only (lần sửa 015): where a flying ball first touches the floor if nobody is in the way. Runs the SAME
+        // Step (walls, M4c floor, gravity, per-shot parameters) on a copy of the snapshot without player poses, in sub-steps
+        // of MaxStep/4, then solves the last sub-step's ballistic arc for the exact contact point. Never writes match state.
+        // False when the ball is not an airborne Attack, is recalled, falls through a removed floor tile, or needs > maxSeconds.
+        public static bool PredictFloorContact(M0bMatchSnapshot m, M0dBallSettings settings, out Vector3 point, float maxSeconds = 2.5f)
+        {
+            point = default;
+            if (settings == null || m.Ball.Mode != M0dBallMode.Attack || m.Ball.HasTouchedFloor || m.Ball.Grounded) return false;
+            var none = default(M0dTargetPose); float dt = settings.MaxStep * .25f; ulong shot = m.Ball.ShotId, reset = m.Ball.ResetGeneration;
+            for (float t = 0; t < maxSeconds; t += dt)
+            {
+                var before = m.Ball;
+                Step(ref m, settings, dt, none, none);
+                var after = m.Ball;
+                if (after.ShotId != shot || after.ResetGeneration != reset || after.Mode == M0dBallMode.Held || after.Mode == M0dBallMode.Absent) return false;
+                if (!after.HasTouchedFloor) continue;
+                // Contact inside this sub-step: y(s) = y0 + vy s - g s^2 / 2 reaches the resting height (radius).
+                float g = before.HoldsHighHeight ? 0 : before.Gravity, h = before.Position.y - settings.Radius, vy = before.Velocity.y;
+                float s = g > 1e-6f ? (vy + Mathf.Sqrt(Mathf.Max(0, vy * vy + 2 * g * h))) / g : vy < -1e-6f ? h / -vy : 0;
+                s = Mathf.Clamp(s, 0, dt);
+                point = before.Position + new Vector3(before.Velocity.x, 0, before.Velocity.z) * s; point.y = 0;
+                // A wall reflection inside the same sub-step: fall back to the post-contact position.
+                if (Mathf.Abs(point.x) > settings.CourtHalfWidth || Mathf.Abs(point.z) > settings.CourtHalfDepth) point = new Vector3(after.Position.x, 0, after.Position.z);
+                return true;
+            }
+            return false;
+        }
         public static void Step(ref M0bMatchSnapshot m, M0dBallSettings settings, float dt, M0dTargetPose left, M0dTargetPose right)
         {
             var b = m.Ball;

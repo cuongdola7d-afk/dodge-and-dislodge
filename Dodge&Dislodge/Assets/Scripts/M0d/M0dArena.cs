@@ -27,6 +27,17 @@ namespace DodgeDislodge.M0d
         public bool TryRenderedBall(out Vector3 position){position=_ball?_ball.transform.position:default;return BallVisualVisible;}
         private Material _material, _shadowMaterial;
         private LineRenderer _trail;
+        // Lần sửa 015 (presentation only, derived from the replicated ball snapshot): soft height shadow, HIGH landing ring,
+        // fading team-coloured trail. Drawn with the unlit vertex-colour transparent shader Resources/ItemPickupMarker.
+        public const float TrailLength = 1.3f, TrailHeadWidth = .26f, TrailTailWidth = .03f, TrailHeadAlpha = 1f;
+        public const float ShadowGroundScale = 1.35f, ShadowHighScale = .8f, ShadowGroundAlpha = .6f, ShadowHighAlpha = .18f, ShadowFadeHeight = 2f;
+        public const float LandingDiameter = 1.1f;
+        public static readonly Color LeftTeam = new Color32(30, 111, 224, 255), RightTeam = new Color32(242, 106, 27, 255);
+        private GameObject _landing; private Mesh _discMesh, _ringMesh; private Material _fxMaterial; private MaterialPropertyBlock _fade;
+        private readonly List<Vector3> _path = new List<Vector3>(); private int _ringTeam = -1;
+        private ulong _predictedRevision = ulong.MaxValue; private bool _predicted; private Vector3 _landingPoint;
+        public bool LandingVisible => _landing && _landing.activeInHierarchy;
+        public Vector3 LandingPoint => _landingPoint;
         private bool _expanded = true, _fast, _controlsArmed;
         private string _room = "";
         private ulong _shot, _generation, _owner = ulong.MaxValue, _epoch = ulong.MaxValue, _revision;
@@ -57,6 +68,10 @@ namespace DodgeDislodge.M0d
             if (_trail != null) Destroy(_trail.gameObject);
             if (_material != null) Destroy(_material);
             if (_shadowMaterial != null) Destroy(_shadowMaterial);
+            if (_landing != null) Destroy(_landing);
+            if (_fxMaterial != null) Destroy(_fxMaterial);
+            if (_discMesh != null) Destroy(_discMesh);
+            if (_ringMesh != null) Destroy(_ringMesh);
         }
         public void RecordRequest(ulong sequence) { if (_pending.Count > 32) _pending.Clear(); _pending[sequence] = Time.realtimeSinceStartupAsDouble; }
         private bool Snapshot(out M0bMatchSnapshot s, out M0bMatchState match, out M0cRecoveryState recovery)
@@ -88,7 +103,7 @@ namespace DodgeDislodge.M0d
                 ulong owner = match?.OwnerClientId ?? _owner, epoch = recovery?.Ready == true ? recovery.Snapshot.Epoch : _epoch;
                 bool paused = match?.Ready != true || recovery?.GameplayPaused != false || s.GameplayPaused || s.Phase==M0bPhase.MatchEnd || M0aSessionController.Instance.Recovery.IsRecovering || M0aSessionController.Instance.Recovery.LocalStopped;
                 if (_shot != s.Ball.ShotId || _generation != s.Ball.ResetGeneration || _owner != owner || _epoch != epoch || paused)
-                { _frames.Clear(); _trail.positionCount = 0;
+                { _frames.Clear(); _trail.positionCount = 0; _path.Clear(); _predictedRevision = ulong.MaxValue;
                     if (_owner != owner || _epoch != epoch) { _pending.Clear(); _echoMs = -1; } }
                 _shot = s.Ball.ShotId; _generation = s.Ball.ResetGeneration; _owner = owner; _epoch = epoch;
                 if (_revision != s.Revision)
@@ -128,11 +143,9 @@ namespace DodgeDislodge.M0d
                     }
                 }
                 _ball.transform.position = display;
-                _shadow.transform.position = new Vector3(display.x, 0.045f, display.z);
-                Color color = s.Ball.Mode==M0dBallMode.Held || s.Ball.Kind==M0dShotKind.None ? Color.white : s.Ball.Kind == M0dShotKind.Low ? Color.yellow : Color.magenta;
-                _material.color = color; _trail.startColor = color; _trail.endColor = new Color(color.r, color.g, color.b, 0);
-                _trail.positionCount = paused || s.Ball.FireActive || s.Ball.Mode==M0dBallMode.Held ? 0 : 2;
-                if (!paused && !s.Ball.FireActive && s.Ball.Mode!=M0dBallMode.Held) { _trail.SetPosition(0, display); _trail.SetPosition(1, display - s.Ball.Velocity.normalized * (s.Ball.Kind == M0dShotKind.High ? 0.6f : 0.25f)); }
+                DrawShadow(display);
+                DrawTrail(s.Ball, display, paused);
+                DrawLanding(s, paused);
                 Show(true);
                 // Derived from this peer's current snapshot and matching body every
                 // frame. Free/flying balls are never suppressed or restored from cache.
@@ -152,6 +165,8 @@ namespace DodgeDislodge.M0d
                 }
                 foreach(var renderer in _ballRenderers)renderer.enabled=!healHidden;
                 foreach(var renderer in _shadowRenderers)renderer.enabled=!healHidden;
+                if(healHidden&&_landing.activeSelf)_landing.SetActive(false);
+                _landing.layer=_shadow.layer;
             }
             if(DodgeDislodge.M2.M2Prototype.Instance!=null)return;
 #if UNITY_EDITOR
@@ -181,7 +196,97 @@ namespace DodgeDislodge.M0d
             {if(!DodgeDislodge.M1.M1Prototype.TryAim(origin,out direction))return;}
             if (direction.sqrMagnitude > 0.001f) engine.RequestFire(direction.normalized, high ? M0dShotKind.High : M0dShotKind.Low, _fast);
         }
-        private void Show(bool show) { if(!show&&fireVisual)fireVisual.Draw(default,Vector3.zero,0,false); if (_ball != null) _ball.SetActive(show); if (_shadow != null) _shadow.SetActive(show); if(_trail!=null)_trail.gameObject.SetActive(show); }
+        private void Show(bool show) { if(!show&&fireVisual)fireVisual.Draw(default,Vector3.zero,0,false); if (_ball != null) _ball.SetActive(show); if (_shadow != null) _shadow.SetActive(show); if(_trail!=null)_trail.gameObject.SetActive(show); if(!show&&_landing!=null)_landing.SetActive(false); }
+        // Soft contact shadow: large and dark at the floor, smaller and fainter as the ball rises (ShadowFadeHeight m).
+        private void DrawShadow(Vector3 display)
+        {
+            float k = Mathf.Clamp01((display.y - Settings.Radius) / ShadowFadeHeight);
+            _shadow.transform.position = new Vector3(display.x, 0.012f, display.z);
+            _shadow.transform.localScale = Vector3.one * (Settings.Diameter * Mathf.Lerp(ShadowGroundScale, ShadowHighScale, k));
+            _fade.SetFloat("_Fade", Mathf.Lerp(ShadowGroundAlpha, ShadowHighAlpha, k)); _shadowRenderers[0].SetPropertyBlock(_fade);
+        }
+        // Trail along the displayed path, TrailLength metres, thick head to thin tail, fading out; colour of the thrower's team
+        // (slot 0 blue, slot 1 orange, the same on both machines). None while held, before a throw, paused or on fire.
+        private void DrawTrail(M0dBallSnapshot b, Vector3 display, bool paused)
+        {
+            bool show = !paused && !b.FireActive && b.Mode != M0dBallMode.Held && b.Kind != M0dShotKind.None
+                && (b.ThrowerSlot == 0 || b.ThrowerSlot == 1) && b.Velocity.sqrMagnitude > .09f;
+            if (!show) { _path.Clear(); _trail.positionCount = 0; return; }
+            if (_path.Count == 0 || (_path[_path.Count - 1] - display).sqrMagnitude > 1e-6f) _path.Add(display);
+            float length = 0; int first = _path.Count - 1;
+            for (int i = _path.Count - 1; i > 0 && length < TrailLength; i--) { length += Vector3.Distance(_path[i], _path[i - 1]); first = i - 1; }
+            if (first > 0) _path.RemoveRange(0, first);
+            if (_path.Count < 2) { _trail.positionCount = 0; return; }
+            _trail.positionCount = _path.Count;
+            for (int i = 0; i < _path.Count; i++) _trail.SetPosition(i, _path[_path.Count - 1 - i]);
+            var team = b.ThrowerSlot == 0 ? LeftTeam : RightTeam;
+            var gradient = _trail.colorGradient;
+            gradient.SetKeys(new[] { new GradientColorKey(team, 0), new GradientColorKey(team, 1) },
+                new[] { new GradientAlphaKey(TrailHeadAlpha, 0), new GradientAlphaKey(TrailHeadAlpha * .7f, .4f), new GradientAlphaKey(0, 1) });
+            _trail.colorGradient = gradient;
+        }
+        // HIGH landing ring: after the first wall contact, while falling and not yet on the floor. The point comes from
+        // M0dBallRules.PredictFloorContact (the authority Step on a copy, no players), recomputed once per snapshot revision.
+        private void DrawLanding(M0bMatchSnapshot s, bool paused)
+        {
+            var b = s.Ball;
+            bool falling = !paused && b.Mode == M0dBallMode.Attack && b.Kind == M0dShotKind.High && b.WallBounces > 0 && !b.HasTouchedFloor && !b.Grounded;
+            if (falling && _predictedRevision != s.Revision) { _predictedRevision = s.Revision; _predicted = M0dBallRules.PredictFloorContact(s, Settings, out _landingPoint); }
+            bool show = falling && _predicted;
+            if (_landing.activeSelf != show) _landing.SetActive(show);
+            if (!show) return;
+            int team = b.ThrowerSlot == 1 ? 1 : 0;
+            if (_ringTeam != team) { _ringTeam = team; _ringMesh.colors = RingColors(team == 0 ? LeftTeam : RightTeam); }
+            _landing.transform.position = new Vector3(_landingPoint.x, 0.016f, _landingPoint.z);
+            _landing.transform.localScale = Vector3.one * LandingDiameter;
+        }
+        // Unit disc (diameter 1): dark centre fading to transparent at the rim.
+        private static Mesh DiscMesh()
+        {
+            const int segments = 40; float[] radii = { 0, .2f, .36f, .5f }; float[] alpha = { 1, .85f, .45f, 0 };
+            var v = new Vector3[1 + segments * (radii.Length - 1)]; var c = new Color[v.Length]; var tri = new List<int>();
+            var shade = new Color(.05f, .035f, .03f, 1); v[0] = Vector3.zero; c[0] = shade;
+            for (int r = 1; r < radii.Length; r++) for (int i = 0; i < segments; i++)
+            {
+                float a = i * Mathf.PI * 2 / segments; int n = 1 + (r - 1) * segments + i;
+                v[n] = new Vector3(Mathf.Cos(a) * radii[r], 0, Mathf.Sin(a) * radii[r]); c[n] = new Color(shade.r, shade.g, shade.b, alpha[r]);
+                int next = 1 + (r - 1) * segments + (i + 1) % segments;
+                if (r == 1) tri.AddRange(new[] { 0, next, n });
+                else { int p = n - segments, pn = next - segments; tri.AddRange(new[] { p, pn, n, n, pn, next }); }
+            }
+            var mesh = new Mesh { name = "Ball soft shadow disc", vertices = v, colors = c, triangles = tri.ToArray(), hideFlags = HideFlags.DontSave };
+            mesh.RecalculateBounds(); return mesh;
+        }
+        // Unit landing ring (diameter 1): soft outer edge, solid band, faint inner fill.
+        private static readonly float[] RingRadii = { 0, .3f, .35f, .47f, .5f }, RingAlpha = { .28f, .28f, 1f, 1f, 0 };
+        private static Color[] RingColors(Color team)
+        {
+            const int segments = 48; var c = new Color[1 + segments * (RingRadii.Length - 1)];
+            c[0] = new Color(team.r, team.g, team.b, RingAlpha[0]);
+            for (int r = 1; r < RingRadii.Length; r++) for (int i = 0; i < segments; i++) c[1 + (r - 1) * segments + i] = new Color(team.r, team.g, team.b, RingAlpha[r]);
+            return c;
+        }
+        private static Mesh RingMesh()
+        {
+            const int segments = 48; var v = new Vector3[1 + segments * (RingRadii.Length - 1)]; var tri = new List<int>();
+            for (int r = 1; r < RingRadii.Length; r++) for (int i = 0; i < segments; i++)
+            {
+                float a = i * Mathf.PI * 2 / segments; int n = 1 + (r - 1) * segments + i;
+                v[n] = new Vector3(Mathf.Cos(a) * RingRadii[r], 0, Mathf.Sin(a) * RingRadii[r]);
+                int next = 1 + (r - 1) * segments + (i + 1) % segments;
+                if (r == 1) tri.AddRange(new[] { 0, next, n });
+                else { int p = n - segments, pn = next - segments; tri.AddRange(new[] { p, pn, n, n, pn, next }); }
+            }
+            var mesh = new Mesh { name = "HIGH landing ring", vertices = v, colors = RingColors(LeftTeam), triangles = tri.ToArray(), hideFlags = HideFlags.DontSave };
+            mesh.RecalculateBounds(); return mesh;
+        }
+        private GameObject FxObject(string name, Mesh mesh, int order)
+        {
+            var go = new GameObject(name, typeof(MeshFilter), typeof(MeshRenderer)); go.layer = gameObject.layer;
+            go.GetComponent<MeshFilter>().sharedMesh = mesh; var r = go.GetComponent<MeshRenderer>(); r.sharedMaterial = _fxMaterial; r.sortingOrder = order;
+            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; r.receiveShadows = false; r.lightProbeUsage = UnityEngine.Rendering.LightProbeUsage.Off; r.reflectionProbeUsage = UnityEngine.Rendering.ReflectionProbeUsage.Off;
+            return go;
+        }
         private void EnsureVisual()
         {
             if (_ball != null) return;
@@ -197,18 +302,19 @@ namespace DodgeDislodge.M0d
             _ball.name = "M0d ball - LOCAL SNAPSHOT VISUAL";
             _ball.layer=gameObject.layer;
             _ball.transform.localScale = Vector3.one * Settings.Diameter;
-            // Keep the existing trail and its LOW/HIGH tint separate from the rubber asset.
-            // The prefab's shared material is never written by snapshot colour updates.
-            _trail = new GameObject("M0d existing shot trail - presentation only").AddComponent<LineRenderer>(); _trail.sharedMaterial = _material;
-            _trail.gameObject.layer=gameObject.layer;
-            _trail.transform.localScale=_ball.transform.localScale; // retain the old attached trail's transform scale
-            _trail.startWidth = 0.07f; _trail.endWidth = 0.015f; _trail.useWorldSpace = true;
-            _shadowMaterial = new Material(Settings.ShadowMaterial); _shadowMaterial.color = new Color(0.03f, 0.03f, 0.03f);
-            _shadow = GameObject.CreatePrimitive(PrimitiveType.Sphere); _shadow.name = "M0d height reference";
-            _shadow.layer=gameObject.layer;
-            var shadowCollider=_shadow.GetComponent<Collider>();shadowCollider.enabled=false;Destroy(shadowCollider); _shadow.transform.localScale = new Vector3(0.38f, 0.01f, 0.38f);
-            _shadow.GetComponent<Renderer>().sharedMaterial = _shadowMaterial;
+            // Lần sửa 015: unlit transparent vertex-colour effects (no lighting, no shadows, ZWrite off).
+            var fxShader = Resources.Load<Shader>("ItemPickupMarker");
+            _fxMaterial = fxShader ? new Material(fxShader) { name = "Ball effects (ItemPickupMarker)", hideFlags = HideFlags.DontSave } : new Material(Settings.ShadowMaterial);
+            if(!fxShader)Debug.LogError("[M0d] Resources/ItemPickupMarker shader missing; ball effects fall back to the opaque shadow material");
+            _fade = new MaterialPropertyBlock();
+            _trail = new GameObject("M0d shot trail - presentation only").AddComponent<LineRenderer>(); _trail.sharedMaterial = _fxMaterial;
+            _trail.gameObject.layer=gameObject.layer; _trail.useWorldSpace = true; _trail.positionCount = 0;
+            _trail.widthCurve = AnimationCurve.Linear(0, TrailHeadWidth, 1, TrailTailWidth); _trail.numCapVertices = 4; _trail.numCornerVertices = 2;
+            _trail.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; _trail.receiveShadows = false; _trail.textureMode = LineTextureMode.Stretch;
+            _discMesh = DiscMesh(); _ringMesh = RingMesh();
+            _shadow = FxObject("M0d ball soft shadow", _discMesh, 0);
             _shadowRenderers=_shadow.GetComponentsInChildren<Renderer>(true);
+            _landing = FxObject("M0d HIGH landing ring", _ringMesh, 1); _landing.SetActive(false);
         }
         private void OnGUI()
         {

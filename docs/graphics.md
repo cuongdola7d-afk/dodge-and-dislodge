@@ -187,3 +187,19 @@ Tạo bản mới ở thư mục phiên bản mới (vd. `Art/Graphics/Lookdev_v
 | 1. Post-processing và đèn | White Balance ấm, tăng saturation/contrast, Bloom nhẹ, Vignette nhẹ (DoF: chưa bật); key vàng hơn, ambient ấm hơn. Làm mềm sọc nắng cần **ảnh cookie mới** (nền cao hơn, mép mờ rộng hơn) | Bản mới của `{Low,High}_Daylight.asset`, `{Low,High}_Colour.asset`; `GraphicsRefinement.asset` | Bloom làm lóa vạch trắng/UI thế giới; chi phí ở Low |
 | 2. Vật liệu | Sàn bóng hơn, viền san hô, màu vạch, màu tường/đệm; vạch biên dày hơn | Bản mới `{Low,High}_Maple.mat`; các `.mat` trong `Revision_v003/` (dùng chung cho Low và High); `M1ArenaLayout.cs:45,47` | Tool sinh sân đặt lại màu nếu bị gọi; phản chiếu nhân vật thật cần kỹ thuật riêng |
 | 3. Bối cảnh | Sinh lại bằng code ở `Revision_v004`: viền rộng có sọc, vạch dày, tường hai màu, cửa sổ cao và nhỏ hơn, khán đài bên (cookie và reflection sinh lại theo). **Blender:** rổ có vành và lưới, băng rôn có hình, khán giả tiền cảnh | Prefab sân mới (GUID mới, gắn vào scene trong Editor), asset Blender mới | Khán giả tiền cảnh trùng vùng HUD; tăng tam giác khi chưa có benchmark; tường bên là mặt va chạm của bóng, không được dịch |
+
+## Bóng dễ nhìn — lần sửa 015 (2026-11-18)
+
+Khảo sát trước đó: `Previews/Current/014_2026-11-18_khao-sat-bong`. Chỉ hình ảnh, cục bộ từng máy, suy ra từ `M0dBallSnapshot` đã đồng bộ; không đổi collider (Diameter 0,42 = hình), luật, dữ liệu mạng; protocol 5. Áp dụng như nhau cho Low và High. Quay về: revert commit mức 2. [code]
+
+**Mức 2 — theo dõi khi bay** (`Scripts/M0d/M0dArena.cs`, hằng số đầu lớp; vẽ bằng shader Unlit trong suốt theo màu đỉnh `Resources/ItemPickupMarker`, không đổ/nhận bóng, ZWrite off; vật liệu tạo lúc chạy, không có asset mới):
+
+| Phần | Thông số |
+|---|---|
+| Bóng đổ mềm (thay khối cầu đen dẹt 0,38 m) | đĩa mờ dần ra mép, y 0,012; sát đất: 1,35 × đường kính, alpha 0,6; cao ≥ 2 m trên mặt sàn: 0,8 ×, alpha 0,18 (nội suy tuyến tính theo độ cao đáy bóng) |
+| Vệt bay | dài 1,3 m theo đường bóng đã hiển thị (gấp khúc theo nảy), rộng 0,26 → 0,03 m, alpha 1 → 0,7 (40 %) → 0 ở đuôi; màu đội người ném: slot trái #1E6FE0, slot phải #F26A1B (giống nhau trên hai máy). Không vệt khi đang cầm, chưa ném (`Kind=None`), tạm dừng, fireball, hoặc tốc độ < 0,3 m/s |
+| Điểm rơi HIGH | vòng đường kính 1,1 m, dải màu đội (bán kính 0,35–0,47) + nền trong alpha 0,28, y 0,016. Hiện khi `Attack`, `Kind=High`, `WallBounces>0`, chưa chạm sàn; ẩn khi chạm sàn, bị cầm, trúng người (thành Free) hoặc dự đoán thất bại. Điểm từ `M0dBallRules.PredictFloorContact`: chạy chính `Step` trên bản sao snapshot (không người chơi), bước MaxStep/4, giải cung đạn trong bước cuối; tính lại mỗi revision snapshot |
+
+Dự đoán có thể lệch khi: bóng trúng người trước khi chạm sàn (vòng biến mất), ô sàn bị co (M4c) dưới điểm rơi (không có vòng), bóng chạm tường thứ hai trong lúc rơi (đã tính, vì dùng `Step`), hoặc bóng hiển thị trễ 0,08 s so với authority (vòng đúng theo authority, bóng nhìn thấy theo sau). Kiểm tra: `LANDCHECK` trong VisualCapture b6highfall, sai số 0,000 m so với điểm chạm thật của authority. [code + Play Mode scripted]
+
+**Mức 1 — phương án vật liệu (chưa chốt)**: `Art/Props/DodgeballVariants_v001/DD_Dodgeball_Variant{A,B,C}.mat` + `_BaseColor.png` mới (tô lại từ texture cherry, cùng UV/đường may; normal cherry dùng chung). URP Lit, smoothness 0,3 (cherry 0,48), emission = BaseColor × 1,3 (bloom sẵn có: threshold 1,25, intensity 0,3). A: đỏ cam #E23626 sọc vàng #FFC626 bản rộng (Style Concept 02); B: ngà #F6EEDE đường may navy #102552; C: xanh chanh #ACE822 đường may navy. Chọn bằng trường `BallVisualMaterialOverride` trong `Assets/M4c/BallSettings.asset` (để trống = vật liệu cherry của prefab). Vật liệu và texture cherry không đổi.
