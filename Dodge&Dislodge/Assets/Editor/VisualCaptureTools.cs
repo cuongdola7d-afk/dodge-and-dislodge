@@ -138,6 +138,7 @@ namespace DodgeDislodge.Editor {
       var a=camera.WorldToViewportPoint(pos);var b=camera.WorldToViewportPoint(pos+camera.transform.right*radius);
       float x=a.x*VisualWidth,y=(1-a.y)*VisualHeight,r=Mathf.Abs(b.x-a.x)*VisualWidth;var s=match.Snapshot.Ball;
       if(M0dArena.Instance.LandingVisible){var l=camera.WorldToViewportPoint(M0dArena.Instance.LandingPoint);Note("LANDPX "+state+" "+(l.x*VisualWidth).ToString("0")+" "+((1-l.y)*VisualHeight).ToString("0")+" world="+M0dArena.Instance.LandingPoint.ToString("F2"));}
+      {var l=match.Snapshot.Ball.Loop;double g=match.Snapshot.MatchElapsed(match.ClockNow);Note("RING "+state+": visible="+M0dArena.Instance.PickupRingVisible+" team="+M0dArena.Instance.PickupRingTeam+" fraction="+M0dArena.Instance.PickupRingFraction.ToString("F2")+" dimmed="+M0dArena.Instance.BallDimmed+" window="+l.PickupWindowStarted+" receiver="+l.ReceiverSlot+" remaining="+l.PickupRemaining(g).ToString("F2")+" of "+l.PickupSeconds.ToString("F1")+" timer="+l.PickupTimerRunning);}
       Note("BALLPX "+state+" "+x.ToString("0")+" "+y.ToString("0")+" "+r.ToString("0.0")+" world="+pos.ToString("F2")+" mode="+s.Mode+" kind="+s.Kind+" canDamage="+s.CanDamage+" fire="+s.FireActive+" speed="+s.Velocity.magnitude.ToString("0.0")+" pickupWindow="+s.Loop.PickupWindowStarted);
      }
      async Task FloorBall(string state,Vector3 at){await Reset();await Receiver(0);var next=match.Snapshot;var ball=next.Ball;ball.Position=new Vector3(at.x,radius,at.z);ball.Velocity=Vector3.zero;next.Ball=ball;Check(match.TryCommitBall(next,match.Snapshot.Revision),"fixture ball on the floor");await Delay(.6);Shot(state);BallPx(state);}
@@ -159,7 +160,7 @@ namespace DodgeDislodge.Editor {
        Note(await LandingCheck());}
       await Delay(1.2);}catch(Exception e){Skip("b5high",e.Message);}
      if(wanted.Contains("b7dead")||wanted.Contains("b9pickup"))try{await Throw(M0dShotKind.Low);
-      if(wanted.Contains("b7dead")){await Wait(()=>match.Snapshot.Ball.Mode==M0dBallMode.Free&&!match.Snapshot.Ball.CanDamage,"ball dead (Free) after floor contact",4);Shot("b7dead");BallPx("b7dead");}
+      if(wanted.Contains("b7dead")){await Wait(()=>match.Snapshot.Ball.Mode==M0dBallMode.Free&&!match.Snapshot.Ball.CanDamage,"ball dead (Free) after floor contact",4);await Delay(.08);Shot("b7dead");BallPx("b7dead");}
       if(wanted.Contains("b9pickup")){await Wait(()=>match.Snapshot.Ball.Mode==M0dBallMode.Free&&match.Snapshot.Ball.Velocity.magnitude<.05f&&match.Snapshot.Ball.Loop.PickupWindowStarted,"ball at rest with PICKUP window",8);await Delay(.4);Shot("b9pickup");BallPx("b9pickup");}
      }catch(Exception e){Skip("b7dead/b9pickup",e.Message);}
      if(wanted.Contains("b8fire"))try{await Reset();await Pickup(0);Seed(left,0,new Vector3(-spawn,0,0));Seed(right,1,new Vector3(spawn,0,4));await Delay(.3);bool granted=true;try{await Wear(0);}catch(Exception e){granted=false;Note("NOTE b8fire: glove grant unavailable in this fixture ("+e.GetType().Name+"); FireActive is set on the fixture snapshot after a real HIGH throw");}
