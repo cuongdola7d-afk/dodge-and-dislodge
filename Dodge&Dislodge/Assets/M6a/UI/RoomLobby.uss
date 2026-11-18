@@ -55,3 +55,8 @@
 .room-lobby .room-shadow-right { right: 18%; }
 
 .room-lobby .room-vs-shadow { color: rgba(5,28,49,.22); -unity-text-outline-color: rgba(5,28,49,.22); translate: 3px 4px; }
+
+/* Lần sửa 018: LEAVE ROOM button holds the orange warning icon and the text inside the 5 px skin border with equal side
+   padding (the text overflowed the bordered button in 017). */
+.room-lobby .room-leave { width: 328px; height: 66px; padding: 0 22px 4px 78px; font-size: 30px; -unity-text-align: middle-left; white-space: nowrap; border-radius: 22px; }
+.room-lobby .room-leave-arrow { left: 22px; top: 8px; width: 40px; height: 42px; }

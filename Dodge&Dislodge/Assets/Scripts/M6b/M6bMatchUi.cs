@@ -86,6 +86,10 @@ namespace DodgeDislodge.M6b
             foreach (var b in new[] { primary, secondary, tertiary })
             {
                 // Lần sửa 017: no selection arrow; the shared button skin lights the hovered / keyboard-focused button.
+                // Lần sửa 018: icon tile used by the match menu only (hidden elsewhere by Match.uss).
+                var tile = new VisualElement { name = b.name + "-icon", pickingMode = PickingMode.Ignore }; tile.AddToClassList("btn-icon");
+                tile.AddToClassList(b == primary ? "blue" : b == secondary ? "amber" : "red");
+                tile.Add(new M6bMenuGlyph(b == primary ? M6bMenuGlyph.Kind.Play : b == secondary ? M6bMenuGlyph.Kind.Gear : M6bMenuGlyph.Kind.Exit)); b.Add(tile);
                 if (b == primary) { var back = new M6bTriangle(true) { name = "primary-back-arrow" }; back.AddToClassList("btn-back-arrow"); b.Add(back); } // BACK TO PLAY
                 var button = b; button.RegisterCallback<PointerEnterEvent>(_ => { if (button.enabledInHierarchy && ScreenState != M6bScreen.Hud) button.Focus(); });
             }
@@ -339,7 +343,8 @@ namespace DodgeDislodge.M6b
             switch (state)
             {
                 case M6bScreen.Menu:
-                    title = "MATCH MENU"; subtitle = "The match is still live."; a = "KEEP PLAYING"; b = "SETTINGS"; d = "LEAVE MATCH"; footer = "ESC|Resume"; break;
+                    // Lần sửa 018: the title is the MENU pill (Match.uxml); no subtitle line.
+                    a = "KEEP PLAYING"; b = "SETTINGS"; d = "LEAVE MATCH"; footer = "ESC|Resume"; break;
                 case M6bScreen.Settings:
                     break; // the shared Settings screen (M6bSettingsView) replaces the card
                 case M6bScreen.Leave:

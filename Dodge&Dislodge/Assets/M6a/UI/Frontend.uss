@@ -71,3 +71,16 @@
 .secondary { height: 60px; margin-top: 16px; border-width: 0; background-color: rgb(241,224,194); border-radius: 30px; font-size: 25px; }
 #settings-controls { margin-bottom: 26px; }
 #volume, #slideshow { font-size: 24px; margin-bottom: 22px; }
+
+/* Lần sửa 018: Quit / Leave Room dialogs use the Leave Match pattern (cream card, 6 px navy edge, icon, big title, one line,
+   CANCEL | confirm side by side). Other modal kinds keep the stacked layout. Fonts are set to Baloo 2 in M6aFrontend. */
+.modal-actions { flex-direction: column; align-items: stretch; }
+.modal-icon { display: none; align-self: center; width: 200px; height: 100px; margin-bottom: 6px; }
+.modal-icon > * { width: 100%; height: 100%; }
+.modal-card.confirm { width: 900px; padding: 44px 52px 40px 52px; background-color: rgb(255,248,236); border-width: 6px; border-color: rgb(22,38,74); border-radius: 44px; align-items: stretch; overflow: visible; }
+.modal-card.confirm .modal-icon { display: flex; }
+.modal-card.confirm .card-heading { font-size: 64px; color: rgb(22,38,74); margin: 0; padding: 0; white-space: nowrap; -unity-text-align: middle-center; }
+.modal-card.confirm .modal-message { font-size: 36px; color: rgb(22,38,74); margin: 0; -unity-text-align: middle-center; white-space: normal; }
+.modal-card.confirm .modal-actions { flex-direction: row-reverse; justify-content: center; margin-top: 30px; }
+.modal-card.confirm .modal-actions TemplateContainer { flex-grow: 0; flex-shrink: 0; }
+.modal-card.confirm .modal-actions Button { width: 360px; height: 80px; margin: 8px 12px; padding: 0 24px 4px 24px; border-radius: 30px; font-size: 38px; white-space: nowrap; -unity-text-align: middle-center; flex-grow: 0; flex-shrink: 0; scale: 1 1; }

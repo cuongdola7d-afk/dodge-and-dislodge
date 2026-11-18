@@ -186,12 +186,24 @@ namespace DodgeDislodge.M6a
             }
             string title, message;
             if (kind == "help") { title = "HOW TO PLAY"; message = "Private online 1v1. Create a room and share its code. Both players Ready to begin.\n\nWASD camera-relative move / Shift sprint / Ctrl crouch / Space jump / C dash\nMove to face; mouse aim while charging.\nF pickup / hold/release left/right mouse to throw / R cancel\nQ/E use utility / hold G + Q/E to drop / Esc room controls\n\nPrototype visuals. Phone hotspot Join reliability remains under investigation."; }
-            else if (kind == "leave") { title = "LEAVE ROOM?"; message = "The creator closes this waiting room. A guest can leave without closing it."; }
+            else if (kind == "leave") { title = "LEAVE ROOM?"; message = "Leaving closes this waiting room."; } // lần sửa 018: one line, guest logic unchanged
             else if (kind == "character-dirty") { title = "SAVE YOUR LOOK?"; message = "Apply your changes, discard them, or stay here to keep customizing."; }
-            else { title = "QUIT GAME?"; message = "Close Dodge & Dislodge?"; }
+            else { title = "Close Dodge & Dislodge?"; message = ""; }
             root.Q<Label>("modal-title").text = title; root.Q<Label>("modal-message").text = message;
+            // Lần sửa 018: Quit / Leave Room use the Leave Match dialog pattern (icon, title, one line, CANCEL | confirm row, Baloo 2).
+            bool confirmDialog = kind == "quit" || kind == "leave";
+            var card = root.Q(className: "modal-card"); card.EnableInClassList("confirm", confirmDialog);
+            var icon = root.Q("modal-icon"); icon.Clear();
+            if (kind == "quit") icon.Add(new M6b.M6bPower()); else if (kind == "leave") icon.Add(new M6b.M6bWarning());
+            root.Q<Label>("modal-message").style.display = message.Length > 0 ? DisplayStyle.Flex : DisplayStyle.None;
+            var face = Resources.Load<M6b.M6bHudStyle>("HudStyle")?.HeadingFont;
+            foreach (var e in new VisualElement[] { root.Q<Label>("modal-title"), root.Q<Label>("modal-message"), B("modal-confirm"), B("modal-close") })
+            {
+                if (confirmDialog && face) M6b.M6bHudTypography.Apply(e, face);
+                else { e.style.unityFont = StyleKeyword.Null; e.style.unityFontDefinition = StyleKeyword.Null; }
+            }
             B("modal-confirm").style.display = kind == "leave" || kind == "quit" || kind == "character-dirty" ? DisplayStyle.Flex : DisplayStyle.None;
-            B("modal-confirm").text = kind == "character-dirty" ? "APPLY" : kind == "leave" ? "LEAVE ROOM" : "QUIT";
+            B("modal-confirm").text = kind == "character-dirty" ? "APPLY" : kind == "leave" ? "LEAVE" : "QUIT";
             B("modal-close").text = kind == "character-dirty" ? "STAY" : kind == "leave" || kind == "quit" ? "CANCEL" : "BACK";
             foreach (string id in new[] { "main", "play-screen", "lobby", "character-screen" }) root.Q(id).SetEnabled(false);
             modal.style.display = DisplayStyle.Flex;

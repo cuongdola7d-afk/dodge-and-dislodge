@@ -157,3 +157,13 @@ Chỉ hình ảnh và một màn chỉ-xem; không đổi luật chơi, dữ li�
 - Không áp dụng: nút icon (cài đặt, thông tin, chép mã phòng), bánh răng HUD, mục trong danh sách dropdown (giữ tô xanh nhạt khi hover), thẻ lựa chọn và nút tab / nam-nữ / xoay của màn Character; slider, toggle, dropdown giữ nguyên.
 - Màn kết quả: dòng nhỏ dưới thanh điểm luôn là FINAL SCORE; lý do kết thúc không vẽ đè lên số: hết giờ kết nối lại thì không có câu lý do, bỏ cuộc / cả hai mất kết nối thì hiện ở dòng trên ô điểm ("Match ended by forfeit." / "Both players disconnected.").
 - Kiểm tra: SettingsCheck (menu chính và Settings: mở không sáng, hover xanh/đỏ, phím ↓ chuyển focus, nút vô hiệu), dòng `BUTTONS` của OverlayCapture (mỗi màn: nút sáng nào, chữ lý do có đè lên điểm không). Ảnh: `Previews/Current/017_2026-11-18_kieu-nut`.
+
+## Đồng bộ hộp thoại và menu — lần sửa 018 (2026-11-18)
+
+Chỉ UI; không đổi logic nút, dữ liệu mạng; protocol 5. [code]
+
+- **Menu chính** (PLAY / CHARACTER / QUIT, lớp `main-item`): khi chưa chọn chỉ là chữ navy, không ô, không viền (`M6bButtonSkin`: nền và viền trong suốt). Khi rê chuột hoặc focus sau khi điều hướng phím: ô xanh #0A94E3, viền navy, chữ trắng (QUIT cũng xanh ở đây). Mở màn không mục nào sáng; không tam giác cam.
+- **Hộp Quit và Leave Room** (modal của menu chính, class `confirm` trên `modal-card`): mẫu của Leave Match: thẻ kem viền navy 6 px bo 44, icon (Quit: `M6bPower` nguồn; Leave Room: `M6bWarning`), tiêu đề Baloo 2 64 px, một dòng mô tả 36 px, hàng nút CANCEL | QUIT / LEAVE (360×80, chữ 38). Quit: tiêu đề "Close Dodge & Dislodge?", không dòng mô tả. Leave Room: "LEAVE ROOM?" / "Leaving closes this waiting room." (bỏ câu về khách; logic rời phòng của khách không đổi). Không có dòng gợi ý ESC; ESC vẫn hủy hộp. Các loại hộp khác (HOW TO PLAY, lưu nhân vật) giữ bố cục dọc cũ.
+- **Nút LEAVE ROOM ở phòng chờ**: rộng 328 px, cao 66, đệm trái 78 (tam giác cảnh báo 40×42 ở 22 px) / phải 22, chữ 30 px; nằm gọn trong viền navy ở 1080p và 720p; hover đỏ.
+- **Menu trong trận (ESC), phương án B**: bỏ "MATCH MENU" và "The match is still live."; pill "MENU" (navy #16264A, chữ trắng 62 px, cao 92) chính giữa, đè lên mép trên thẻ (viền 6 px); mỗi bên 2 tia cam #F26A1B bo tròn 38×9 xòe ±24°. Ba nút cùng rộng 480×90, nội dung canh trái: ô icon 58×58 bo 16 (KEEP PLAYING xanh #0A94E3 ▶; SETTINGS vàng cam #F2A11B bánh răng; LEAVE MATCH đỏ #D6391A cửa ra + mũi tên; vẽ vector `M6bMenuGlyph`) + chữ. Hover: xanh / đỏ (LEAVE MATCH), chữ trắng; ô icon trùng màu nền khi sáng (xanh trên xanh, đỏ trên đỏ) có viền trắng 3 px (`.dd-lit > .btn-icon`). Gợi ý "ESC Resume" giữ nguyên.
+- Ảnh: `Previews/Current/018_2026-11-18_dong-bo-hop-thoai-menu`.

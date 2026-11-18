@@ -37,6 +37,14 @@
                  score box with caption, ESC key-cap footer. The Settings screen fills the overlay (match-settings). -->
             <ui:VisualElement name="overlay-card" class="overlay-card">
                 <ui:VisualElement name="trophy-tab" class="trophy-tab" picking-mode="Ignore" />
+                <!-- Lần sửa 018: match menu title pill over the card's top edge, two orange rays each side. -->
+                <ui:VisualElement name="menu-pill" class="menu-pill" picking-mode="Ignore">
+                    <ui:VisualElement class="pill-ray ray-left-top" picking-mode="Ignore" />
+                    <ui:VisualElement class="pill-ray ray-left-bottom" picking-mode="Ignore" />
+                    <ui:VisualElement class="pill-ray ray-right-top" picking-mode="Ignore" />
+                    <ui:VisualElement class="pill-ray ray-right-bottom" picking-mode="Ignore" />
+                    <ui:Label name="menu-pill-label" text="MENU" class="menu-pill-label" picking-mode="Ignore" />
+                </ui:VisualElement>
                 <ui:VisualElement name="warn-icon" class="warn-icon" picking-mode="Ignore" />
                 <!-- Overlay v003 (lần sửa 012): wifi status icon for Reconnecting / Connection lost / Connection restored. -->
                 <ui:VisualElement name="conn-icon" class="conn-icon" picking-mode="Ignore" />

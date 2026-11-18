@@ -135,6 +135,67 @@ namespace DodgeDislodge.M6b
         }
     }
 
+    // Lần sửa 018: power symbol for the Quit dialog, in the Leave Match warning style (orange, four burst lines). 160x80 box.
+    public sealed class M6bPower : VisualElement
+    {
+        public M6bPower() { pickingMode = PickingMode.Ignore; focusable = false; AddToClassList("power"); generateVisualContent += Draw; }
+        void Draw(MeshGenerationContext context)
+        {
+            var r = contentRect; if (r.width < 4) return; var p = context.painter2D;
+            float s = Mathf.Min(r.width / 160f, r.height / 80f); var o = new Vector2(r.center.x - 80 * s, r.center.y - 40 * s);
+            Vector2 P(float x, float y) => o + new Vector2(x, y) * s;
+            var orange = new Color32(242, 92, 30, 255);
+            p.strokeColor = orange; p.lineWidth = 5 * s; p.lineCap = LineCap.Round;
+            foreach (var l in new[] { (34f, 20f, 44f, 28f), (30f, 40f, 42f, 40f), (126f, 20f, 116f, 28f), (130f, 40f, 118f, 40f) }) { p.BeginPath(); p.MoveTo(P(l.Item1, l.Item2)); p.LineTo(P(l.Item3, l.Item4)); p.Stroke(); }
+            p.lineWidth = 9 * s;
+            p.BeginPath(); p.Arc(P(80, 44), 26 * s, new Angle(-55, AngleUnit.Degree), new Angle(235, AngleUnit.Degree)); p.Stroke();
+            p.BeginPath(); p.MoveTo(P(80, 8)); p.LineTo(P(80, 42)); p.Stroke();
+        }
+    }
+
+    // Lần sửa 018: white glyphs for the match menu icon tiles (58x58): play triangle, gear, exit door with arrow.
+    public sealed class M6bMenuGlyph : VisualElement
+    {
+        public enum Kind { Play, Gear, Exit }
+        readonly Kind kind;
+        public Color Hole = new Color32(242, 161, 27, 255);
+        public M6bMenuGlyph(Kind kind) { this.kind = kind; pickingMode = PickingMode.Ignore; focusable = false; AddToClassList("menu-glyph"); generateVisualContent += Draw; }
+        void Draw(MeshGenerationContext context)
+        {
+            var r = contentRect; if (r.width < 4) return; var p = context.painter2D;
+            float s = Mathf.Min(r.width, r.height) / 40f; var o = new Vector2(r.center.x - 20 * s, r.center.y - 20 * s);
+            Vector2 P(float x, float y) => o + new Vector2(x, y) * s;
+            p.fillColor = Color.white; p.strokeColor = Color.white; p.lineJoin = LineJoin.Round; p.lineCap = LineCap.Round;
+            if (kind == Kind.Play)
+            {
+                p.lineWidth = 3 * s; p.BeginPath(); p.MoveTo(P(13, 8)); p.LineTo(P(32, 20)); p.LineTo(P(13, 32)); p.ClosePath(); p.Fill(); p.Stroke();
+            }
+            else if (kind == Kind.Gear)
+            {
+                p.BeginPath();
+                for (int i = 0; i < 16; i++)
+                {
+                    float a = i * Mathf.PI * 2 / 16 - Mathf.PI / 16, rad = (i % 2 == 0 ? 16.5f : 12.5f) * s;
+                    var pt = new Vector2(r.center.x + Mathf.Cos(a) * rad, r.center.y + Mathf.Sin(a) * rad);
+                    var pt2 = new Vector2(r.center.x + Mathf.Cos(a + Mathf.PI / 16) * rad, r.center.y + Mathf.Sin(a + Mathf.PI / 16) * rad);
+                    if (i == 0) p.MoveTo(pt); else p.LineTo(pt); p.LineTo(pt2);
+                }
+                p.ClosePath(); p.Fill();
+                // centre hole drawn in the tile colour
+                p.fillColor = Hole; p.BeginPath(); p.Arc(r.center, 5.5f * s, new Angle(0, AngleUnit.Degree), new Angle(360, AngleUnit.Degree)); p.Fill();
+            }
+            else
+            {
+                p.lineWidth = 3.5f * s;
+                // door frame (open on the right side, where the arrow leaves)
+                p.BeginPath(); p.MoveTo(P(22, 8)); p.LineTo(P(9, 8)); p.LineTo(P(9, 32)); p.LineTo(P(22, 32)); p.Stroke();
+                // arrow out to the right
+                p.BeginPath(); p.MoveTo(P(16, 20)); p.LineTo(P(33, 20)); p.Stroke();
+                p.BeginPath(); p.MoveTo(P(27, 13)); p.LineTo(P(34, 20)); p.LineTo(P(27, 27)); p.Stroke();
+            }
+        }
+    }
+
     // Overlay v003 (lần sửa 012): wifi signal with a status badge and two burst lines, for the connection screens.
     // Warn = blue signal + orange "!" (reconnecting), Lost = orange signal + orange "x", Ok = green signal + green tick.
     // Drawn in a 160x110 design box.

@@ -107,7 +107,9 @@ namespace DodgeDislodge.M6b
             // Screens may re-assign a background image or opacity inline later (e.g. the main menu PLAY art): keep them off.
             if (b.style.backgroundImage.keyword != StyleKeyword.None) b.style.backgroundImage = new StyleBackground(StyleKeyword.None);
             if (b.style.opacity.keyword != StyleKeyword.Undefined || b.style.opacity.value != 1) b.style.opacity = 1;
-            bool enabled = b.enabledInHierarchy, lit = IsLit(b), danger = IsDanger(b);
+            // Lần sửa 018: main-menu items (PLAY / CHARACTER / QUIT) are plain text at rest and light blue (never red).
+            bool mainItem = b.ClassListContains("main-item");
+            bool enabled = b.enabledInHierarchy, lit = IsLit(b), danger = !mainItem && IsDanger(b);
             int state = !enabled ? 3 : lit ? (danger ? 2 : 1) : 0;
             if (applied.TryGetValue(b, out int previous) && previous == state) return;
             if (!applied.ContainsKey(b))
@@ -118,10 +120,11 @@ namespace DodgeDislodge.M6b
                 s.borderTopWidth = s.borderBottomWidth = s.borderLeftWidth = s.borderRightWidth = Border;
                 s.backgroundImage = new StyleBackground(StyleKeyword.None); s.opacity = 1;
             }
-            applied[b] = state;
-            Color fill = state == 3 ? DisabledFill : state == 2 ? Red : state == 1 ? Blue : Cream;
+            applied[b] = state; b.EnableInClassList("dd-lit", state == 1 || state == 2);
+            var clear = new Color(Cream.r, Cream.g, Cream.b, 0);
+            Color fill = state == 3 ? (mainItem ? clear : DisabledFill) : state == 2 ? Red : state == 1 ? Blue : mainItem ? clear : Cream;
             Color ink = state == 3 ? DisabledInk : state == 0 ? Navy : Color.white;
-            Color edge = state == 3 ? DisabledInk : Navy; // the navy edge stays when lit, like the cards and the ball outline
+            Color edge = state == 3 ? (mainItem ? clear : DisabledInk) : mainItem && state == 0 ? new Color(Navy.r, Navy.g, Navy.b, 0) : Navy; // navy edge when lit
             var st = b.style; st.backgroundColor = fill; st.color = ink;
             st.borderTopColor = st.borderBottomColor = st.borderLeftColor = st.borderRightColor = edge;
         }

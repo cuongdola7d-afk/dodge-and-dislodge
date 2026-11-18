@@ -159,10 +159,13 @@ Share your code and hit the court!" class="play-description" picking-mode="Ignor
         <ui:Label text="M6a / TEMPORARY COURT ART / PLACEHOLDER CHARACTERS" class="art-note" picking-mode="Ignore" />
         <ui:VisualElement name="modal" class="modal-shade">
             <ui:VisualElement class="card modal-card">
+                <ui:VisualElement name="modal-icon" class="modal-icon" picking-mode="Ignore" />
                 <ui:Label name="modal-title" class="card-heading" />
                 <ui:Label name="modal-message" class="modal-message" />
-                <ui:Instance template="ActionButton" name="modal-confirm" />
-                <ui:Button name="modal-close" text="BACK" class="secondary" />
+                <ui:VisualElement name="modal-actions" class="modal-actions">
+                    <ui:Instance template="ActionButton" name="modal-confirm" />
+                    <ui:Button name="modal-close" text="BACK" class="secondary" />
+                </ui:VisualElement>
             </ui:VisualElement>
         </ui:VisualElement>
     </ui:VisualElement>

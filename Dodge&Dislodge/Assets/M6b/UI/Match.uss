@@ -338,3 +338,26 @@ Button:disabled { opacity: 0.55; }
 .match-ui .overlay.lost .btn-back-arrow { display: flex; }
 .match-ui .overlay.lost .overlay-actions { margin-top: 28px; }
 .match-ui .overlay.lost .overlay-actions .primary { width: 470px; height: 96px; border-radius: 48px; font-size: 46px; padding: 0 0 4px 50px; }
+
+/* Lần sửa 018: match menu, option B. MENU pill (navy, white text) centred on the card's top edge, overlapping the 6 px card
+   border; two rounded orange #F26A1B rays each side (VS flare style); three equal buttons, left-aligned content:
+   58x58 icon tile (blue / amber / red, white vector glyph) + label. Lit tiles that match the lit fill get a white 3 px edge. */
+.match-ui .menu-pill { display: none; position: absolute; top: -92px; left: 50%; width: 340px; height: 92px; margin-left: -170px; align-items: center; justify-content: center; }
+.match-ui .overlay.menu .menu-pill { display: flex; }
+.match-ui .overlay .menu-pill-label { background-color: rgb(22,38,74); color: rgb(255,255,255); border-width: 6px; border-color: rgb(22,38,74); border-radius: 46px; height: 92px; padding: 0 54px 8px 54px; margin: 0; font-size: 62px; -unity-text-align: middle-center; white-space: nowrap; }
+.match-ui .pill-ray { position: absolute; width: 38px; height: 9px; border-radius: 5px; background-color: rgb(242,106,27); }
+.match-ui .ray-left-top { left: -14px; top: 22px; rotate: 24deg; }
+.match-ui .ray-left-bottom { left: -14px; top: 60px; rotate: -24deg; }
+.match-ui .ray-right-top { right: -14px; top: 22px; rotate: -24deg; }
+.match-ui .ray-right-bottom { right: -14px; top: 60px; rotate: 24deg; }
+.match-ui .overlay.menu .overlay-card { width: 600px; padding: 56px 52px 34px 52px; margin-top: 92px; }
+.match-ui .overlay.menu .overlay-title, .match-ui .overlay.menu .overlay-subtitle { display: none; }
+.match-ui .overlay.menu .overlay-actions { margin-top: 0; }
+.match-ui .overlay.menu .overlay-actions Button { width: 480px; height: 90px; margin: 9px 0; padding: 0 0 4px 104px; font-size: 38px; -unity-text-align: middle-left; }
+.match-ui .btn-icon { display: none; position: absolute; left: 16px; top: 11px; width: 58px; height: 58px; border-radius: 16px; align-items: center; justify-content: center; }
+.match-ui .overlay.menu .btn-icon { display: flex; }
+.match-ui .btn-icon.blue { background-color: rgb(10,148,227); }
+.match-ui .btn-icon.amber { background-color: rgb(242,161,27); }
+.match-ui .btn-icon.red { background-color: rgb(214,57,26); }
+.match-ui .btn-icon .menu-glyph { width: 40px; height: 40px; }
+.match-ui .dd-lit > .btn-icon.blue, .match-ui .dd-lit > .btn-icon.red { border-width: 3px; border-color: rgb(255,255,255); }
