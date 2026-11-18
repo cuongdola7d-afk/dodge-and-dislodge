@@ -32,8 +32,29 @@ namespace DodgeDislodge.Editor {
  public static partial class M1MaleGameplayChecks {
   const string OverlayPending="dd.overlaycapture.pending",OverlayArgs="dd.overlaycapture.args",OverlayRequest="Temp/OverlayCapture.request",OverlayResult="Temp/OverlayCapture.result";
   static readonly string[] OverlayShots={"menu","leave","settings","round-won","victory","defeat","settings-main","victory-720p","defeat-720p","round-won-720p","settings-720p","settings-main-720p",
-   "get-ready","reconnecting","lost","restored","controls","controls-main","get-ready-720p","reconnecting-720p","lost-720p","restored-720p","controls-720p","controls-main-720p"};
-  static bool MainShot(string s)=>s.StartsWith("settings-main")||s.StartsWith("controls-main");
+   "get-ready","reconnecting","lost","restored","controls","controls-main","get-ready-720p","reconnecting-720p","lost-720p","restored-720p","controls-720p","controls-main-720p",
+   // Lần sửa 017: main menu screen, result reason variants, button skin states (hover / keyboard focus), 720p of the overlays.
+   "main","main-720p","victory-timeout","defeat-forfeit","menu-hover","leave-hover","menu-keyboard","menu-720p","leave-720p"};
+  static bool MainShot(string s)=>s.StartsWith("settings-main")||s.StartsWith("controls-main")||s=="main"||s=="main-720p";
+  // M6bButtonSkin (lần sửa 017) through reflection so a build without it still compiles for "before" stills.
+  static Type SkinType=>Type.GetType("DodgeDislodge.M6b.M6bButtonSkin, Assembly-CSharp");
+  static object SkinFor(VisualElement root)=>SkinType?.GetMethod("For")?.Invoke(null,new object[]{root});
+  // Buttons drawn lit (blue #0A94E3 or red #D6391A background) and text boxes that overlap inside the overlay card.
+  static string ButtonState(VisualElement root,string where){
+   var lit=new List<string>();int count=0;
+   foreach(var b in root.Query<Button>().ToList()){if(!Shown(b)||string.IsNullOrEmpty(b.text))continue;count++;var c=b.resolvedStyle.backgroundColor;
+    bool blue=Mathf.Abs(c.r-10/255f)<.06f&&Mathf.Abs(c.g-148/255f)<.06f&&Mathf.Abs(c.b-227/255f)<.06f,red=Mathf.Abs(c.r-214/255f)<.06f&&Mathf.Abs(c.g-57/255f)<.06f&&Mathf.Abs(c.b-26/255f)<.06f;
+    if(blue||red)lit.Add(b.text+(red?" (red)":" (blue)"));}
+   var overlaps=new List<string>();
+   foreach(var card in root.Query(className:"overlay-card").ToList()){if(!Shown(card))continue;
+    var texts=card.Query<Label>().ToList().Where(l=>Shown(l)&&!string.IsNullOrEmpty(l.text)&&l.worldBound.width>1).ToList();
+    Rect Ink(Label l){var s=l.MeasureTextSize(l.text,0,VisualElement.MeasureMode.Undefined,0,VisualElement.MeasureMode.Undefined);var b=l.worldBound;return new Rect(b.center.x-Mathf.Min(s.x,b.width)/2,b.center.y-Mathf.Min(s.y,b.height)/2,Mathf.Min(s.x,b.width),Mathf.Min(s.y,b.height)*.7f);}
+    // Reason / caption / message lines against the score (names and digits stack in one column on purpose).
+    bool Line(Label l)=>l.ClassListContains("result-caption")||l.name=="overlay-message"||l.name=="overlay-subtitle";
+    bool Score(Label l)=>l.ClassListContains("result-number")||l.ClassListContains("player-name");
+    for(int i=0;i<texts.Count;i++)for(int j=0;j<texts.Count;j++){if(i==j||!Line(texts[i])||!Score(texts[j]))continue;if(Ink(texts[i]).Overlaps(Ink(texts[j])))overlaps.Add("'"+texts[i].text+"' x '"+texts[j].text+"'");}}
+   return "BUTTONS "+where+": "+count+" text buttons, lit="+(lit.Count==0?"none":string.Join(", ",lit))+(overlaps.Count>0?" | TEXT OVERLAP "+string.Join("; ",overlaps):" | no text overlap");
+  }
   static bool OpenControls(object settingsView){var m=settingsView?.GetType().GetMethod("OpenControls");if(m==null)return false;m.Invoke(settingsView,null);return true;}
   const int SmallWidth=1280,SmallHeight=720;
   static Color32[] ReadSized(RenderTexture rt){
@@ -61,6 +82,9 @@ namespace DodgeDislodge.Editor {
   [InitializeOnLoadMethod]static void OverlayHook(){EditorApplication.update+=OverlayTick;}
   static void OverlayTick(){
    if(overlayRunning||EditorApplication.isCompiling||EditorApplication.isUpdating)return;
+   // Batchmode only (EditorQuitTools ignores batchmode by design): Temp/BatchQuit.request closes a capture Editor started
+   // with OpenFrontendSceneForCapture, once it is out of Play Mode. Never acts in an interactive Editor.
+   if(Application.isBatchMode&&!EditorApplication.isPlayingOrWillChangePlaymode&&File.Exists("Temp/BatchQuit.request")){File.Delete("Temp/BatchQuit.request");Debug.Log("[OverlayCapture] batch Editor quitting on request");EditorApplication.Exit(0);return;}
    if(!EditorApplication.isPlayingOrWillChangePlaymode&&File.Exists(OverlayRequest)){
     AssetDatabase.Refresh();if(EditorApplication.isCompiling||EditorApplication.isUpdating)return;
     var parts=File.ReadAllText(OverlayRequest).Split(new[]{' ','\t','\r','\n'},StringSplitOptions.RemoveEmptyEntries);File.Delete(OverlayRequest);
@@ -72,6 +96,9 @@ namespace DodgeDislodge.Editor {
    }
    if(EditorApplication.isPlaying&&SessionState.GetBool(OverlayPending,false)){SessionState.SetBool(OverlayPending,false);overlayRunning=true;OverlayRun(SessionState.GetString(OverlayArgs,"").Split(' '));}
   }
+  // Batchmode entry (e.g. on the project copy while the main Editor is busy): open the saved frontend scene and stay running
+  // so Temp/OverlayCapture.request is served; leave with Temp/QuitEditor.request (EditorQuitTools).
+  public static void OpenFrontendSceneForCapture(){EditorSceneManager.OpenScene(M6bProjectTools.ScenePath);Debug.Log("[OverlayCapture] batch Editor ready: "+M6bProjectTools.ScenePath);}
   static void OverlayNote(string s){overlayLog.Add(s);File.WriteAllText(OverlayResult,"RUNNING\n"+string.Join("\n",overlayLog)+"\n");}
 
   static async void OverlayRun(string[] args){
@@ -93,11 +120,12 @@ namespace DodgeDislodge.Editor {
      var rt=new RenderTexture(w,h,24,RenderTextureFormat.ARGB32);rt.Create();copy.targetTexture=rt;copy.clearColor=true;copy.colorClearValue=Color.black;
      try{
       doc.panelSettings=copy;await Delay(.5);
-      typeof(M6aFrontend).GetMethod("OpenModal",F).Invoke(frontend,new object[]{"settings"});await Delay(1.2);
+      if(!mainShot.StartsWith("main")){typeof(M6aFrontend).GetMethod("OpenModal",F).Invoke(frontend,new object[]{"settings"});await Delay(1.2);}
+      else{typeof(M6aFrontend).GetMethod("Show").Invoke(frontend,new object[]{M6aFrontend.View.Main});var skin=SkinFor(doc.rootVisualElement);skin?.GetType().GetMethod("ResetNavigation")?.Invoke(skin,null);await Delay(1.2);}
       if(mainShot.StartsWith("controls-main")){if(!OpenControls(typeof(M6aFrontend).GetField("settingsView",F).GetValue(frontend))){OverlayNote("SKIPPED "+mainShot+": this build has no Controls screen");typeof(M6aFrontend).GetMethod("CloseModal",F).Invoke(frontend,null);continue;}await Delay(.8);}
-      OverlayNote(LayoutIssues(doc.rootVisualElement,mainShot+" "+w+"x"+h));
+      OverlayNote(LayoutIssues(doc.rootVisualElement,mainShot+" "+w+"x"+h));OverlayNote(ButtonState(doc.rootVisualElement,mainShot));
       SaveSized(ReadSized(rt),w,h,mainPath);written++;OverlayNote("IMAGE "+mainPath);
-      typeof(M6aFrontend).GetMethod("CloseModal",F).Invoke(frontend,null);await Delay(.3);
+      if(!mainShot.StartsWith("main")){typeof(M6aFrontend).GetMethod("CloseModal",F).Invoke(frontend,null);await Delay(.3);}
      }finally{doc.panelSettings=original;rt.Release();UnityEngine.Object.Destroy(rt);UnityEngine.Object.Destroy(copy);await Delay(.5);}
     }
     var matchShots=wanted.Where(s=>!MainShot(s)).ToArray();
@@ -118,9 +146,10 @@ namespace DodgeDislodge.Editor {
       var s=match.Snapshot;double now=match.ClockNow;var screen=M6bScreen.Hud;
       object liveBefore=null,recoveryBefore=null;bool swapped=false;
       s.Left.Wins=1;s.Right.Wins=0;s.Round=2;bool small=shot.EndsWith("-720p");
-      switch(small?shot.Substring(0,shot.Length-5):shot){
-       case "menu":screen=M6bScreen.Menu;break;
-       case "leave":screen=M6bScreen.Leave;break;
+      string baseShot=small?shot.Substring(0,shot.Length-5):shot;
+      switch(baseShot){
+       case "menu":case "menu-hover":case "menu-keyboard":screen=M6bScreen.Menu;break;
+       case "leave":case "leave-hover":screen=M6bScreen.Leave;break;
        case "settings":case "controls":screen=M6bScreen.Settings;break;
        case "get-ready":screen=M6bScreen.Preparing;s.Phase=M0bPhase.Preparing;s.PhaseStartedAt=now-.4;s.GameplayPaused=false;
         // The UI's own match lookup is not Ready in this one-process fixture (room context), so point it at the fixture's real
@@ -134,8 +163,9 @@ namespace DodgeDislodge.Editor {
         else{screen=M6bScreen.Resume;rec.Stage=M0cRecoveryStage.ResumeCountdown;rec.MissingMask=0;rec.ResumeAt=now+2.6;}
         Set(ui,"recovery",rec);break;}
        case "round-won":screen=M6bScreen.RoundEnd;s.Phase=M0bPhase.RoundEnd;s.PhaseStartedAt=now-.2;s.Loop.RoundWinner=0;s.Left.Wins=2;s.Right.Wins=1;s.Round=3;s.GameplayPaused=false;break;
-       case "victory":case "defeat":screen=M6bScreen.MatchEnd;s.Phase=M0bPhase.MatchEnd;s.Loop.Reason=DodgeDislodge.M4a.M4aEndReason.Score;s.Loop.ResultMatch=s.Loop.MatchGeneration;
-        s.Loop.ResultWinner=shot.StartsWith("victory")?0:1;s.Loop.FinalLeftWins=shot.StartsWith("victory")?3:1;s.Loop.FinalRightWins=shot.StartsWith("victory")?1:3;s.Loop.RematchMask=0;s.Left.Present=s.Right.Present=true;break;
+       case "victory":case "defeat":case "victory-timeout":case "defeat-forfeit":screen=M6bScreen.MatchEnd;s.Phase=M0bPhase.MatchEnd;s.Loop.Reason=DodgeDislodge.M4a.M4aEndReason.Score;s.Loop.ResultMatch=s.Loop.MatchGeneration;
+        s.Loop.ResultWinner=shot.StartsWith("victory")?0:1;s.Loop.FinalLeftWins=shot.StartsWith("victory")?3:1;s.Loop.FinalRightWins=shot.StartsWith("victory")?1:3;s.Loop.RematchMask=0;s.Left.Present=s.Right.Present=true;
+        if(baseShot=="victory-timeout")s.Loop.Reason=DodgeDislodge.M4a.M4aEndReason.ReconnectTimeout;if(baseShot=="defeat-forfeit")s.Loop.Reason=DodgeDislodge.M4a.M4aEndReason.VoluntaryLeave;break;
       }
       Set(ui,"snapshot",s);Set(ui,"now",now);Set(ui,"game",s.MatchElapsed(now));Set(ui,"roundClock",s.RoundElapsed(now));Set(ui,"localSlot",0);Set(ui,"rematchPending",false);Set(ui,"actionMessage","");
       typeof(M6bMatchUi).GetProperty("ScreenState").SetValue(ui,screen);
@@ -147,16 +177,23 @@ namespace DodgeDislodge.Editor {
       // The snapshot copy is not the live sealed match, so CanRematch() is false; a real match end enables PLAY AGAIN.
       if(screen==M6bScreen.MatchEnd){ui.Root.Q<Button>("primary").SetEnabled(true);OverlayNote("NOTE "+shot+": PLAY AGAIN shown enabled (as in a real sealed match end)");}
       ui.Root.Q<Button>("primary")?.Focus();
+      {var skin=SkinFor(ui.Root);skin?.GetType().GetMethod("ResetNavigation")?.Invoke(skin,null);
+       if(baseShot.EndsWith("-hover")||baseShot=="menu-keyboard"){
+        if(skin==null){OverlayNote("SKIPPED "+shot+": no button skin in this build");continue;}
+        if(baseShot=="menu-hover")skin.GetType().GetMethod("SimulatePointer").Invoke(skin,new object[]{ui.Root.Q<Button>("primary")});
+        if(baseShot=="leave-hover")skin.GetType().GetMethod("SimulatePointer").Invoke(skin,new object[]{ui.Root.Q<Button>("secondary")});
+        if(baseShot=="menu-keyboard"){await Delay(.2);skin.GetType().GetMethod("SimulateNavigation").Invoke(skin,new object[]{NavigationMoveEvent.Direction.Down});await Delay(.2);
+         var fe=ui.Root.panel.focusController.focusedElement as Button;OverlayNote("KEYBOARD "+shot+": focus after Down = "+(fe!=null?fe.text:"(none)"));}}}
       await Delay(.6);
       try{
       if(small){
        var doc=ui.GetComponent<UIDocument>();var original=doc.panelSettings;var copy=UnityEngine.Object.Instantiate(original);
        var rt=new RenderTexture(SmallWidth,SmallHeight,24,RenderTextureFormat.ARGB32);rt.Create();copy.targetTexture=rt;copy.clearColor=true;copy.colorClearValue=new Color(.36f,.36f,.38f,1);
-       try{doc.panelSettings=copy;await Delay(.6);ui.Root.Q<Button>("primary")?.Focus();await Delay(.2);OverlayNote(LayoutIssues(ui.Root,shot+" "+SmallWidth+"x"+SmallHeight));SaveSized(ReadSized(rt),SmallWidth,SmallHeight,path);written++;OverlayNote("IMAGE "+path);}
+       try{doc.panelSettings=copy;await Delay(.6);ui.Root.Q<Button>("primary")?.Focus();await Delay(.2);OverlayNote(LayoutIssues(ui.Root,shot+" "+SmallWidth+"x"+SmallHeight));OverlayNote(ButtonState(ui.Root,shot));SaveSized(ReadSized(rt),SmallWidth,SmallHeight,path);written++;OverlayNote("IMAGE "+path);}
        finally{doc.panelSettings=original;rt.Release();UnityEngine.Object.Destroy(rt);UnityEngine.Object.Destroy(copy);await Delay(.5);}
        continue;
       }
-      OverlayNote(LayoutIssues(ui.Root,shot+" "+VisualWidth+"x"+VisualHeight));
+      OverlayNote(LayoutIssues(ui.Root,shot+" "+VisualWidth+"x"+VisualHeight));OverlayNote(ButtonState(ui.Root,shot));
       var still=RenderGameplay(camera);Composite(still,target);SavePng(still,path);written++;OverlayNote("IMAGE "+path);
       }finally{if(swapped){Set(ui,"live",liveBefore);Set(ui,"liveRecovery",recoveryBefore);}}
      }
