@@ -57,7 +57,7 @@ namespace DodgeDislodge.Editor
                     M6aProjectTools.Check(ui.Root.Q<Label>("modal-title").text == "HOW TO PLAY", "info modal");
                     Press(ui, "modal-close");
                     Press(ui, "quit");
-                    M6aProjectTools.Check(ui.Root.Q<Label>("modal-title").text == "QUIT GAME?", "Quit confirmation");
+                    M6aProjectTools.Check(ui.Root.Q<Label>("modal-title").text == "Close Dodge & Dislodge?", "Quit confirmation (lần sửa 018 title)");
                     Press(ui, "modal-close");
                     M6aProjectTools.Check(Camera.main.cullingMask == 0 && !Camera.main.allowHDR, "opaque Main skips covered world while UI remains active");
                     M6aProjectTools.Check(ui.Current == M6aFrontend.View.Main && !c.UiBusy && c.Session == null, "cancel Quit has no networking side effect");

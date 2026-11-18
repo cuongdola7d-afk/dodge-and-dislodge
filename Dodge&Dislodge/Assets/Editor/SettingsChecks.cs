@@ -79,11 +79,27 @@ namespace DodgeDislodge.Editor {
      Check(Near(play.resolvedStyle.backgroundColor,M6bButtonSkin.Cream)&&Near(play.resolvedStyle.color,M6bButtonSkin.Navy)&&Mathf.Abs(play.resolvedStyle.borderTopWidth-5)<.3f,"rest look: cream fill, navy text, 5 px border (fill "+play.resolvedStyle.backgroundColor+" text "+play.resolvedStyle.color+" border "+play.resolvedStyle.borderTopWidth+" "+play.resolvedStyle.borderTopColor+")");
      Check(r.Query(className:"triangle").ToList().All(x=>x.resolvedStyle.display==DisplayStyle.None),"no selection triangle on the main menu");
      skin.SimulatePointer(play);await Delay(.3);Check(Lit(r).Count==1&&Near(play.resolvedStyle.backgroundColor,M6bButtonSkin.Blue)&&Near(play.resolvedStyle.color,Color.white),"hover PLAY: blue fill, white text, only one lit");
-     skin.SimulatePointer(quit);await Delay(.3);Check(Lit(r).Count==1&&Near(quit.resolvedStyle.backgroundColor,M6bButtonSkin.Red),"hover QUIT (danger): red fill, only one lit");
+     skin.SimulatePointer(quit);await Delay(.3);Check(Lit(r).Count==1&&Near(quit.resolvedStyle.backgroundColor,M6bButtonSkin.Blue),"hover main-menu QUIT: blue like the other menu items (lần sửa 018), only one lit");
      skin.ResetNavigation();play.Focus();await Delay(.3);Check(Lit(r).Count==0,"focus alone (no navigation key yet) lights nothing");
      skin.SimulateNavigation(NavigationMoveEvent.Direction.Down);await Delay(.3);var fe=r.panel.focusController.focusedElement as Button;
      Check(fe==character&&Lit(r).Count==1&&Lit(r)[0]==character,"keyboard Down moves focus to CHARACTER and lights only it (focus "+(fe!=null?fe.text:"none")+", lit "+Names(Lit(r))+")");
-     skin.ResetNavigation();}
+     skin.ResetNavigation();
+     // Lần sửa 018: main-menu items are text-only at rest (transparent fill and edge), blue box when lit.
+     Check(play.resolvedStyle.backgroundColor.a<.01f&&play.resolvedStyle.borderTopColor.a<.01f,"main-menu item at rest: no box, no edge");
+     // Quit / Leave Room dialogs: Leave Match pattern, CANCEL left of the confirm button, CANCEL closes.
+     var openModal=typeof(M6aFrontend).GetMethod("OpenModal",BindingFlags.Instance|BindingFlags.NonPublic);
+     foreach(var kind in new[]{"quit","leave"}){
+      openModal.Invoke(f,new object[]{kind});await Delay(.4);
+      var card=r.Q(className:"modal-card");var cancel=f.B("modal-close");var confirm=f.B("modal-confirm");var title=r.Q<Label>("modal-title").text;var msg=r.Q<Label>("modal-message");
+      bool icon=kind=="quit"?r.Q("modal-icon").Q<M6bPower>()!=null:r.Q("modal-icon").Q<M6bWarning>()!=null;
+      Check(card.ClassListContains("confirm")&&icon&&cancel.text=="CANCEL"&&confirm.text==(kind=="quit"?"QUIT":"LEAVE")&&cancel.worldBound.center.x<confirm.worldBound.center.x&&Mathf.Abs(cancel.worldBound.center.y-confirm.worldBound.center.y)<2,
+       kind+" dialog: icon, CANCEL left of "+confirm.text+" in one row (title '"+title+"')");
+      Check(kind=="quit"?title=="Close Dodge & Dislodge?"&&msg.resolvedStyle.display==DisplayStyle.None:title=="LEAVE ROOM?"&&msg.text=="Leaving closes this waiting room.",kind+" dialog text");
+      Check(Lit(r).Count==0,kind+" dialog opens with no lit button");
+      skin.SimulatePointer(confirm);await Delay(.3);Check(Near(confirm.resolvedStyle.backgroundColor,M6bButtonSkin.Red),kind+" dialog: "+confirm.text+" hover is red");
+      skin.SimulatePointer(cancel);await Delay(.3);Check(Near(cancel.resolvedStyle.backgroundColor,M6bButtonSkin.Blue),kind+" dialog: CANCEL hover is blue");
+      Submit(cancel);await Delay(.3);Check(r.Q("modal").resolvedStyle.display==DisplayStyle.None,kind+" dialog: CANCEL closes it");skin.ResetNavigation();}
+     f.Show(M6aFrontend.View.Main);await Delay(.3);}
     Open(f);await Delay(.3);var root=f.Root;var view=View(f);
     {var skin=M6bButtonSkin.For(root);Check(Lit(root).Count==0,"Settings opens with no lit button");var reset=root.Q<Button>("settings-reset");
      skin.SimulatePointer(reset);await Delay(.3);Check(Near(reset.resolvedStyle.backgroundColor,M6bButtonSkin.Blue),"hover RESET: blue");

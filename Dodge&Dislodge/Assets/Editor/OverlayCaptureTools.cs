@@ -34,11 +34,17 @@ namespace DodgeDislodge.Editor {
   static readonly string[] OverlayShots={"menu","leave","settings","round-won","victory","defeat","settings-main","victory-720p","defeat-720p","round-won-720p","settings-720p","settings-main-720p",
    "get-ready","reconnecting","lost","restored","controls","controls-main","get-ready-720p","reconnecting-720p","lost-720p","restored-720p","controls-720p","controls-main-720p",
    // Lần sửa 017: main menu screen, result reason variants, button skin states (hover / keyboard focus), 720p of the overlays.
-   "main","main-720p","victory-timeout","defeat-forfeit","menu-hover","leave-hover","menu-keyboard","menu-720p","leave-720p"};
-  static bool MainShot(string s)=>s.StartsWith("settings-main")||s.StartsWith("controls-main")||s=="main"||s=="main-720p";
+   "main","main-720p","victory-timeout","defeat-forfeit","menu-hover","leave-hover","menu-keyboard","menu-720p","leave-720p",
+   // Lần sửa 018: main-menu hover, Quit dialog, room lobby (+ LEAVE ROOM hover), Leave Room dialog, match menu LEAVE MATCH hover.
+   "main-hover","quit-dialog","lobby","lobby-hover","leave-dialog","menu-hover-leave",
+   "main-hover-720p","quit-dialog-720p","lobby-720p","lobby-hover-720p","leave-dialog-720p","menu-hover-leave-720p"};
+  static readonly string[] FrontendShots={"main","main-hover","quit-dialog","lobby","lobby-hover","leave-dialog"};
+  static string BaseName(string s)=>s.EndsWith("-720p")?s.Substring(0,s.Length-5):s;
+  static bool MainShot(string s)=>s.StartsWith("settings-main")||s.StartsWith("controls-main")||FrontendShots.Contains(BaseName(s));
   // M6bButtonSkin (lần sửa 017) through reflection so a build without it still compiles for "before" stills.
   static Type SkinType=>Type.GetType("DodgeDislodge.M6b.M6bButtonSkin, Assembly-CSharp");
-  static object SkinFor(VisualElement root)=>SkinType?.GetMethod("For")?.Invoke(null,new object[]{root});
+  // The skin sits on a screen root that may be BELOW the document root, and For() searches upwards: start from a button.
+  static object SkinFor(VisualElement root)=>SkinType?.GetMethod("For")?.Invoke(null,new object[]{(VisualElement)root.Q<Button>()??root});
   // Buttons drawn lit (blue #0A94E3 or red #D6391A background) and text boxes that overlap inside the overlay card.
   static string ButtonState(VisualElement root,string where){
    var lit=new List<string>();int count=0;
@@ -72,7 +78,7 @@ namespace DodgeDislodge.Editor {
     if(e.contentRect.width+1<one.x)issues.Add("text '"+e.text+"' needs "+one.x.ToString("0")+" > "+e.contentRect.width.ToString("0")+" (wraps/clips)");
     var b=e.worldBound;if(b.xMin<screen.xMin-1||b.yMin<screen.yMin-1||b.xMax>screen.xMax+1||b.yMax>screen.yMax+1)issues.Add("text '"+e.text+"' outside screen "+b);
    }
-   foreach(var cls in new[]{"overlay-card","trophy-tab","dd-card","dd-settings-title","dd-settings-strip","dd-keep-card"})
+   foreach(var cls in new[]{"overlay-card","trophy-tab","dd-card","dd-settings-title","dd-settings-strip","dd-keep-card","modal-card","room-leave","menu-pill"})
     foreach(var e in root.Query(className:cls).ToList()){if(!Shown(e))continue;var b=e.worldBound;if(b.xMin<screen.xMin-1||b.yMin<screen.yMin-1||b.xMax>screen.xMax+1||b.yMax>screen.yMax+1)issues.Add(cls+" outside screen "+b+" (screen "+screen.width.ToString("0")+"x"+screen.height.ToString("0")+")");}
    foreach(var strip in root.Query(className:"dd-settings-strip").ToList()){if(!Shown(strip))continue;
     foreach(var cardEl in strip.parent.Query(className:"dd-card").ToList())if(Shown(cardEl)&&cardEl.worldBound.yMax>strip.worldBound.yMin+2)issues.Add("card bottom "+cardEl.worldBound.yMax.ToString("0")+" runs into the bottom strip (top "+strip.worldBound.yMin.ToString("0")+")");}
@@ -120,12 +126,23 @@ namespace DodgeDislodge.Editor {
      var rt=new RenderTexture(w,h,24,RenderTextureFormat.ARGB32);rt.Create();copy.targetTexture=rt;copy.clearColor=true;copy.colorClearValue=Color.black;
      try{
       doc.panelSettings=copy;await Delay(.5);
-      if(!mainShot.StartsWith("main")){typeof(M6aFrontend).GetMethod("OpenModal",F).Invoke(frontend,new object[]{"settings"});await Delay(1.2);}
-      else{typeof(M6aFrontend).GetMethod("Show").Invoke(frontend,new object[]{M6aFrontend.View.Main});var skin=SkinFor(doc.rootVisualElement);skin?.GetType().GetMethod("ResetNavigation")?.Invoke(skin,null);await Delay(1.2);}
+      string fb=BaseName(mainShot);bool frontendShot=FrontendShots.Contains(fb);
+      if(!frontendShot){typeof(M6aFrontend).GetMethod("OpenModal",F).Invoke(frontend,new object[]{"settings"});await Delay(1.2);}
+      else{
+       bool lobby=fb.StartsWith("lobby")||fb=="leave-dialog";
+       // The lobby is shown as a view only (no room is created; room fields stay as the frontend leaves them).
+       typeof(M6aFrontend).GetMethod("Show").Invoke(frontend,new object[]{lobby?M6aFrontend.View.Lobby:M6aFrontend.View.Main});await Delay(.8);
+       if(fb=="quit-dialog")typeof(M6aFrontend).GetMethod("OpenModal",F).Invoke(frontend,new object[]{"quit"});
+       if(fb=="leave-dialog")typeof(M6aFrontend).GetMethod("OpenModal",F).Invoke(frontend,new object[]{"leave"});
+       await Delay(.4);var skin=SkinFor(doc.rootVisualElement);skin?.GetType().GetMethod("ResetNavigation")?.Invoke(skin,null);
+       if(fb=="main-hover")skin?.GetType().GetMethod("SimulatePointer")?.Invoke(skin,new object[]{doc.rootVisualElement.Q<Button>("play")});
+       if(fb=="lobby-hover")skin?.GetType().GetMethod("SimulatePointer")?.Invoke(skin,new object[]{doc.rootVisualElement.Q<Button>("leave")});
+       await Delay(.8);}
       if(mainShot.StartsWith("controls-main")){if(!OpenControls(typeof(M6aFrontend).GetField("settingsView",F).GetValue(frontend))){OverlayNote("SKIPPED "+mainShot+": this build has no Controls screen");typeof(M6aFrontend).GetMethod("CloseModal",F).Invoke(frontend,null);continue;}await Delay(.8);}
       OverlayNote(LayoutIssues(doc.rootVisualElement,mainShot+" "+w+"x"+h));OverlayNote(ButtonState(doc.rootVisualElement,mainShot));
       SaveSized(ReadSized(rt),w,h,mainPath);written++;OverlayNote("IMAGE "+mainPath);
-      if(!mainShot.StartsWith("main")){typeof(M6aFrontend).GetMethod("CloseModal",F).Invoke(frontend,null);await Delay(.3);}
+      if(!frontendShot||fb.EndsWith("-dialog")){typeof(M6aFrontend).GetMethod("CloseModal",F).Invoke(frontend,null);await Delay(.3);}
+      if(frontendShot){typeof(M6aFrontend).GetMethod("Show").Invoke(frontend,new object[]{M6aFrontend.View.Main});await Delay(.3);}
      }finally{doc.panelSettings=original;rt.Release();UnityEngine.Object.Destroy(rt);UnityEngine.Object.Destroy(copy);await Delay(.5);}
     }
     var matchShots=wanted.Where(s=>!MainShot(s)).ToArray();
@@ -148,7 +165,7 @@ namespace DodgeDislodge.Editor {
       s.Left.Wins=1;s.Right.Wins=0;s.Round=2;bool small=shot.EndsWith("-720p");
       string baseShot=small?shot.Substring(0,shot.Length-5):shot;
       switch(baseShot){
-       case "menu":case "menu-hover":case "menu-keyboard":screen=M6bScreen.Menu;break;
+       case "menu":case "menu-hover":case "menu-keyboard":case "menu-hover-leave":screen=M6bScreen.Menu;break;
        case "leave":case "leave-hover":screen=M6bScreen.Leave;break;
        case "settings":case "controls":screen=M6bScreen.Settings;break;
        case "get-ready":screen=M6bScreen.Preparing;s.Phase=M0bPhase.Preparing;s.PhaseStartedAt=now-.4;s.GameplayPaused=false;
@@ -178,10 +195,11 @@ namespace DodgeDislodge.Editor {
       if(screen==M6bScreen.MatchEnd){ui.Root.Q<Button>("primary").SetEnabled(true);OverlayNote("NOTE "+shot+": PLAY AGAIN shown enabled (as in a real sealed match end)");}
       ui.Root.Q<Button>("primary")?.Focus();
       {var skin=SkinFor(ui.Root);skin?.GetType().GetMethod("ResetNavigation")?.Invoke(skin,null);
-       if(baseShot.EndsWith("-hover")||baseShot=="menu-keyboard"){
+       if(baseShot.EndsWith("-hover")||baseShot=="menu-keyboard"||baseShot=="menu-hover-leave"){
         if(skin==null){OverlayNote("SKIPPED "+shot+": no button skin in this build");continue;}
         if(baseShot=="menu-hover")skin.GetType().GetMethod("SimulatePointer").Invoke(skin,new object[]{ui.Root.Q<Button>("primary")});
         if(baseShot=="leave-hover")skin.GetType().GetMethod("SimulatePointer").Invoke(skin,new object[]{ui.Root.Q<Button>("secondary")});
+        if(baseShot=="menu-hover-leave")skin.GetType().GetMethod("SimulatePointer").Invoke(skin,new object[]{ui.Root.Q<Button>("tertiary")});
         if(baseShot=="menu-keyboard"){await Delay(.2);skin.GetType().GetMethod("SimulateNavigation").Invoke(skin,new object[]{NavigationMoveEvent.Direction.Down});await Delay(.2);
          var fe=ui.Root.panel.focusController.focusedElement as Button;OverlayNote("KEYBOARD "+shot+": focus after Down = "+(fe!=null?fe.text:"(none)"));}}}
       await Delay(.6);
