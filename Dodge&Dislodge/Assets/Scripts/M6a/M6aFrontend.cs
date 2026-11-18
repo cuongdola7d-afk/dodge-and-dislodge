@@ -89,6 +89,7 @@ namespace DodgeDislodge.M6a
             settingsView.Back += CloseModal;
             settingsView.SlideshowChanged += () => slideshow = M6b.M6bUserSettings.Slideshow;
             root.Add(settingsView.Root);
+            M6b.M6bButtonSkin.Attach(root); // lần sửa 017: one button look, lit only by the current input mode
             InitializeLobby();
             InitializePlay();
             InitializeMainMenu();
@@ -126,6 +127,7 @@ namespace DodgeDislodge.M6a
             SetScreen("lobby", view == View.Lobby); SetScreen("character-screen", view == View.Character);
             controller.FrontendVisible = controller.ExternalUiBlocksInput = Visible;
             Button focus = view == View.Main ? B("play") : view == View.Character ? B("character-back") : view == View.Lobby ? B("ready-action") : null;
+            M6b.M6bButtonSkin.Reset(root);
             int generation = ++navigationGeneration;
             root.schedule.Execute(() => {
                 if (generation != navigationGeneration || !Visible || !Application.isFocused) return;
@@ -193,7 +195,7 @@ namespace DodgeDislodge.M6a
             B("modal-close").text = kind == "character-dirty" ? "STAY" : kind == "leave" || kind == "quit" ? "CANCEL" : "BACK";
             foreach (string id in new[] { "main", "play-screen", "lobby", "character-screen" }) root.Q(id).SetEnabled(false);
             modal.style.display = DisplayStyle.Flex;
-            B("modal-close").Focus();
+            B("modal-close").Focus(); M6b.M6bButtonSkin.Reset(root);
         }
         void CloseModal()
         {
@@ -202,7 +204,7 @@ namespace DodgeDislodge.M6a
             PlayerPrefs.SetInt("dd.m6a.slideshow", slideshow ? 1 : 0);
             PlayerPrefs.Save();
             settingsView?.Show(false);
-            modal.style.display = DisplayStyle.None; modalKind = "";
+            modal.style.display = DisplayStyle.None; modalKind = ""; M6b.M6bButtonSkin.Reset(root);
             foreach (string id in new[] { "main", "play-screen", "lobby", "character-screen" }) root.Q(id).SetEnabled(true);
             if (Current == View.Main) { mainPreview?.SetVisible(true); B(mainModalReturn).Focus(); } else if (Current == View.Lobby) B("ready-action").Focus(); else if (Current == View.Character) B("character-back").Focus();
         }

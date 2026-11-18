@@ -118,18 +118,18 @@ namespace DodgeDislodge.M6b
         public void Show(bool show)
         {
             if (show) Refresh(); else { M6bSettingChoice.CloseAll(popupLayer); RevertPending(); }
-            controls.Show(false); page.style.display = DisplayStyle.Flex;
+            controls.Show(false); page.style.display = DisplayStyle.Flex; M6bButtonSkin.Reset(Root);
             Root.style.display = show ? DisplayStyle.Flex : DisplayStyle.None;
             if (show) Root.Q<Button>(prefix + "settings-back")?.Focus();
         }
         public void OpenControls()
         {
-            M6bSettingChoice.CloseAll(popupLayer); page.style.display = DisplayStyle.None; controls.Show(true);
+            M6bSettingChoice.CloseAll(popupLayer); page.style.display = DisplayStyle.None; controls.Show(true); M6bButtonSkin.Reset(Root);
         }
         public void CloseControls()
         {
             if (!controls.Visible) return;
-            controls.Show(false); page.style.display = DisplayStyle.Flex; controlsButton.Focus();
+            controls.Show(false); page.style.display = DisplayStyle.Flex; controlsButton.Focus(); M6bButtonSkin.Reset(Root);
         }
         void Reset()
         {
@@ -143,7 +143,7 @@ namespace DodgeDislodge.M6b
             if (!pending.HasValue) previous = M6bUserSettings.Current;
             pending = next; M6bUserSettings.ApplyDisplay(next);
             keepDeadline = Time.unscaledTimeAsDouble + KeepSeconds;
-            keepShade.style.display = DisplayStyle.Flex; UpdateKeep(); keepButton.Focus();
+            keepShade.style.display = DisplayStyle.Flex; UpdateKeep(); keepButton.Focus(); M6bButtonSkin.Reset(Root);
             keepTick?.Pause(); keepTick = Root.schedule.Execute(UpdateKeep).Every(100);
         }
         void UpdateKeep()

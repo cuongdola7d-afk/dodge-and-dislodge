@@ -67,7 +67,7 @@ namespace DodgeDislodge.M6b
             tree.pickingMode = PickingMode.Ignore;
             documentRoot = GetComponent<UIDocument>().rootVisualElement;
             documentRoot.Add(tree);
-            root = tree.Q("match-ui"); hud = E("hud"); overlay = E("overlay"); card = E("overlay-card");
+            root = tree.Q("match-ui"); hud = E("hud"); overlay = E("overlay"); card = E("overlay-card"); M6bButtonSkin.Attach(root);
             if (frontend.Theme.Font != null) root.style.unityFont = frontend.Theme.Font;
             root.style.color = frontend.Theme.Ink;
             root.Query<VisualElement>(className: "paper").ForEach(x => x.style.backgroundColor = frontend.Theme.Paper);
@@ -85,7 +85,7 @@ namespace DodgeDislodge.M6b
             E("match-settings").Add(settingsView.Root);
             foreach (var b in new[] { primary, secondary, tertiary })
             {
-                var arrow = new M6bTriangle(M6bTriangle.Direction.Right) { name = b.name + "-arrow" }; arrow.AddToClassList("sel-arrow"); b.Add(arrow);
+                // Lần sửa 017: no selection arrow; the shared button skin lights the hovered / keyboard-focused button.
                 if (b == primary) { var back = new M6bTriangle(true) { name = "primary-back-arrow" }; back.AddToClassList("btn-back-arrow"); b.Add(back); } // BACK TO PLAY
                 var button = b; button.RegisterCallback<PointerEnterEvent>(_ => { if (button.enabledInHierarchy && ScreenState != M6bScreen.Hud) button.Focus(); });
             }
@@ -230,6 +230,7 @@ namespace DodgeDislodge.M6b
             }
             if (next != ScreenState || nextRefresh == 0)
             {
+                if (next != ScreenState) M6bButtonSkin.Reset(root);
                 ScreenState = next; Blur(); FenceActions(); RenderOverlay(true); nextRefresh = 0;
             }
             bool blocks = ScreenState != M6bScreen.Hud || c.UiBusy || !c.CanControl;
@@ -358,7 +359,10 @@ namespace DodgeDislodge.M6b
                 case M6bScreen.MatchEnd:
                     title = M6bPresentation.Result(snapshot.Loop.ResultWinner, localSlot, snapshot.Loop.Sealed);
                     subtitle = snapshot.Loop.Reason == M4aEndReason.BothDisconnectedCancelled ? "MATCH CANCELLED" : "MATCH COMPLETE";
-                    if (title == "DEFEAT") message = "Good game!";
+                    // Lần sửa 017: the end reason is never drawn over the score. Forfeit / both-disconnected show above the
+                    // score box (message line); a reconnect timeout shows no reason line at all.
+                    message = snapshot.Loop.Reason == M4aEndReason.VoluntaryLeave ? "Match ended by forfeit."
+                        : snapshot.Loop.Reason == M4aEndReason.BothDisconnectedCancelled ? "Both players disconnected." : title == "DEFEAT" ? "Good game!" : "";
                     a = rematchPending ? "REQUEST SENT" : M6bPresentation.RematchChosen(snapshot, localSlot) ? "WAITING FOR OPPONENT" : "PLAY AGAIN";
                     b = "LEAVE ROOM"; footer = "REMATCH " + M6bPresentation.RematchCount(snapshot.Loop.RematchMask) + "/" + ((snapshot.Left.Present ? 1 : 0) + (snapshot.Right.Present ? 1 : 0)); break;
                 case M6bScreen.Reconnecting:
@@ -389,7 +393,7 @@ namespace DodgeDislodge.M6b
             // "KEY|text" footers show the key as a key cap (ESC). The match-end footer is the REMATCH n/m pill.
             int bar = footer.IndexOf('|'); Show("footer-key", bar > 0); if (bar > 0) Text("footer-key", footer.Substring(0, bar));
             Text("overlay-footer", bar > 0 ? footer.Substring(bar + 1) : footer); Show("footer-row", footer.Length > 0);
-            Text("result-caption", state == M6bScreen.MatchEnd ? ResultReason(snapshot.Loop.Reason) : ""); Show("result-caption", state == M6bScreen.MatchEnd);
+            Text("result-caption", state == M6bScreen.MatchEnd ? "FINAL SCORE" : ""); Show("result-caption", state == M6bScreen.MatchEnd);
             Text("overlay-timer", timer); Show("overlay-timer", timer.Length > 0);
             Text("timer-caption", caption); Show("timer-caption", caption.Length > 0); Show("timer-box", timer.Length > 0 || caption.Length > 0);
             overlay.EnableInClassList("long-title", title.Length > 16);

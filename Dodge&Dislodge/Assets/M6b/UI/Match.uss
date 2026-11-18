@@ -263,7 +263,7 @@ Button:disabled { opacity: 0.55; }
 .match-ui .overlay.leave .overlay-icon { display: none; }
 .match-ui .overlay.leave .overlay-card { width: 900px; }
 .match-ui .overlay.leave .overlay-subtitle { color: rgb(16,37,82); font-size: 36px; }
-.match-ui .overlay.leave .overlay-actions Button { width: 340px; }
+.match-ui .overlay.leave .overlay-actions Button { width: 360px; } /* lần sửa 017: room for the 5 px skin border */
 
 /* Results (round and match): title pill (navy = won/victory, slate #5B6B86 = lost/defeat/draw), score box, chips. */
 .match-ui .overlay.result .overlay-card { width: 840px; padding-top: 30px; padding-bottom: 26px; }

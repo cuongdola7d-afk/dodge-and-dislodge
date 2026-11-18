@@ -139,3 +139,21 @@ Chỉ hình ảnh và một màn chỉ-xem; không đổi luật chơi, dữ li�
 - Ảnh: `F:/Dodge&Dislodge/DodgeDislodge_Art/Previews/Current/012_2026-11-17_controls-ketnoi-getready`.
 - **Tín hiệu trên sân khớp pill bóng (lần sửa 016)**: khi pill hiện `PICKUP` (cửa sổ nhặt của `Loop.ReceiverSlot`), vòng dưới bóng có cùng màu bên (xanh #1E6FE0 / cam #F26A1B) và dải đếm giờ cùng số giây còn lại; bóng nằm sàn không có cửa sổ thì vòng ngà. Chi tiết: [graphics.md](graphics.md).
 - **Lần sửa 013** (2026-11-17), chỉ hình ảnh và câu chữ: keycap Controls to ~1,3 lần (cao 50 → 64 px, chữ 26 → 34 px), dòng 62 → 68 px, trang Controls đẩy lên 18 px để 8 dòng ACTIONS không chạm dải đáy. Icon chuột cao bằng keycap; cả nửa trên của nút được dùng tô cyan, nút kia navy (Ground throw = trái, Lob throw = phải); nhãn HOLD nằm cạnh phải chuột; icon Aim cân hai mũi tên. Công cụ chụp kiểm thêm "thẻ không chạm dải đáy". Ảnh: `.../Previews/Current/013_2026-11-17_controls-lost-chinh`.
+
+## Kiểu nút thống nhất — lần sửa 017 (2026-11-18)
+
+`Scripts/M6b/M6bButtonSkin.cs`, gắn vào gốc UI của menu chính (`M6aFrontend`) và của trận (`M6bMatchUi`); mọi nút chữ bên trong (kể cả Settings, Controls, hộp KEEP THESE SETTINGS, modal) được vẽ bằng style inline nên thắng USS cũ của từng màn; hình dạng (kích thước, bo góc, cỡ chữ) giữ như màn định nghĩa. Không đổi logic nút, dữ liệu mạng; protocol 5. [code]
+
+| Trạng thái | Nền | Viền | Chữ |
+|---|---|---|---|
+| Thường | kem #FFF8EC | navy #16264A, 5 px | navy |
+| Sáng (nút thường) | xanh #0A94E3 | navy | trắng |
+| Sáng (nút nguy hiểm) | đỏ #D6391A | navy | trắng |
+| Vô hiệu | kem nhạt #F6F1E8 | xám #A3A9B5 | xám |
+
+- Chuyển màu 0,1 s. Không còn mũi tên chọn (`sel-arrow` trong trận, `.triangle` ở menu chính) và không còn nút chữ trơn hay nút có màu sẵn; ảnh nền nút (PLAY, CREATE/JOIN, READY) bị tắt.
+- **Chỉ một nguồn làm sáng**: chuột (nút dưới con trỏ, sau khi chuột di chuyển) hoặc bàn phím (nút đang focus, sau khi bấm mũi tên/Tab). Mở màn mới (`M6bButtonSkin.Reset`: đổi màn trận, `Show`/`OpenModal`/`CloseModal` của menu chính, mở Settings/Controls, hộp KEEP) thì chưa nút nào sáng. Enter/Space vẫn bấm nút đang focus.
+- **Nút nguy hiểm** (theo chữ trên nút): chứa LEAVE, FORFEIT hoặc QUIT, tức FORFEIT & LEAVE, LEAVE MATCH, CANCEL & LEAVE, LEAVE ROOM (lobby, kết quả trận, hộp xác nhận), QUIT (menu chính, hộp xác nhận).
+- Không áp dụng: nút icon (cài đặt, thông tin, chép mã phòng), bánh răng HUD, mục trong danh sách dropdown (giữ tô xanh nhạt khi hover), thẻ lựa chọn và nút tab / nam-nữ / xoay của màn Character; slider, toggle, dropdown giữ nguyên.
+- Màn kết quả: dòng nhỏ dưới thanh điểm luôn là FINAL SCORE; lý do kết thúc không vẽ đè lên số: hết giờ kết nối lại thì không có câu lý do, bỏ cuộc / cả hai mất kết nối thì hiện ở dòng trên ô điểm ("Match ended by forfeit." / "Both players disconnected.").
+- Kiểm tra: SettingsCheck (menu chính và Settings: mở không sáng, hover xanh/đỏ, phím ↓ chuyển focus, nút vô hiệu), dòng `BUTTONS` của OverlayCapture (mỗi màn: nút sáng nào, chữ lý do có đè lên điểm không). Ảnh: `Previews/Current/017_2026-11-18_kieu-nut`.

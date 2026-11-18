@@ -60,6 +60,10 @@ namespace DodgeDislodge.Editor {
    try{kb.MakeCurrent();InputSystem.QueueStateEvent(kb,new KeyboardState(Key.Escape));await Delay(.15);InputSystem.QueueStateEvent(kb,new KeyboardState());await Delay(.15);}
    finally{InputSystem.RemoveDevice(kb);}
   }
+  // Lần sửa 017 button skin: lit = blue #0A94E3 or red #D6391A background.
+  static bool Near(Color a,Color b)=>Mathf.Abs(a.r-b.r)<.03f&&Mathf.Abs(a.g-b.g)<.03f&&Mathf.Abs(a.b-b.b)<.03f;
+  static List<Button> Lit(VisualElement root)=>root.Query<Button>().ToList().Where(b=>b.resolvedStyle.display!=DisplayStyle.None&&b.worldBound.width>1&&(Near(b.resolvedStyle.backgroundColor,M6bButtonSkin.Blue)||Near(b.resolvedStyle.backgroundColor,M6bButtonSkin.Red))).ToList();
+  static string Names(List<Button> l)=>l.Count==0?"none":string.Join(",",l.Select(b=>b.text));
   static async Task Delay(double s){double end=Time.realtimeSinceStartupAsDouble+s;while(Time.realtimeSinceStartupAsDouble<end)await Task.Yield();}
   static async Task<M6aFrontend> Main(){double end=Time.realtimeSinceStartupAsDouble+20;while(true){var f=UnityEngine.Object.FindAnyObjectByType<M6aFrontend>();if(f&&f.Current==M6aFrontend.View.Main)return f;if(Time.realtimeSinceStartupAsDouble>end)throw new Exception("Main not shown");await Task.Yield();}}
   static void Open(M6aFrontend f)=>typeof(M6aFrontend).GetMethod("OpenModal",BindingFlags.Instance|BindingFlags.NonPublic).Invoke(f,new object[]{"settings"});
@@ -67,7 +71,24 @@ namespace DodgeDislodge.Editor {
   static M6bSettingsView View(M6aFrontend f)=>(M6bSettingsView)typeof(M6aFrontend).GetField("settingsView",BindingFlags.Instance|BindingFlags.NonPublic).GetValue(f);
   static async Task First(){
    try{
-    var f=await Main();await Delay(1);Open(f);await Delay(.3);var root=f.Root;var view=View(f);
+    var f=await Main();await Delay(1);
+    // Button skin on the main menu: nothing lit on open; pointer lights blue / red (danger); keyboard lights the focused one.
+    {var r=f.Root;var skin=M6bButtonSkin.For(r);Check(skin!=null,"button skin attached to the frontend root");
+     f.Show(M6aFrontend.View.Main);await Delay(.4);Check(Lit(r).Count==0,"main menu opens with no lit button (lit: "+Names(Lit(r))+")");
+     var play=r.Q<Button>("play");var quit=r.Q<Button>("quit");var character=r.Q<Button>("character");
+     Check(Near(play.resolvedStyle.backgroundColor,M6bButtonSkin.Cream)&&Near(play.resolvedStyle.color,M6bButtonSkin.Navy)&&Mathf.Abs(play.resolvedStyle.borderTopWidth-5)<.3f,"rest look: cream fill, navy text, 5 px border (fill "+play.resolvedStyle.backgroundColor+" text "+play.resolvedStyle.color+" border "+play.resolvedStyle.borderTopWidth+" "+play.resolvedStyle.borderTopColor+")");
+     Check(r.Query(className:"triangle").ToList().All(x=>x.resolvedStyle.display==DisplayStyle.None),"no selection triangle on the main menu");
+     skin.SimulatePointer(play);await Delay(.3);Check(Lit(r).Count==1&&Near(play.resolvedStyle.backgroundColor,M6bButtonSkin.Blue)&&Near(play.resolvedStyle.color,Color.white),"hover PLAY: blue fill, white text, only one lit");
+     skin.SimulatePointer(quit);await Delay(.3);Check(Lit(r).Count==1&&Near(quit.resolvedStyle.backgroundColor,M6bButtonSkin.Red),"hover QUIT (danger): red fill, only one lit");
+     skin.ResetNavigation();play.Focus();await Delay(.3);Check(Lit(r).Count==0,"focus alone (no navigation key yet) lights nothing");
+     skin.SimulateNavigation(NavigationMoveEvent.Direction.Down);await Delay(.3);var fe=r.panel.focusController.focusedElement as Button;
+     Check(fe==character&&Lit(r).Count==1&&Lit(r)[0]==character,"keyboard Down moves focus to CHARACTER and lights only it (focus "+(fe!=null?fe.text:"none")+", lit "+Names(Lit(r))+")");
+     skin.ResetNavigation();}
+    Open(f);await Delay(.3);var root=f.Root;var view=View(f);
+    {var skin=M6bButtonSkin.For(root);Check(Lit(root).Count==0,"Settings opens with no lit button");var reset=root.Q<Button>("settings-reset");
+     skin.SimulatePointer(reset);await Delay(.3);Check(Near(reset.resolvedStyle.backgroundColor,M6bButtonSkin.Blue),"hover RESET: blue");
+     reset.SetEnabled(false);await Delay(.3);Check(Near(reset.resolvedStyle.backgroundColor,M6bButtonSkin.DisabledFill)&&Near(reset.resolvedStyle.color,M6bButtonSkin.DisabledInk)&&Lit(root).Count==0,"disabled button: pale fill, grey text, not lit on hover");
+     reset.SetEnabled(true);skin.ResetNavigation();await Delay(.2);}
     Check(root.Q("settings-view").resolvedStyle.display==DisplayStyle.Flex&&!root.Q("main").enabledInHierarchy,"main-menu Settings screen open, menu behind disabled");
     Check(root.Q<Label>(className:"dd-settings-title-text")?.resolvedStyle.unityFontDefinition.font==Resources.Load<M6bHudStyle>("HudStyle").HeadingFont,"Settings text uses Baloo 2 ExtraBold");
     Check(root.Q("settings-reset")!=null&&root.Q("settings-back")!=null&&root.Q("settings-view").Query<Button>().ToList().All(b=>b.text!="APPLY"),"RESET and BACK present; no APPLY");
@@ -76,6 +97,7 @@ namespace DodgeDislodge.Editor {
     Check(controlsButton!=null&&controlsButton.text=="CONTROLS"&&controlsButton.Q<M6bGamepad>()!=null&&controlsButton.GetFirstAncestorOfType<VisualElement>()?.Q<Label>(className:"dd-section")?.text=="DISPLAY","CONTROLS button in the DISPLAY card, with gamepad icon");
     Submit(controlsButton);await Delay(.3);
     var cv=root.Q("controls-view");
+    Check(Lit(root).Count==0,"Controls opens with no lit button (lit: "+Names(Lit(root))+")");
     Check(view.ControlsOpen&&cv.resolvedStyle.display==DisplayStyle.Flex&&root.Q("settings-page").resolvedStyle.display==DisplayStyle.None,"CONTROLS opens the Controls screen (Settings page hidden)");
     var labels=cv.Query<Label>().ToList().Select(l=>l.text).ToList();
     Check(labels.Contains("CONTROLS")&&labels.Contains("KEYBOARD & MOUSE")&&labels.Contains("MOVEMENT")&&labels.Contains("ACTIONS"),"Controls title, KEYBOARD & MOUSE pill, MOVEMENT and ACTIONS cards");
