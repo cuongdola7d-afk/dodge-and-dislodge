@@ -15,7 +15,8 @@ param(
 $ErrorActionPreference = 'Stop'
 $project = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..')).Path
 $lock = Join-Path $project 'Temp\UnityLockfile'
-$editorLog = Join-Path $project 'Logs\Editor.log'
+$projectEditorLog = Join-Path $project 'Logs\Editor.log'
+$localAppEditorLog = if ($env:LOCALAPPDATA) { Join-Path $env:LOCALAPPDATA 'Unity\Editor\Editor.log' } else { $null }
 function Now { Get-Date }
 function Stamp { (Get-Date).ToString('yyyy-MM-dd HH:mm:ss') }
 function Secs($t) { [math]::Round(((Get-Date) - $t).TotalSeconds, 1) }
@@ -27,32 +28,77 @@ function EditorProcesses {
     $c.Contains($norm) -and -not $c.Contains('assetimportworker') -and -not $c.Contains('-batchmode')
   }
 }
-function ReadLogTail($path, $lineCount) {
-  if (-not (Test-Path -LiteralPath $path)) { return @() }
+function ResolveEditorLog($procs) {
+  # 1) Explicit -logFile on the running Editor command line takes precedence.
+  foreach ($proc in @($procs)) {
+    $cmd = "$($proc.CommandLine)"
+    if ($cmd -match '(?i)-logFile\s+("([^"]+)"|(\S+))') {
+      $explicit = if ($Matches[2]) { $Matches[2] } else { $Matches[3] }
+      if ($explicit -and $explicit -ne '-') {
+        if (-not [IO.Path]::IsPathRooted($explicit)) { $explicit = Join-Path $project $explicit }
+        return @{ Path = $explicit; Checked = @($explicit); Source = 'command-line -logFile' }
+      }
+    }
+  }
+  # 2) Otherwise check both Unity 6.6 project Logs/Editor.log and Windows default %LOCALAPPDATA%\Unity\Editor\Editor.log;
+  #    pick the existing file with the most recent LastWriteTime.
+  $checked = @($projectEditorLog)
+  if ($localAppEditorLog) { $checked += $localAppEditorLog }
+  $existing = @()
+  foreach ($cand in $checked) {
+    if (Test-Path -LiteralPath $cand) {
+      $item = Get-Item -LiteralPath $cand -ErrorAction SilentlyContinue
+      if ($item -and -not $item.PSIsContainer) { $existing += $item }
+    }
+  }
+  if ($existing.Count -eq 0) {
+    return @{ Path = $null; Checked = $checked; Source = 'none' }
+  }
+  $newest = $existing | Sort-Object LastWriteTime -Descending | Select-Object -First 1
+  return @{ Path = $newest.FullName; Checked = $checked; Source = 'newest existing candidate' }
+}
+function ReadLogTailStrict($path, $lineCount) {
+  if (-not $path -or -not (Test-Path -LiteralPath $path)) {
+    return @{ Ok = $false; Error = "log file not found: $path"; Lines = @() }
+  }
   $fs = $null
   $sr = $null
   try {
     $fs = [IO.File]::Open($path, [IO.FileMode]::Open, [IO.FileAccess]::Read, [IO.FileShare]::ReadWrite)
+    if ($fs.Length -le 0) {
+      return @{ Ok = $false; Error = "log file is empty (0 bytes): $path"; Lines = @() }
+    }
     $readBytes = [Math]::Min($fs.Length, 32768)
     $fs.Seek(-$readBytes, [IO.SeekOrigin]::End) | Out-Null
     $sr = New-Object IO.StreamReader($fs)
     $text = $sr.ReadToEnd()
     $lines = $text -split "`r?`n"
-    if ($lines.Count -gt $lineCount) { return $lines[($lines.Count - $lineCount)..($lines.Count - 1)] }
-    return $lines
+    if ($lines.Count -gt $lineCount) { $lines = $lines[($lines.Count - $lineCount)..($lines.Count - 1)] }
+    return @{ Ok = $true; Error = $null; Lines = $lines }
   } catch {
-    return @()
+    return @{ Ok = $false; Error = $_.Exception.Message; Lines = @() }
   } finally {
     if ($sr) { $sr.Dispose() }
     if ($fs) { $fs.Dispose() }
   }
 }
-function TestEditorBusyCompilingOrImporting {
-  if (-not (Test-Path -LiteralPath $editorLog)) { return $false }
-  $item = Get-Item -LiteralPath $editorLog -ErrorAction SilentlyContinue
-  if ($null -eq $item) { return $false }
-  if (((Get-Date) - $item.LastWriteTime).TotalSeconds -lt 3) { return $true }
-  $tail = ReadLogTail $editorLog 30
+function GetEditorLogState($logPath) {
+  if (-not $logPath -or -not (Test-Path -LiteralPath $logPath)) {
+    return @{ State = 'UNSAFE'; Detail = "Editor.log not found: $logPath" }
+  }
+  try {
+    $item = Get-Item -LiteralPath $logPath -ErrorAction Stop
+  } catch {
+    return @{ State = 'UNSAFE'; Detail = "Cannot inspect Editor.log ($logPath): $($_.Exception.Message)" }
+  }
+  $read = ReadLogTailStrict $logPath 30
+  if (-not $read.Ok) {
+    return @{ State = 'UNSAFE'; Detail = "Cannot read Editor.log ($logPath): $($read.Error)" }
+  }
+  if (((Get-Date) - $item.LastWriteTime).TotalSeconds -lt 3) {
+    return @{ State = 'BUSY'; Detail = "Editor.log updated <3 s ago ($($item.LastWriteTime.ToString('HH:mm:ss')))" }
+  }
+  $tail = $read.Lines
   $lastStart = -1
   $lastDone = -1
   for ($i = 0; $i -lt $tail.Count; $i++) {
@@ -60,17 +106,37 @@ function TestEditorBusyCompilingOrImporting {
     if ($line -match 'Compiling |Begin MonoManager ReloadAssembly|Start importing |Updating Assets/|Rebuilding Library|Compilation started') { $lastStart = $i }
     if ($line -match 'Compilation finished|Completed reload|Refresh completed|Done importing|End MonoManager ReloadAssembly') { $lastDone = $i }
   }
-  return ($lastStart -gt $lastDone)
+  if ($lastStart -gt $lastDone) {
+    return @{ State = 'BUSY'; Detail = "Unfinished compile/import entry at tail of Editor.log" }
+  }
+  return @{ State = 'IDLE'; Detail = "Editor.log readable, quiet >=3 s, no active compile/import ($logPath)" }
 }
-function WaitForIdleBeforeKill($limit) {
+function WaitForIdleBeforeKill($procs, $limit) {
+  $resolved = ResolveEditorLog $procs
+  if (-not $resolved.Path) {
+    "[$(Stamp)] ABORT (UNSAFE): No Editor.log found (checked: $($resolved.Checked -join '; ')); refusing to kill."
+    return $false
+  }
+  "[$(Stamp)] Inspecting Editor.log ($($resolved.Source)): $($resolved.Path)"
   $w = Now
-  while (TestEditorBusyCompilingOrImporting) {
+  while ($true) {
     if (@(EditorProcesses).Count -eq 0) { return $true }
-    if ((Secs $w) -gt $limit) { return $false }
-    "[$(Stamp)] Waiting for Unity compile/import to finish ($(Secs $w) s / $limit s)..."
+    $st = GetEditorLogState $resolved.Path
+    if ($st.State -eq 'IDLE') {
+      "[$(Stamp)] SAFE TO KILL: $($st.Detail)"
+      return $true
+    }
+    if ($st.State -eq 'UNSAFE') {
+      "[$(Stamp)] ABORT (UNSAFE): $($st.Detail); refusing to kill."
+      return $false
+    }
+    if ((Secs $w) -gt $limit) {
+      "[$(Stamp)] ABORT: Editor still busy after $limit s ($($st.Detail)); refusing to kill."
+      return $false
+    }
+    "[$(Stamp)] Waiting for Unity compile/import to finish ($(Secs $w) s / $limit s): $($st.Detail)"
     Start-Sleep -Seconds 2
   }
-  return $true
 }
 function WaitResult($name, $since, $limit) {
   $result = Join-Path $project "Logs\$name.result"
@@ -166,8 +232,7 @@ switch ($Action) {
       $killReason = "Editor refused QuitEditor: $r"
     }
     "[$(Stamp)] STEP 2/4: Safe quit did not close Editor ($killReason). Checking Editor.log for active compile/import..."
-    if (-not (WaitForIdleBeforeKill $IdleWaitSeconds)) {
-      "[$(Stamp)] ABORT: Editor still compiling or importing after $IdleWaitSeconds s; not killed"
+    if (-not (WaitForIdleBeforeKill $p $IdleWaitSeconds)) {
       exit 1
     }
     $p = @(EditorProcesses)
