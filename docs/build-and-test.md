@@ -1,7 +1,7 @@
 # Build, chạy hai peer và bộ kiểm tra
 
 Đường dẫn tính từ `Dodge&Dislodge/` (thư mục project Unity) trừ khi ghi khác. **[code]** = đã đối chiếu 2026-11-14 · **[docs]** = theo ghi chép cũ.
-Quy tắc bắt buộc (không batchmode khi Editor đang mở, bản sao project, GUID/.meta, protocol): [../CLAUDE.md](../CLAUDE.md#quy-tắc-unity).
+Quy tắc bắt buộc (không batchmode khi Editor đang mở, chạy trên repo chính, GUID/.meta, protocol): [../CLAUDE.md](../CLAUDE.md#quy-tắc-unity).
 
 ## Yêu cầu môi trường
 
@@ -10,14 +10,15 @@ Quy tắc bắt buộc (không batchmode khi Editor đang mở, bản sao projec
 
 ## Mở, đóng và refresh Editor
 
-Agent được tự mở/đóng Editor (quy tắc 2026-11-17, người dùng đồng ý), chỉ qua các cách dưới đây. Vẫn cấm: gửi phím/chuột, đưa cửa sổ lên trước, kill Unity. [code]
+Agent được tự mở/đóng Editor (quy tắc 2026-11-17, cập nhật 2026-11-19: người dùng không sửa Unity khi AI làm việc), qua các cách dưới đây. **Vẫn cấm:** gửi phím/chuột, đưa cửa sổ lên trước hay thao tác cửa sổ trên máy người dùng. [code]
 
 | Lệnh (từ thư mục repo) | Làm gì | Kết quả |
 |---|---|---|
 | `powershell -File "Dodge&Dislodge/scripts/Editor-Control.ps1" -Action Status` | Liệt kê tiến trình Editor của project (bỏ qua AssetImportWorker, batchmode) và lockfile | — |
 | `... -Action Open` | Từ chối nếu project đã mở hoặc lockfile đang bị giữ. Chạy `Unity.exe -projectPath` (cửa sổ thu nhỏ), gửi `Temp/EditorRefresh.request` lặp lại đến khi được trả lời = Editor đã biên dịch xong, sẵn sàng nhận request. Hết giờ (mặc định 600 s) → xem `Logs/Editor.log` (license, Safe Mode, lỗi biên dịch) | `READY after N s` |
 | `... -Action Refresh` | `AssetDatabase.Refresh` trong Editor đang mở. Nếu kéo theo biên dịch, gửi lại một request: request chỉ được xử lý khi không còn biên dịch/import, nên câu trả lời thứ hai nghĩa là code mới đã nạp | `Logs/EditorRefresh.result` |
-| `... -Action Quit` | Ghi `Temp/QuitEditor.request`. `Assets/Editor/EditorQuitTools.cs` kiểm tra: Play Mode, scene đã nạp `isDirty`, prefab stage chưa lưu, asset trong `Assets/` hoặc `ProjectSettings/` mang cờ dirty. Asset dirty một object được nạp lại từ đĩa thành object riêng và so JSON: giống nhau thì bỏ qua (vd. `QualitySettings` sau khi `M6bGraphics` đổi rồi khôi phục Low/High trong Play Mode). Atlas động của font (`Font Texture`) bỏ qua. Còn lý do → `REFUSED`, Editor để nguyên, script trả mã 2, báo người dùng. Sạch → `QUITTING`, `EditorApplication.Exit(0)`; script chờ tiến trình thoát và `Temp/UnityLockfile` biến mất | `Logs/QuitEditor.result` |
+| `... -Action Quit` | Đóng an toàn: ghi `Temp/QuitEditor.request`. `Assets/Editor/EditorQuitTools.cs` kiểm tra Play Mode, scene `isDirty`, prefab stage chưa lưu, asset trong `Assets/` hoặc `ProjectSettings/` mang cờ dirty (so JSON với đĩa, bỏ qua `Font Texture`). Còn lý do → `REFUSED`, script trả mã 2. Sạch → `QUITTING`, `EditorApplication.Exit(0)`; script chờ tiến trình thoát và `Temp/UnityLockfile` biến mất | `Logs/QuitEditor.result` |
+| `... -Action ForceQuit` | Đóng có dự phòng kill (quyết định 2026-11-19): (1) thử `QuitEditor` trước (mặc định chờ 60 s, `-QuitTimeoutSeconds`); (2) nếu bị từ chối hoặc hết 60 s, kiểm tra `Logs/Editor.log` và chờ đến khi Unity không đang biên dịch/import asset (`-IdleWaitSeconds`, mặc định 120 s; quá hạn thì dừng, không kill); (3) chạy `Stop-Process -Force` và chờ tiến trình thoát; (4) xóa `Temp/UnityLockfile` nếu còn. In log rõ từng bước kèm thời điểm và lý do để ghi vào báo cáo | log stdout (`CLOSED cleanly` / `FORCE-CLOSED`) |
 
 - Kết quả ghi vào `Logs/` vì Unity xóa `Temp/` khi thoát bình thường. Request cũ hơn tiến trình Editor (sót lại sau crash) bị bỏ qua, ghi `IGNORED stale`. Trong batchmode công cụ không làm gì.
 - Log Editor của Unity 6.6 nằm ở **`Dodge&Dislodge/Logs/Editor.log`**; `%LOCALAPPDATA%\Unity\Editor\Editor.log` chỉ còn vài dòng đầu.
@@ -70,8 +71,8 @@ Namespace `DodgeDislodge.Editor`. "Ghi?" = có sửa/lưu asset hoặc scene. [c
 | `M1CrouchRegressionChecks.Run` | `-batchmode -quit -executeMethod DodgeDislodge.Editor.M1CrouchRegressionChecks.Run` | Không | Có, khi có Unity và Editor đóng |
 | `M6bProjectTools.Validate` | menu `M6b/Validate assets` hoặc `-executeMethod …M6bProjectTools.Validate` | Không | Như trên |
 | `SessionFlowProductionTools.Run` — 27 kiểm tra clock/outfit/hair/accessory/font/thời lượng | `-executeMethod …SessionFlowProductionTools.Run` hoặc file `Temp/SessionFlowPrepare.request` | **Có** (đặt protocol = hằng số chung, lưu scene) | Có, chấp nhận việc ghi scene |
-| `M6bProjectTools.RunChecks` — M6a/M4 + M1/M2 regression + presentation | menu `M6b/Run offline checks` | **Có** (gọi `Prepare()`) | Chỉ trên bản sao project |
-| Kiểm tra Play Mode (~35 file: `*NativeChecks`, `MainMenuChecks`, `RoomLobbyChecks`, `CharacterOutfitChecks`, `CharacterAccessoryChecks`, `M0aOfflinePlayCheck`…) | menu trong Editor đang mở; không chạy với `-quit` | Tùy file; nhiều cái tạo fixture | Cần Editor; nên dùng bản sao |
+| `M6bProjectTools.RunChecks` — M6a/M4 + M1/M2 regression + presentation | menu `M6b/Run offline checks` | **Có** (gọi `Prepare()`) | Tránh chạy khi không được yêu cầu |
+| Kiểm tra Play Mode (~35 file: `*NativeChecks`, `MainMenuChecks`, `RoomLobbyChecks`, `CharacterOutfitChecks`, `CharacterAccessoryChecks`, `M0aOfflinePlayCheck`…) | menu trong Editor đang mở; không chạy với `-quit` | Tùy file; nhiều cái tạo fixture | Cần Editor (chạy trên repo chính) |
 | `AccessoryGameplay` riêng (`Editor/CharacterAccessoryGameplayOnly.cs`) — phụ kiện owner/remote, ragdoll; host + client NGO loopback một tiến trình | Editor đang mở scene `M6bFrontend` đã lưu: tạo `Temp/AccessoryGameplayOnly.request`; kết quả `Temp/AccessoryGameplayOnly.result` | Không (chỉ ghi `Temp/`; khôi phục PlayerPrefs appearance) | Cần Editor |
 | **`VisualCapture`** (`Editor/VisualCaptureTools.cs`) — ảnh camera gameplay: mặc định 3 ảnh High (`1start`, `3highflight`, `5items`); chọn được trạng thái và mức; 1920×1080; thêm chữ `hud` vào request để ghép HUD production (2026-11-17) | Editor đang mở scene `M6bFrontend` đã lưu: ghi `Temp/VisualCapture.request` với `<thư mục lần sửa> <truoc/sau/A..D/nhap_ten> [low/high/both] [all hoặc danh sách trạng thái] [hud]`; kết quả `Temp/VisualCapture.result` | Không ghi asset/scene; ghi PNG mới vào thư mục lần sửa, tự ghép `SO-SANH`; khôi phục PlayerPrefs và Low/High | Cần Editor |
 | **`PortraitBase`** (`Editor/PortraitBaseTools.cs`) — 1 ảnh base chân dung HUD cho mỗi kiểu tóc của mỗi giới (hiện 12), 1024×1024 nền magenta | Editor đang mở scene `M6bFrontend` đã lưu: tạo `Temp/PortraitBase.request`; kết quả `Temp/PortraitBase.result` | Không ghi asset/scene; ghi PNG vào `DodgeDislodge_Art/Portraits/base/` (ngoài repo), không ghi đè ảnh đã có. Nhập vào game: `python tools/art/import_portraits.py` ([art-pipeline.md](art-pipeline.md#chân-dung-hud)) | Cần Editor |
@@ -88,13 +89,9 @@ Namespace `DodgeDislodge.Editor`. "Ghi?" = có sửa/lưu asset hoặc scene. [c
 Không có test Unity Test Framework: gói `com.unity.test-framework` có trong manifest nhưng không có asmdef/thư mục Tests. [code]
 Có 58 menu `Dodge & Dislodge/...`, phần lớn là Open/Validate/Prepare/Build của các mốc cũ M0a–M4c. **Không bấm Prepare hay Build của mốc cũ.**
 
-## Bản sao project (cho fixture, Prepare, batchmode khi Editor đang mở)
+## Bản sao project `F:\DD_hudcheck_copy` — ĐÃ NGỪNG DÙNG (2026-11-19)
 
-1. Chép `Assets/`, `Packages/`, `ProjectSettings/` sang thư mục tạm ngoài repo (không chép `Library/`, `Builds/`, hoặc dùng cache sạch).
-2. Chạy Unity với `-projectPath` của bản sao.
-3. Chỉ chép lại các file nguồn đã thay đổi có chủ đích (kèm `.meta`); so SHA256 với phần còn lại của project gốc.
-4. Bỏ qua những thứ Unity tự serialize lại trong bản sao (URP/Graphics, `UnityConnectSettings.m_Enabled`).
-5. Dọn bản sao, raw capture và log tạm sau khi xong. [docs: quy trình đã dùng ở các lượt Heal/HUD/Graphics]
+Quyết định người dùng ngày 2026-11-19: **bỏ việc dùng bản sao `F:\DD_hudcheck_copy`**. Mọi ảnh, test, Play Mode scripted và build chạy trực tiếp trên **repo chính** (`Dodge&Dislodge/`), vì người dùng không sửa Unity khi AI đang làm việc và AI được đóng/mở Editor bằng `Editor-Control.ps1`. Thư mục `F:\DD_hudcheck_copy` đã ngừng dùng — **không xóa**, để người dùng tự xóa.
 
 ## Ảnh và video trước/sau cho thay đổi hình ảnh
 

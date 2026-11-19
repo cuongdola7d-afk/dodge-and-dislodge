@@ -1,6 +1,6 @@
 # Dodge & Dislodge — trạng thái hiện hành
 
-Cập nhật: 2026-11-15 (tổ chức lại 2026-11-14 từ bản 2026-11-13; nguyên văn ở [archive/CURRENT_2026-11-13.md](archive/CURRENT_2026-11-13.md)).
+Cập nhật: 2026-11-19 (tổ chức lại 2026-11-14 từ bản 2026-11-13; nguyên văn ở [archive/CURRENT_2026-11-13.md](archive/CURRENT_2026-11-13.md)).
 Quy tắc làm việc và protocol: [../CLAUDE.md](../CLAUDE.md). Chi tiết từng phần ở doc chủ đề, link trong bảng.
 
 Ký hiệu: **[code]** đã đối chiếu source/asset ngày 2026-11-14 · **[docs]** chỉ theo ghi chép cũ, chưa đối chiếu lại.
@@ -100,3 +100,4 @@ Camera, màu sân, ánh sáng, vật liệu và model nhân vật **không còn 
 - HIGH/LOW, damage, authority, snapshot và ragdoll giữ theo source hiện hành. Crouch không được miễn HIGH; bóng gây hit khi chạm capsule và thỏa điều kiện damage.
 - Chỉ quay camera gameplay ở tốc độ thật. Góc chẩn đoán, slow motion và ảnh kiểm tra phải xóa sau khi xử lý xong lỗi. Ảnh theo từng lần sửa ở `DodgeDislodge_Art/Previews/Current/<NNN>_<ngày>_<mô tả>/`; clip theo mốc cũ ở `Previews/Current/_cu/` (xem [build-and-test.md](build-and-test.md)).
 - Chỉ tạo build khi người dùng yêu cầu hoặc nhiệm vụ bắt buộc cần build. Cập nhật file này thay vì tạo báo cáo bàn giao riêng.
+- **Quy tắc vận hành (2026-11-19):** người dùng không sửa Unity khi AI làm việc; **ngừng dùng bản sao `F:\DD_hudcheck_copy`** (không xóa thư mục này, người dùng tự xóa) — mọi ảnh, test, Play Mode scripted và build chạy trên repo chính. Đóng Editor: thử `QuitEditor` trước qua `Editor-Control.ps1`; nếu từ chối hoặc quá ~60 s được kill qua `-Action ForceQuit` sau khi chờ hết biên dịch/import, dọn `Temp/UnityLockfile` và ghi rõ trong báo cáo. Vẫn cấm gửi phím/chuột/thao tác cửa sổ, cấm `git push`/`git reset --hard`/`git clean`/`git checkout -- <file>` và xóa file ngoài phạm vi việc được giao.

@@ -18,18 +18,21 @@ Repo Unity 3D 1v1 online (PC Windows): **Unity 6000.6.5f1**, URP 17.6.0, NGO 2.1
 
 ## 2. Điều khiển Unity Editor & chống xung đột
 
-- **Chỉ mở/đóng/refresh Editor qua** `powershell -File "Dodge&Dislodge/scripts/Editor-Control.ps1" -Action Status|Open|Refresh|Quit` và các request file `Temp/QuitEditor.request`, `Temp/EditorRefresh.request` (kết quả ở `Logs/*.result`).
-- **Cấm tuyệt đối:** kill tiến trình `Unity.exe`; gửi phím/chuột; đưa cửa sổ lên trước hoặc thao tác cửa sổ trên máy người dùng.
-- Nếu `Quit` bị Editor từ chối (mã thoát 2 — đang Play Mode hoặc có scene/prefab/asset chưa lưu), dừng lại và báo người dùng; không tự lưu hay bỏ thay đổi.
+- Người dùng **không sửa Unity khi AI đang làm việc**.
+- **Chỉ mở/đóng/refresh Editor qua** `powershell -File "Dodge&Dislodge/scripts/Editor-Control.ps1" -Action Status|Open|Refresh|Quit|ForceQuit` và các request file `Temp/QuitEditor.request`, `Temp/EditorRefresh.request` (kết quả ở `Logs/*.result`).
+- **Vẫn cấm tuyệt đối:** gửi phím/chuột; đưa cửa sổ lên trước hoặc thao tác cửa sổ trên máy người dùng.
+- **Đóng Editor (quyết định 2026-11-19):** trước tiên đóng an toàn qua `-Action Quit` (`Temp/QuitEditor.request`). Nếu Editor từ chối đóng (đang Play Mode, có thay đổi chưa lưu) hoặc không phản hồi sau khoảng 60 s thì **ĐƯỢC kill tiến trình Unity** qua `-Action ForceQuit`, với điều kiện:
+  1. chờ Unity không đang biên dịch hay import asset (kiểm tra `Logs/Editor.log` hoặc trạng thái script) rồi mới kill;
+  2. sau khi kill, xóa `Temp/UnityLockfile` nếu còn, rồi mở lại hoặc chạy batchmode bình thường;
+  3. ghi rõ trong báo cáo cuối lượt: **đã kill, lúc nào, vì sao**.
 - **Không chạy `-batchmode` trên project đang mở trong Editor.** Kiểm tra tiến trình `Unity.exe` và `Temp/UnityLockfile` trước.
 - **Không chạy công cụ ghi scene / `Prepare` / `Generate`** khi không được yêu cầu (`M6bProjectTools.RunChecks`/`BuildVerified`, `FemaleGameplayTools.Prepare`, `MaleRagdollV2Tools.Prepare`, `SessionFlowProductionTools.Run`, `GymArenaPolishTools`, `HudSceneLookTools`, `GraphicsQualityTools`, `GraphicsRefinementTools`, `LookdevSurfaceTools`, `HudArtTools`, các menu `Restore...`).
 - **Giữ GUID/`.meta`**: luôn di chuyển/đổi tên/cập nhật asset kèm `.meta`; không sửa YAML reference bằng tay.
 
-## 3. Bản sao kiểm tra `F:\DD_hudcheck_copy`
+## 3. Chạy trên repo chính (bỏ bản sao `F:\DD_hudcheck_copy`)
 
-- Dùng bản sao project `F:\DD_hudcheck_copy` khi Editor chính đang bận (đang mở / Play Mode) hoặc khi chạy fixture/check có thể ghi tạm asset.
-- Trước khi dùng, **đồng bộ đúng commit hiện tại** (kiểm tra 0 khác biệt `Assets/`), chỉ chép về các file nguồn thực sự cần (kèm `.meta`). Không chép ngược các thay đổi Unity tự serialize lại (URP/Graphics, `UnityConnectSettings.m_Enabled`).
-- Luôn **báo rõ** trong báo cáo cuối lượt nếu bằng chứng/build chạy trên `F:\DD_hudcheck_copy` và nêu rõ commit đã đồng bộ.
+- **Ngừng dùng bản sao `F:\DD_hudcheck_copy`** (quyết định 2026-11-19). Mọi ảnh, test, Play Mode scripted và build chạy trực tiếp trên **repo chính** (`Dodge&Dislodge/`).
+- **KHÔNG xóa thư mục `F:\DD_hudcheck_copy`** — để người dùng tự xóa.
 
 ## 4. Thay đổi hình ảnh, UI và ảnh tham chiếu
 
@@ -47,12 +50,13 @@ Repo Unity 3D 1v1 online (PC Windows): **Unity 6000.6.5f1**, URP 17.6.0, NGO 2.1
 - Chỉ build khi người dùng yêu cầu.
 - Dùng **cách A** (`DodgeDislodge.Editor.M6bCurrentBuildTools.Build` — không `Prepare`, chạy `M1CrouchRegressionChecks` + `M6bProjectTools.Validate`), Windows x64 **Development**, scene `M6bFrontend.unity`:
   - Editor đang mở: ghi đường dẫn đích vào `Temp/M6bCurrentBuild.request` (kết quả ở `Temp/M6bCurrentBuild.result`).
-  - Editor đóng / bản sao: `-batchmode -quit -executeMethod DodgeDislodge.Editor.M6bCurrentBuildTools.Build -dd-build-output "Builds/M6bWindows_<yyyyMMdd>_<Tên>_v<NNN>"`.
+  - Editor đóng: `-batchmode -quit -executeMethod DodgeDislodge.Editor.M6bCurrentBuildTools.Build -dd-build-output "Builds/M6bWindows_<yyyyMMdd>_<Tên>_v<NNN>"`.
 - Luôn xuất ra **thư mục mới** trong `Dodge&Dislodge/Builds/`; **không xóa, không ghi đè build cũ**. Tránh `M6bProjectTools.BuildVerified` và `scripts/Build-M6bWindows.ps1`.
 
-## 6. Commit & Bằng chứng
+## 6. Commit, an toàn git & Bằng chứng
 
-- Chỉ commit khi người dùng yêu cầu; **chia commit theo từng phần** (`tools:` / `ui:` / `ball:` / `look:` / `build:`...). **KHÔNG push.**
+- Chỉ commit khi người dùng yêu cầu; **chia commit theo từng phần** (`tools:` / `ui:` / `ball:` / `look:` / `build:`...).
+- **Cấm tự chạy:** `git push`, `git reset --hard`, `git clean`, `git checkout -- <file>`, và **cấm xóa file ngoài phạm vi việc được giao**.
 - **Bằng chứng phải đúng loại**, không thay thế lẫn nhau:
   1. Kiểm tra tĩnh / offline batchmode (`Validate-M6bSource.py`, `Test-JoinABSource.py`, `M1CrouchRegressionChecks`, `M6bProjectTools.Validate`)
   2. Play Mode scripted (`VisualCapture`, `OverlayCapture`, `SettingsCheck`, `CosmeticQualityCheck`, `AccessoryGameplay`...)
