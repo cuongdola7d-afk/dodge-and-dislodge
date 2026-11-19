@@ -33,8 +33,6 @@ namespace DodgeDislodge.M6a {
    Wire("character-male",()=>ChooseCharacter(0));Wire("character-female",()=>ChooseCharacter(1));
    Wire("character-apply",()=>ApplyCharacter());
    Wire("character-reset",()=>{if(characterPreview!=null)characterPreview.ViewYaw=0;});
-   Wire("character-left",()=>{if(characterPreview!=null)characterPreview.ViewYaw-=30;});
-   Wire("character-right",()=>{if(characterPreview!=null)characterPreview.ViewYaw+=30;});
    var discard=new Button(()=>Show(View.Main)){name="character-discard",text="DISCARD"};discard.AddToClassList("secondary");
    B("modal-close").parent.Insert(B("modal-close").parent.IndexOf(B("modal-close")),discard);discard.style.display=DisplayStyle.None;
    var preview=root.Q("character-preview");
@@ -110,14 +108,14 @@ namespace DodgeDislodge.M6a {
     var label=new Label(characterTab=="outfit"?"DEFAULT SPORT OUTFIT":"NO EXTRA ACCESSORIES"){pickingMode=PickingMode.Ignore};label.AddToClassList("character-choice-name");button.Add(label);grid.Add(button);
    }
    root.Q<Label>("character-item-name").text=characterTab=="hair"?item.DisplayName:characterTab=="outfit"?(outfitCatalog?outfitCatalog.Resolve(characterDraft.Outfit(sex),sex)?.DisplayName:"DEFAULT"):(accessoryCatalog?accessoryCatalog.Resolve(characterDraft.AccessoryFor(sex),sex)?.DisplayName:"NONE");
-   root.Q<Label>("character-feedback").text=characterDraft.Same(characterSaved)?"Saved look · Drag to rotate":"Preview · APPLY to save";
+   root.Q<Label>("character-feedback").text="";
    B("character-apply").SetEnabled(!characterSaving&&!characterDraft.Same(characterSaved));
   }
   bool ApplyCharacter(){
    if(characterDraft==null||characterSaving)return false;characterSaving=true;
    try{
-    if(!M1AppearanceStore.Save(characterDraft,out string error)){root.Q<Label>("character-feedback").text=error;if(modalKind=="character-dirty")root.Q<Label>("modal-message").text=error;return false;}
-    characterSaved=M1AppearanceStore.Load();characterDraft=characterSaved.Copy();RefreshCharacter();root.Q<Label>("character-feedback").text="LOOK SAVED";return true;
+    if(!M1AppearanceStore.Save(characterDraft,out string error)){root.Q<Label>("character-feedback").text="";if(modalKind=="character-dirty")root.Q<Label>("modal-message").text=error;return false;}
+    characterSaved=M1AppearanceStore.Load();characterDraft=characterSaved.Copy();RefreshCharacter();root.Q<Label>("character-feedback").text="";return true;
    }finally{characterSaving=false;B("character-apply").SetEnabled(!characterDraft.Same(characterSaved));}
   }
   void RequestCharacterBack(){if(characterDraft!=null&&!characterDraft.Same(characterSaved))OpenModal("character-dirty");else Show(View.Main);}

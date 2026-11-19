@@ -67,6 +67,7 @@ namespace DodgeDislodge.M6a
             public SkinnedMeshRenderer Eyes;
             public Transform Head, ShoulderL, ShoulderR, FootL, FootR;
             public Transform ContactL, ContactR;
+            public Renderer BodyShadowRenderer, ContactLRenderer, ContactRRenderer;
             public Vector3 SoleL,SoleR;
             public Vector3 HeadOffset, LeftOffset, RightOffset;
             public M1ExpressionSettings Settings;
@@ -101,18 +102,16 @@ namespace DodgeDislodge.M6a
             fill = MakeLight("Room Lobby fill", new Vector3(10,-45,0), .45f, new Color(.81f,.91f,1));
             rim = MakeLight("Room Lobby rim", new Vector3(25,-35,0), 0, Color.white);
             bounce = MakeLight("Room Lobby bounce", new Vector3(-55,180,0), 0, Color.white);
-            shadowQuad=new Mesh { name="Lobby shared shadow quad" };
-            shadowQuad.vertices=new[]{new Vector3(-.5f,0,-.5f),new Vector3(.5f,0,-.5f),new Vector3(.5f,0,.5f),new Vector3(-.5f,0,.5f)};
-            shadowQuad.uv=new[]{Vector2.zero,Vector2.right,Vector2.one,Vector2.up};shadowQuad.triangles=new[]{0,2,1,0,3,2};shadowQuad.RecalculateBounds();
+            shadowQuad = MakeShadowDiscMesh();
             shadowTexture = new Texture2D(64,64,TextureFormat.RGBA32,false) { name="Lobby shared foot shadow", wrapMode=TextureWrapMode.Clamp, filterMode=FilterMode.Bilinear };
             var pixels = new Color[4096];
             for(int y=0;y<64;y++)for(int x=0;x<64;x++)
             { float r=new Vector2((x-31.5f)/31.5f,(y-31.5f)/31.5f).magnitude;pixels[y*64+x]=new Color(.24f,.20f,.14f,Mathf.Pow(Mathf.Clamp01(1-r),2)*(mainMenu?.62f:characterScreen?.56f:.34f)); }
             shadowTexture.SetPixels(pixels); shadowTexture.Apply(false,true);
-            shadowMaterial=new Material(Shader.Find("Universal Render Pipeline/Unlit")) { name="Lobby shared soft foot shadow" };
-            shadowMaterial.SetFloat("_Surface",1); shadowMaterial.SetFloat("_SrcBlend",(float)BlendMode.SrcAlpha);shadowMaterial.SetFloat("_DstBlend",(float)BlendMode.OneMinusSrcAlpha);
-            shadowMaterial.SetFloat("_SrcBlendAlpha",(float)BlendMode.One);shadowMaterial.SetFloat("_DstBlendAlpha",(float)BlendMode.OneMinusSrcAlpha);
-            shadowMaterial.SetFloat("_ZWrite",0);shadowMaterial.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");shadowMaterial.renderQueue=3000;shadowMaterial.SetTexture("_BaseMap",shadowTexture);
+            var markerShader = Resources.Load<Shader>("ItemPickupMarker");
+            shadowMaterial = new Material(markerShader ? markerShader : Shader.Find("Universal Render Pipeline/Unlit")) { name="Lobby shared soft foot shadow" };
+            shadowMaterial.SetFloat("_Fade", 1f);
+            shadowMaterial.renderQueue = 3000;
             for(int i=0;i<slots.Length;i++)
             {
                 var host=root.Q(characterScreen?"character-preview":mainMenu?"hero":i==0?"left-portrait":"right-portrait");host.style.backgroundImage=StyleKeyword.None;
@@ -146,7 +145,11 @@ namespace DodgeDislodge.M6a
         {
             var s=slots[index];s.RequestedHair=hairId;s.RequestedOutfit=outfitId;s.RequestedAccessory=accessoryId;s.Image.style.display=empty?DisplayStyle.None:DisplayStyle.Flex;
             if(empty) { Clear(s);return; }
-            if(s.Model&&s.Identity==identity&&s.Choice==choice){s.Hair.Apply(s.RequestedHair,true);s.Outfit.Apply(s.RequestedOutfit);s.Accessory.Apply(s.RequestedAccessory);RegisterAccessory(s);return;}
+            if(s.Model&&s.Identity==identity&&s.Choice==choice){s.Hair.Apply(s.RequestedHair,true);s.Outfit.Apply(s.RequestedOutfit);s.Accessory.Apply(s.RequestedAccessory);RegisterAccessory(s);next=0;return;}
+            bool keepMotion=s.Model&&s.Identity==identity;
+            float prevClock=s.Clock,prevPhase=s.IdlePhase,prevNextGesture=s.NextGesture,prevGestureAge=s.GestureAge,prevTime=s.Time,prevBlinkAt=s.BlinkAt,prevBlinkAge=s.BlinkAge;
+            int prevGesture=s.Gesture,prevLastGesture=s.LastGesture,prevScratch=s.ScratchStarts,prevLook=s.LookStarts,prevBlinks=s.Blinks;
+            var prevRandom=s.Random;var prevMotionRandom=s.MotionRandom;
             Clear(s);var prior=RenderTexture.active;RenderTexture.active=s.Target;GL.Clear(true,true,Color.clear);RenderTexture.active=prior;s.Identity=identity;s.Choice=choice;
             s.Model=Object.Instantiate(choice==1?style.Female:style.Male,stage.transform);
             s.Model.name="Lobby visual "+index+" "+(choice==1?"female":"male");
@@ -190,13 +193,24 @@ namespace DodgeDislodge.M6a
             if(s.FootL){s.AnchorL=s.Model.transform.InverseTransformPoint(s.FootL.position);s.FootRotationL=s.FootL.rotation;}
             if(s.FootR){s.AnchorR=s.Model.transform.InverseTransformPoint(s.FootR.position);s.FootRotationR=s.FootR.rotation;}
             s.SoleL=SolePoint(s.Eyes,s.FootL);s.SoleR=SolePoint(s.Eyes,s.FootR);
-            int seed=17+index;foreach(char ch in identity??"")seed=unchecked(seed*31+ch);s.Random=new System.Random(seed);s.MotionRandom=new System.Random(seed^0x517cc1b7);
-            s.Time=(float)s.Random.NextDouble()*3;s.BlinkAt=s.Time+Rest(s);s.BlinkAge=-1;s.Blinks=0;
-            s.Clock=0;s.IdlePhase=(float)s.MotionRandom.NextDouble()*3.6f;s.NextGesture=GestureRest(s);s.Gesture=0;s.LastGesture=0;s.ScratchStarts=s.LookStarts=0;
+            if(keepMotion&&prevRandom!=null&&prevMotionRandom!=null)
+            {
+                s.Random=prevRandom;s.MotionRandom=prevMotionRandom;
+                s.Time=prevTime;s.BlinkAt=prevBlinkAt;s.BlinkAge=prevBlinkAge;s.Blinks=prevBlinks;
+                s.Clock=prevClock;s.IdlePhase=prevPhase;s.NextGesture=prevNextGesture;s.Gesture=prevGesture;s.GestureAge=prevGestureAge;s.LastGesture=prevLastGesture;
+                s.ScratchStarts=prevScratch;s.LookStarts=prevLook;
+                AdvanceMotion(s,0);
+            }
+            else
+            {
+                int seed=17+index;foreach(char ch in identity??"")seed=unchecked(seed*31+ch);s.Random=new System.Random(seed);s.MotionRandom=new System.Random(seed^0x517cc1b7);
+                s.Time=(float)s.Random.NextDouble()*3;s.BlinkAt=s.Time+Rest(s);s.BlinkAge=-1;s.Blinks=0;
+                s.Clock=0;s.IdlePhase=(float)s.MotionRandom.NextDouble()*3.6f;s.NextGesture=characterScreen?1.4f:GestureRest(s);s.Gesture=0;s.LastGesture=0;s.ScratchStarts=s.LookStarts=0;
+            }
             s.Shadow=new GameObject("Lobby soft foot shadows");s.Shadow.transform.SetParent(stage.transform);s.Shadow.transform.position=s.Model.transform.position;
-            Shadow(s,"Soft body shadow",new Vector3(1.15f,1,.65f),27+index);
-            s.ContactL=Shadow(s,"Left foot contact",new Vector3(.46f,1,.32f),27+index);
-            s.ContactR=Shadow(s,"Right foot contact",new Vector3(.46f,1,.32f),27+index);
+            var bodyShadow=Shadow(s,"Soft body shadow",new Vector3(.96f,1,1.50f),27+index,.22f);s.BodyShadowRenderer=bodyShadow.GetComponent<Renderer>();
+            s.ContactL=Shadow(s,"Left foot contact",new Vector3(.54f,1,1.45f),27+index,.72f);s.ContactLRenderer=s.ContactL.GetComponent<Renderer>();
+            s.ContactR=Shadow(s,"Right foot contact",new Vector3(.54f,1,1.45f),27+index,.72f);s.ContactRRenderer=s.ContactR.GetComponent<Renderer>();
             if(mainMenu) ConfigureMainGrip(s,index);
             s.Renderers=s.Model.GetComponentsInChildren<Renderer>(true).Concat(s.Shadow.GetComponentsInChildren<Renderer>()).ToArray();
             s.BaseMaterials=s.Renderers.Select(r=>r.sharedMaterials).ToArray();
@@ -256,10 +270,33 @@ namespace DodgeDislodge.M6a
             s.MainBall.transform.position=s.MainHand.TransformPoint(s.MainContact)-normal*(settings.Radius+.024f);
             s.MainBall.transform.rotation=model.rotation;
         }
-        Transform Shadow(Slot slot,string name,Vector3 scale,int layer)
+        static Mesh MakeShadowDiscMesh()
+        {
+            const int segments=48;float[] radii={0,.16f,.30f,.41f,.50f},alpha={1,.80f,.42f,.12f,0};
+            var v=new Vector3[1+segments*(radii.Length-1)];var c=new Color[v.Length];var uv=new Vector2[v.Length];
+            var tri=new System.Collections.Generic.List<int>();
+            var shade= new Color(.14f,.10f,.07f,1);
+            if(QualitySettings.activeColorSpace==ColorSpace.Linear)shade=shade.linear;
+            v[0]=Vector3.zero;c[0]=shade;uv[0]=new Vector2(.5f,.5f);
+            for(int r=1;r<radii.Length;r++)for(int i=0;i<segments;i++)
+            {
+                float a=i*Mathf.PI*2/segments;int n=1+(r-1)*segments+i;
+                float x=Mathf.Cos(a)*radii[r],z=Mathf.Sin(a)*radii[r];
+                v[n]=new Vector3(x,0,z);c[n]=new Color(shade.r,shade.g,shade.b,alpha[r]);uv[n]=new Vector2(.5f+x,.5f+z);
+                int next=1+(r-1)*segments+(i+1)%segments;
+                if(r==1)tri.AddRange(new[]{0,next,n});
+                else{int p=n-segments,pn=next-segments;tri.AddRange(new[]{p,pn,n,n,pn,next});}
+            }
+            var mesh=new Mesh{name="Lobby shared shadow quad",vertices=v,colors=c,uv=uv,triangles=tri.ToArray()};
+            mesh.RecalculateBounds();return mesh;
+        }
+        Transform Shadow(Slot slot,string name,Vector3 scale,int layer,float fade)
         {
             var quad=new GameObject(name,typeof(MeshFilter),typeof(MeshRenderer));quad.layer=layer;quad.transform.SetParent(slot.Shadow.transform,false);quad.transform.localPosition=Vector3.up*.006f;quad.transform.localScale=scale;
-            quad.GetComponent<MeshFilter>().sharedMesh=shadowQuad;quad.GetComponent<MeshRenderer>().sharedMaterial=shadowMaterial;return quad.transform;
+            quad.GetComponent<MeshFilter>().sharedMesh=shadowQuad;var mr=quad.GetComponent<MeshRenderer>();mr.sharedMaterial=shadowMaterial;
+            mr.shadowCastingMode=ShadowCastingMode.Off;mr.receiveShadows=false;mr.lightProbeUsage=LightProbeUsage.Off;mr.reflectionProbeUsage=ReflectionProbeUsage.Off;
+            var block=new MaterialPropertyBlock();block.SetFloat("_Fade",fade);mr.SetPropertyBlock(block);
+            return quad.transform;
         }
         static float Rest(Slot s)
         {
@@ -267,7 +304,7 @@ namespace DodgeDislodge.M6a
             float maximum=s.Settings?Mathf.Max(minimum,s.Settings.MaximumRest):6;
             return Mathf.Lerp(minimum,maximum,(float)s.Random.NextDouble());
         }
-        float GestureRest(Slot s)=>Mathf.Lerp(Mathf.Max(1,style.GestureMinimumRest),Mathf.Max(style.GestureMinimumRest,style.GestureMaximumRest),(float)s.MotionRandom.NextDouble());
+        float GestureRest(Slot s)=>characterScreen?Mathf.Lerp(2.4f,4.0f,(float)s.MotionRandom.NextDouble()):Mathf.Lerp(Mathf.Max(1,style.GestureMinimumRest),Mathf.Max(style.GestureMinimumRest,style.GestureMaximumRest),(float)s.MotionRandom.NextDouble());
         static float Soft(float value){float t=Mathf.Clamp01(value);return t*t*t*(10+t*(-15+6*t));}
         static float EyeLook(float t)
         {
@@ -276,7 +313,7 @@ namespace DodgeDislodge.M6a
         void AdvanceMotion(Slot s,float step)
         {
             s.Clock+=step;
-            if(!mainMenu&&!characterScreen&&s.Gesture==0&&s.Clock>=s.NextGesture)
+            if(!mainMenu&&s.Gesture==0&&s.Clock>=s.NextGesture)
             {
                 s.Gesture=s.LastGesture==0?s.MotionRandom.Next(1,3):3-s.LastGesture;s.GestureAge=0;
                 if(s.Gesture==1)s.ScratchStarts++;else s.LookStarts++;
@@ -342,8 +379,10 @@ namespace DodgeDislodge.M6a
                 }
                 if(s.Eyes&&s.Blink>=0)s.Eyes.SetBlendShapeWeight(s.Blink,weight*100);
                 bool sole=M6bGraphics.ActiveRefinement&&M6bGraphics.ActiveRefinement.PreviewSoleContact;
-                if(s.FootL&&s.ContactL){var p=sole?s.FootL.TransformPoint(s.SoleL):s.FootL.position;p.y=.008f;s.ContactL.position=p;}
-                if(s.FootR&&s.ContactR){var p=sole?s.FootR.TransformPoint(s.SoleR):s.FootR.position;p.y=.008f;s.ContactR.position=p;}
+                var shadowRot=characterScreen?Quaternion.Euler(0,ViewYaw,0):Quaternion.identity;
+                if(s.BodyShadowRenderer)s.BodyShadowRenderer.transform.localRotation=shadowRot;
+                if(s.FootL&&s.ContactL){var p=sole?s.FootL.TransformPoint(s.SoleL):s.FootL.position;p.y=.004f;s.ContactL.SetPositionAndRotation(p,shadowRot);}
+                if(s.FootR&&s.ContactR){var p=sole?s.FootR.TransformPoint(s.SoleR):s.FootR.position;p.y=.004f;s.ContactR.SetPositionAndRotation(p,shadowRot);}
             }
             if(Time.unscaledTimeAsDouble<next)return;next=Time.unscaledTimeAsDouble+1.0/30;
             watch.Restart();

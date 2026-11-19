@@ -134,9 +134,7 @@ Share your code and hit the court!" class="play-description" picking-mode="Ignor
             <ui:Label text="CHARACTER" class="character-title" />
             <ui:VisualElement name="character-preview" class="character-preview" tooltip="Drag to rotate your character" />
             <ui:VisualElement class="character-turn-controls">
-                <ui:Button name="character-left" text="◀" tooltip="Rotate left" />
                 <ui:Button name="character-reset" text="RESET VIEW" />
-                <ui:Button name="character-right" text="▶" tooltip="Rotate right" />
             </ui:VisualElement>
             <ui:VisualElement class="character-panel">
                 <ui:Label text="CUSTOMIZE" class="character-customize" />

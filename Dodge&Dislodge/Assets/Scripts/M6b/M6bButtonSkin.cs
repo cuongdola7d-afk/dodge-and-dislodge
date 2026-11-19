@@ -89,6 +89,7 @@ namespace DodgeDislodge.M6b
         public bool IsLit(Button b)
         {
             if (!b.enabledInHierarchy || !Skinned(b)) return false;
+            if (b.name == "character-apply") return true;
             if (Current == Mode.Pointer) return b == Hovered;
             if (Current == Mode.Keyboard) return root.panel?.focusController?.focusedElement == b;
             return false;
