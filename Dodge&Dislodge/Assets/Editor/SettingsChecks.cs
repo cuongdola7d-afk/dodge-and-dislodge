@@ -57,8 +57,14 @@ namespace DodgeDislodge.Editor {
   // Escape through a virtual Input System keyboard (Keyboard.current), read by M6aFrontend.Update; device removed after.
   static async Task Escape(){
    var kb=InputSystem.AddDevice<Keyboard>("SettingsCheck virtual keyboard");
-   try{kb.MakeCurrent();InputSystem.QueueStateEvent(kb,new KeyboardState(Key.Escape));await Delay(.15);InputSystem.QueueStateEvent(kb,new KeyboardState());await Delay(.15);}
-   finally{InputSystem.RemoveDevice(kb);}
+   var prev=InputSystem.settings.backgroundBehavior;
+   var prevEd=InputSystem.settings.editorInputBehaviorInPlayMode;
+   try{
+    InputSystem.settings.backgroundBehavior=InputSettings.BackgroundBehavior.IgnoreFocus;
+    InputSystem.settings.editorInputBehaviorInPlayMode=InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+    kb.MakeCurrent();InputSystem.QueueStateEvent(kb,new KeyboardState(Key.Escape));await Delay(.15);InputSystem.QueueStateEvent(kb,new KeyboardState());await Delay(.15);
+   }
+   finally{InputSystem.settings.editorInputBehaviorInPlayMode=prevEd;InputSystem.settings.backgroundBehavior=prev;InputSystem.RemoveDevice(kb);}
   }
   // Lần sửa 017 button skin: lit = blue #0A94E3 or red #D6391A background.
   static bool Near(Color a,Color b)=>Mathf.Abs(a.r-b.r)<.03f&&Mathf.Abs(a.g-b.g)<.03f&&Mathf.Abs(a.b-b.b)<.03f;
@@ -99,6 +105,27 @@ namespace DodgeDislodge.Editor {
       skin.SimulatePointer(confirm);await Delay(.3);Check(Near(confirm.resolvedStyle.backgroundColor,M6bButtonSkin.Red),kind+" dialog: "+confirm.text+" hover is red");
       skin.SimulatePointer(cancel);await Delay(.3);Check(Near(cancel.resolvedStyle.backgroundColor,M6bButtonSkin.Blue),kind+" dialog: CANCEL hover is blue");
       Submit(cancel);await Delay(.3);Check(r.Q("modal").resolvedStyle.display==DisplayStyle.None,kind+" dialog: CANCEL closes it");skin.ResetNavigation();}
+     // Lần sửa 019: Character screen checks (no ◀/▶, RESET VIEW, hidden feedback, equal MALE/FEMALE toggle inside border, APPLY grey -> blue, idle continuity).
+     string savedApp=PlayerPrefs.GetString(DodgeDislodge.M1.M1AppearanceStore.Key,"");bool hadApp=PlayerPrefs.HasKey(DodgeDislodge.M1.M1AppearanceStore.Key);
+     try{
+      f.Show(M6aFrontend.View.Character);await Delay(.5);skin.ResetNavigation();
+      Check(r.Q<Button>("character-left")==null&&r.Q<Button>("character-right")==null&&r.Q<Button>("character-reset")!=null,"Character screen: ◀ and ▶ removed, RESET VIEW present");
+      var fbLabel=r.Q<Label>("character-feedback");Check(fbLabel!=null&&fbLabel.resolvedStyle.display==DisplayStyle.None&&string.IsNullOrEmpty(fbLabel.text),"Character screen: 'Saved look · Drag to rotate' feedback line hidden and empty");
+      var sexBox=r.Q(className:"character-sex");var maleBtn=r.Q<Button>("character-male");var femaleBtn=r.Q<Button>("character-female");
+      float innerL=sexBox.worldBound.xMin+sexBox.resolvedStyle.borderLeftWidth,innerR=sexBox.worldBound.xMax-sexBox.resolvedStyle.borderRightWidth;
+      Check(Mathf.Abs(maleBtn.worldBound.width-femaleBtn.worldBound.width)<=2f&&maleBtn.worldBound.xMin>=innerL-.5f&&femaleBtn.worldBound.xMax<=innerR+.5f,"Character screen: MALE/FEMALE halves equal width and inside 4-sided navy border (male="+maleBtn.worldBound+" female="+femaleBtn.worldBound+" sex="+sexBox.worldBound+" inner="+innerL+".."+innerR+")");
+      var applyBtn=r.Q<Button>("character-apply");
+      Check(!applyBtn.enabledInHierarchy&&Near(applyBtn.resolvedStyle.backgroundColor,M6bButtonSkin.DisabledFill)&&Near(applyBtn.resolvedStyle.color,M6bButtonSkin.DisabledInk),"Character screen: APPLY disabled/grey when unchanged");
+      var charPreview=(M6aLobbyPreview)typeof(M6aFrontend).GetField("characterPreview",BindingFlags.Instance|BindingFlags.NonPublic).GetValue(f);
+      float c0=charPreview.Motion(0).Clock;await Delay(.3);float c1=charPreview.Motion(0).Clock;
+      Submit(femaleBtn);await Delay(.2);float c2=charPreview.Motion(0).Clock;
+      Check(c1>c0&&c2>=c1&&charPreview.MaximumIdleFootShift<.002f,"Character screen: idle motion advances and MALE/FEMALE switch does not reset animation clock");
+      Check(applyBtn.enabledInHierarchy&&Near(applyBtn.resolvedStyle.backgroundColor,M6bButtonSkin.Blue)&&Near(applyBtn.resolvedStyle.color,Color.white),"Character screen: APPLY lights primary blue with white text when changed");
+      charPreview.ViewYaw=35f;Submit(r.Q<Button>("character-reset"));await Delay(.1);Check(Mathf.Abs(charPreview.ViewYaw)<.01f,"Character screen: RESET VIEW returns ViewYaw to 0");
+     }finally{
+      if(hadApp)PlayerPrefs.SetString(DodgeDislodge.M1.M1AppearanceStore.Key,savedApp);else PlayerPrefs.DeleteKey(DodgeDislodge.M1.M1AppearanceStore.Key);
+      PlayerPrefs.Save();DodgeDislodge.M1.M1AppearanceStore.Reload();
+     }
      f.Show(M6aFrontend.View.Main);await Delay(.3);}
     Open(f);await Delay(.3);var root=f.Root;var view=View(f);
     {var skin=M6bButtonSkin.For(root);Check(Lit(root).Count==0,"Settings opens with no lit button");var reset=root.Q<Button>("settings-reset");

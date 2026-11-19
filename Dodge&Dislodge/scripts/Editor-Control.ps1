@@ -1,4 +1,4 @@
-﻿# Open / quit / force-quit / refresh the Unity Editor for this project without keys, mouse or window focus.
+# Open / quit / force-quit / refresh the Unity Editor for this project without keys, mouse or window focus.
 #   powershell -File "Dodge&Dislodge/scripts/Editor-Control.ps1" -Action Status|Open|Refresh|Quit|ForceQuit
 # Quit and Refresh go through Assets/Editor/EditorQuitTools.cs (request files in Temp/, results in Logs/).
 # Quit is refused by the Editor when anything is unsaved; this script then exits 2 and prints the reasons.
@@ -241,7 +241,7 @@ switch ($Action) {
     } else {
       $pids = ($p | ForEach-Object ProcessId) -join ', '
       $killTime = Stamp
-      "[$(Stamp)] STEP 3/4: Stopping Unity Editor PID(s) $pids (Stop-Process -Force) — reason: $killReason"
+      "[$(Stamp)] STEP 3/4: Stopping Unity Editor PID(s) $pids (Stop-Process -Force) - reason: $killReason"
       foreach ($e in $p) { Stop-Process -Id $e.ProcessId -Force -ErrorAction SilentlyContinue }
       $kw = Now
       while ((@(EditorProcesses).Count -gt 0) -and ((Secs $kw) -le 30)) { Start-Sleep -Milliseconds 200 }
