@@ -27,7 +27,11 @@ Each player is confined to one half of a school gym. Pick up the ball, charge a 
 | Throwing | Support items |
 |:---:|:---:|
 | ![A lob in flight with a team-coloured trail](docs/images/closeup-throw.jpg) | ![Power Glove, Glue Grenade and Healpack on the court](docs/images/closeup-items.jpg) |
-| The trail takes the thrower's team colour while the ball can still deal damage. | **Power Glove**: faster, quicker-charging throw. **Glue Grenade**: slows players and blocks dashing. **Healpack**: stand still to recover 1 HP. |
+| The trail shows the thrower's team colour. | Items appear on both halves of the court. |
+
+- **Power Glove**: a faster, quicker-charging next throw.
+- **Glue Grenade**: a sticky patch that slows players and blocks dashing.
+- **Healpack**: stand still to recover 1 HP.
 
 ## Features
 
@@ -141,6 +145,6 @@ The 1v1 mode is playable from menu to rematch.
 
 ## About the project
 
-Dodge & Dislodge is a solo project by [@cuongdola7d-afk](https://github.com/cuongdola7d-afk). I set the game design, art direction and technical requirements, then review and playtest each change. AI coding agents are part of the workflow; the rules they work under are in [CLAUDE.md](CLAUDE.md) and [AGENTS.md](AGENTS.md).
+Dodge & Dislodge is a solo project by [@cuongdola7d-afk](https://github.com/cuongdola7d-afk). I set the game design, art direction and technical requirements, then review and playtest each change. AI coding agents are part of the workflow; the rules they work under are in [CLAUDE.md](CLAUDE.md) and [AGENTS.md](AGENTS.md). Some 2D art, including menu backgrounds and the current logo, was generated with AI image tools.
 
 Screenshots were captured in-engine in November 2026. The Baloo 2 and Nunito fonts are used under the SIL Open Font License.
